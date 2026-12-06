@@ -13891,21 +13891,27 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  /* Equal inset from the dashed ops-block frame */
+  padding-inline: 0.85rem;
 }
 
 .grai-liquidation-ops-tabs {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   width: 100%;
   max-width: 100%;
   height: auto;
   min-height: 100%;
   margin: 0;
   margin-inline: 0;
-  padding-left: 0;
   box-sizing: border-box;
   position: relative;
   top: auto;
   align-self: stretch;
   justify-self: start;
+  /* Horizontal inset comes from .grai-liquidation-ops-layout padding-inline */
+  padding-inline: 0;
   padding-right: 1.25rem;
   border-right: 1px solid var(--border-color);
   overflow-anchor: none;
@@ -13914,9 +13920,13 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
 .grai-liquidation-ops-heading {
   display: inline-flex;
   align-items: center;
+  align-self: start;
+  width: max-content;
+  max-width: 100%;
   gap: 0.4rem;
   margin: 0 0 0.85rem;
   padding: 0;
+  box-sizing: border-box;
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.2;
@@ -13926,11 +13936,29 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
   text-align: left;
 }
 
+.grai-liquidation-ops-tabs > .grai-liquidation-ops-body {
+  width: 100%;
+  min-width: 0;
+}
+
 .grai-liquidation-ops-block {
   display: flex;
   flex-direction: column;
   width: 100%;
   min-width: 0;
+  /* Same pink dashed frame as .grai-grinders-summary-shell / bottom row. */
+  border: 1px dashed #ff69b4;
+  border-radius: 12px;
+  background: transparent;
+  box-sizing: border-box;
+  /* Equal air above the heading; matches heading margin-bottom when open. */
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+[data-theme='light'] .grai-liquidation-ops-block {
+  border-color: #e91e8c;
+  background: transparent;
 }
 
 .grai-liquidation-ops-body {
@@ -13970,6 +13998,7 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
 }
 
 .grai-liquidation-ops-block:has(.grai-liquidation-ops-body:not(.is-open)) .grai-liquidation-ops-heading {
+  /* Keep equal top/bottom space when the body is collapsed. */
   margin-bottom: 0;
 }
 
@@ -14751,14 +14780,14 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
 }
 
 .grai-claim-screen {
-  align-items: center;
+  align-items: stretch;
 }
 
 .grai-claim-screen > .grai-referral-dash-graph-embed {
-  width: min(100%, 52.375rem);
+  width: 100%;
   max-width: 100%;
-  margin-inline: auto;
-  align-self: center;
+  margin-inline: 0;
+  align-self: stretch;
   margin-top: -0.3rem;
   /* Absorb former claim-form slot (~17rem) so the map fills the claim section. */
   height: calc(22.9375rem - 0.85rem - 0.55rem - 1.14rem + 17.125rem);
@@ -15096,8 +15125,8 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
 }
 
 /*
- * Open Redeem with reserves: match bribe market width
- * (.grai-liquidation-market-stack.is-bribe-side → 52.375rem).
+ * Open Redeem with reserves: keep the previous bribe-market content width
+ * (52.375rem) so redeem controls stay centered.
  */
 
 .grai-liquidation-liquidate-screen.is-redeem > .grai-liquidation-ops-row.is-liquidate-redeem {
@@ -18730,10 +18759,12 @@ button.grai-referral-graph-node-addr.is-copied {
   --grai-ops-section-rule-accent: color-mix(in srgb, #ff69b4 70%, transparent);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
+  align-self: stretch;
   gap: 0.85rem;
-  width: min(100%, 52.375rem);
-  margin-inline: auto;
+  width: 100%;
+  max-width: 100%;
+  margin-inline: 0;
   position: relative;
   /* Room for full-bleed rules above Vote and below Bribe. */
   padding-top: 1.05rem;
@@ -18824,12 +18855,12 @@ button.grai-referral-graph-node-addr.is-copied {
   .grai-liquidation-vote-slot
   > .grai-liquidation-voters-map-section {
   width: 100%;
-  max-width: min(100%, 52.375rem);
+  max-width: 100%;
   align-self: stretch;
   display: flex;
-  justify-content: center;
+  justify-content: stretch;
   align-items: stretch;
-  margin-inline: auto;
+  margin-inline: 0;
 }
 
 .grai-liquidation-voters-map-section > .grai-voters-map-embed {
@@ -19650,9 +19681,7 @@ button.grai-referral-graph-node-addr.is-copied {
     max-width: 100%;
     align-self: stretch;
     margin-inline: 0;
-    /* Right gutter so the page can be scrolled outside the React Flow pane. */
-    padding-left: 0;
-    padding-right: 2.75rem;
+    padding-inline: 0;
     box-sizing: border-box;
   }
 
@@ -20249,6 +20278,8 @@ button.grai-referral-graph-node-addr.is-copied {
 
   .grai-claim-screen {
     align-items: stretch;
+    /* Keep air above the dashed map frame (distribute-screen zeros padding-top on mobile). */
+    padding-top: 0.85rem;
   }
 
   .grai-claim-screen > .grai-liquidation-ops-row {
@@ -20260,6 +20291,8 @@ button.grai-referral-graph-node-addr.is-copied {
   .grai-claim-screen > .grai-referral-dash-graph-embed {
     width: 100%;
     max-width: 100%;
+    /* Negative pull clips the top dashed border under ops-main overflow. */
+    margin-top: 0;
   }
 
   .grai-liquidation-liquidate-screen > .grai-liquidation-ops-row,

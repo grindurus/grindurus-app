@@ -2123,13 +2123,15 @@ export function GraiOpsPanel() {
       ) : null}
 
       <div className="grai-liquidation-ops-block">
+      <div className="grai-liquidation-ops-layout" id="grai-liquidation-ops-layout">
+      <aside className="grai-liquidation-ops-tabs">
       <h3 className="grai-liquidation-ops-heading">
         <button
           type="button"
           className={`grai-referral-dash-collapse${isOpsCollapsed ? ' is-collapsed' : ''}`}
           onClick={() => setIsOpsCollapsed((collapsed) => !collapsed)}
           aria-expanded={!isOpsCollapsed}
-          aria-controls="grai-liquidation-ops-layout"
+          aria-controls="grai-liquidation-ops-panels"
           aria-label={isOpsCollapsed ? 'Show GRAI operations' : 'Hide GRAI operations'}
         >
           <svg
@@ -2149,16 +2151,21 @@ export function GraiOpsPanel() {
       </h3>
       <div
         className={`grai-liquidation-ops-body${isOpsCollapsed ? '' : ' is-open'}`}
-        id="grai-liquidation-ops-layout"
         aria-hidden={isOpsCollapsed}
       >
         <div className="grai-liquidation-ops-body-inner">
-      <div className="grai-liquidation-ops-layout">
-      <aside className="grai-liquidation-ops-tabs">
-        {opsTabs}
+          {opsTabs}
+        </div>
+      </div>
       </aside>
 
       <div className="grai-liquidation-ops-main">
+      <div
+        className={`grai-liquidation-ops-body${isOpsCollapsed ? '' : ' is-open'}`}
+        id="grai-liquidation-ops-panels"
+        aria-hidden={isOpsCollapsed}
+      >
+        <div className="grai-liquidation-ops-body-inner">
       {opsView === 'claim' ? (
       <div className="grai-liquidation-distribute-screen grai-claim-screen" id="grai-claim-section">
         <GraiReferralTree

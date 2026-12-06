@@ -17,6 +17,19 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('AppErrorBoundary caught', error, info.componentStack)
+    try {
+      sessionStorage.setItem(
+        'AppErrorBoundary.last',
+        JSON.stringify({
+          message: error?.message ?? String(error),
+          stack: error?.stack ?? null,
+          componentStack: info.componentStack ?? null,
+          at: Date.now(),
+        }),
+      )
+    } catch {
+      /* ignore quota / private mode */
+    }
   }
 
   private handleReload = () => {
@@ -45,6 +58,26 @@ export class AppErrorBoundary extends Component<Props, State> {
           <p style={{ margin: 0, maxWidth: '28rem', opacity: 0.75, fontSize: '0.875rem' }}>
             A network or wallet update hit an unexpected error. Reload to continue.
           </p>
+          {this.state.error?.message ? (
+            <pre
+              style={{
+                margin: 0,
+                maxWidth: '36rem',
+                padding: '0.75rem 1rem',
+                textAlign: 'left',
+                fontSize: '0.75rem',
+                lineHeight: 1.4,
+                opacity: 0.85,
+                overflow: 'auto',
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-word',
+                border: '1px solid color-mix(in srgb, currentColor 25%, transparent)',
+                borderRadius: '0.5rem',
+              }}
+            >
+              {this.state.error.message}
+            </pre>
+          ) : null}
           <button
             type="button"
             onClick={this.handleReload}

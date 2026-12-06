@@ -16,8 +16,9 @@ services:
       dockerfile: dockerfile
     container_name: app-dev
     restart: unless-stopped
-    # node_modules volume replaces image deps; install linux binaries (esbuild, etc.) here
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 3001"
+    # node_modules volume replaces image deps; install linux binaries (esbuild, etc.) here.
+    # Drop stale Vite optimize-deps chunks (common after long-lived containers / dep churn).
+    command: sh -c "npm install && rm -rf /app/node_modules/.vite && npm run dev -- --host 0.0.0.0 --port 3001"
     environment:
       - TOREADOR_API_TARGET=${TOREADOR_API_TARGET:-http://toreador-api:8010}
     networks:

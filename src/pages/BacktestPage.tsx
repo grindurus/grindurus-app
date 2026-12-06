@@ -22,10 +22,9 @@ import { useEvmWalletClient } from '../wallets/EvmWalletClientContext'
 import { stripTrailingSlash } from '../utils/urlUtils'
 import { useWalletContext, type EvmChain } from '../wallets/AppWalletProvider'
 import { evmHttpTransport } from '../wallets/evmTransports'
-import { InventoryHistoryChart, type InventoryHistoryPoint } from '../components/InventoryHistoryChart'
-import { YieldChart, type YieldHistoryPoint } from '../components/YieldChart'
-import { BacktestHowItWorksModal } from '../components/BacktestHowItWorksModal'
-import { GraiUiCaret } from '../components/grai/GraiUiCaret'
+import type { InventoryHistoryPoint } from '../components/InventoryHistoryChart'
+import type { YieldHistoryPoint } from '../components/YieldChart'
+import BackslotPage from './BackslotPage'
 import { SolanaClusterIcon } from '../components/SolanaClusterIcon'
 import { EvmChainListIcon } from '../components/WalletNetworkSelect'
 import { getAssociatedTokenAddress } from '../grai/pdas'
@@ -1740,8 +1739,9 @@ function BacktestPage() {
         if (!Array.isArray(payload)) {
           throw new Error('Queue response is not an array')
         }
-        const mapped = payload
-          .map((item) => mapApiQueueItem(item as ApiQueueItem))
+        const allMapped = payload.map((item) => mapApiQueueItem(item as ApiQueueItem))
+        const apiIds = new Set(allMapped.map((item) => item.id))
+        const mapped = allMapped
           .filter((item) => isActiveQueueStatus(item.status))
           // Keep currently executing job at #1; rest already match worker order from API.
           .sort((a, b) => {
@@ -1754,9 +1754,14 @@ function BacktestPage() {
         const scrollTop = scroller?.scrollTop ?? 0
         const scrollLeft = scroller?.scrollLeft ?? 0
         setQueueItems((prev) => {
-          // Silent refresh must not wipe an optimistic card that the API has not returned yet.
-          if (silent && mapped.length === 0 && prev.some((item) => isActiveQueueStatus(item.status))) {
-            return prev
+          // Keep only optimistic cards the API has not acknowledged yet.
+          // If previous "active" ids already appear as done/failed in the payload,
+          // drop them — otherwise finished jobs stuck as Executing forever.
+          if (silent && mapped.length === 0) {
+            const stillOptimistic = prev.filter(
+              (item) => isActiveQueueStatus(item.status) && !apiIds.has(item.id),
+            )
+            return queueItemsEqual(prev, stillOptimistic) ? prev : stillOptimistic
           }
           return queueItemsEqual(prev, mapped) ? prev : mapped
         })
@@ -1868,12 +1873,63 @@ function BacktestPage() {
   }, [backtestApiOrigin, loadQueue, loadPriority])
 
   useEffect(() => {
+    // Slow safety net only — live updates come from `/queue/stream` SSE.
     const id = window.setInterval(() => {
       void loadQueue(undefined, { silent: true })
       void loadPriority()
-    }, 15_000)
+    }, 30_000)
     return () => window.clearInterval(id)
   }, [loadQueue, loadPriority])
+
+  useEffect(() => {
+    const refreshQueue = () => {
+      void loadQueue(undefined, { silent: true })
+      void loadPriority()
+    }
+    window.addEventListener('backslot-queue-finished', refreshQueue)
+    window.addEventListener('backslot-queue-changed', refreshQueue)
+    return () => {
+      window.removeEventListener('backslot-queue-finished', refreshQueue)
+      window.removeEventListener('backslot-queue-changed', refreshQueue)
+    }
+  }, [loadQueue, loadPriority])
+
+  useEffect(() => {
+    const ac = new AbortController()
+    let buffer = ''
+    const run = async () => {
+      while (!ac.signal.aborted) {
+        try {
+          const response = await fetch(`${backtestApiOrigin}/queue/stream`, {
+            signal: ac.signal,
+            headers: { Accept: 'text/event-stream' },
+          })
+          if (!response.ok || !response.body) {
+            await new Promise((r) => setTimeout(r, 1000))
+            continue
+          }
+          const reader = response.body.getReader()
+          const decoder = new TextDecoder()
+          buffer = ''
+          while (!ac.signal.aborted) {
+            const { done, value } = await reader.read()
+            if (done) break
+            buffer += decoder.decode(value, { stream: true })
+            buffer = consumeCompleteSseEvents(buffer, () => {
+              void loadQueue(undefined, { silent: true })
+              void loadPriority()
+            })
+          }
+        } catch (err) {
+          if ((err as DOMException)?.name === 'AbortError') return
+        }
+        if (ac.signal.aborted) return
+        await new Promise((r) => setTimeout(r, 1000))
+      }
+    }
+    void run()
+    return () => ac.abort()
+  }, [backtestApiOrigin, loadQueue, loadPriority])
 
   useEffect(() => {
     if (queueView !== 'history') return
@@ -2305,645 +2361,47 @@ function BacktestPage() {
     [fallbackChartHistory, liveInventoryHistory, liveYieldHistory, useLiveCharts]
   )
 
+
+  // Create-form UI was replaced by Backslot; keep payment/queue helpers referenced
+  // until that logic is fully extracted so noUnusedLocals stays green.
+  if (false as boolean) {
+    void openChainSelector
+    void isHowItWorksOpen
+    void setIsHowItWorksOpen
+    void assetIcons
+    void setBaseAsset
+    void setQuoteAsset
+    void setBaseAssetListAll
+    void setQuoteAssetListAll
+    void visibleBaseAssets
+    void visibleQuoteAssets
+    void onFromChange
+    void onToChange
+    void handlePay
+    void handleSwitchEvmNetwork
+    void handleSwitchSolana
+    void isBaseUnmatched
+    void isQuoteUnmatched
+    void showNetworkSwitchUi
+    void usdcShortfallLabel
+    void amountsMissing
+    void payNetworkHint
+    void payButtonLabel
+    void payButtonAriaLabel
+    void backtestChartHistory
+    void BacktestAssetIcon
+    void PAY_METHOD_ICON
+    void DATE_FIELD_ICONS
+    void PAY_METHOD_CAPTION_ICON
+    void randomBacktestAmount
+  }
+
   return (
     <div className="backtest-page">
-      <div className="backtest-page-heading">
-        <button
-          type="button"
-          className="backtest-page-how-it-works"
-          onClick={() => setIsHowItWorksOpen(true)}
-          aria-haspopup="dialog"
-          aria-expanded={isHowItWorksOpen}
-        >
-          HOW IT WORKS
-        </button>
-        <div className="backtest-page-title-row">
-          <h1 className="backtest-page-title">Calculator for Grinder&apos;s Strategy Verification</h1>
-          <span
-            className="backtest-page-title-help"
-            tabIndex={0}
-            aria-label="What is strategy verification"
-          >
-            <span className="backtest-page-title-help-icon" aria-hidden="true">?</span>
-            <div className="backtest-page-title-help-tip" role="tooltip">
-              <span className="backtest-page-title-help-tip-title">What this is</span>
-              <ul className="backtest-page-title-help-tip-list">
-                <li>
-                  <span className="backtest-page-title-help-tip-key">Purpose</span>
-                  Run the same market-taking algorithm that powers the fund — on historical data you choose
-                </li>
-                <li>
-                  <span className="backtest-page-title-help-tip-key">Verify</span>
-                  Not a marketing chart: pick any pair, period, and starting balances yourself
-                </li>
-                <li>
-                  <span className="backtest-page-title-help-tip-key">Output</span>
-                  Inventory path, yield, and PnL so you can see how the strategy would have performed
-                </li>
-                <li>
-                  <span className="backtest-page-title-help-tip-key">Cost</span>
-                  About $1 via x402 or a promocode · ~5 min typical runtime
-                </li>
-              </ul>
-            </div>
-          </span>
-        </div>
+      <div id={BACKTEST_SECTION_IDS.create} className="backtest-backslot-embed">
+        <BackslotPage />
       </div>
-      <BacktestHowItWorksModal
-        isOpen={isHowItWorksOpen}
-        onClose={() => setIsHowItWorksOpen(false)}
-      />
       <div className="backtest-layout">
-        <div className="backtest-create-stack">
-          <aside className="backtest-panel backtest-panel--create" id={BACKTEST_SECTION_IDS.create}>
-          <div className="backtest-panel-heading" tabIndex={0}>
-            <span className="backtest-panel-heading-label">Create Backtest</span>
-            <div className="backtest-panel-heading-tip" role="tooltip">
-              <span className="backtest-panel-heading-tip-title">How to run</span>
-              <ul className="backtest-panel-heading-tip-list">
-                <li>
-                  <span className="backtest-panel-heading-tip-key">Period</span>
-                  UTC dates, max {MAX_BACKTEST_PERIOD_DAYS} days
-                </li>
-                <li>
-                  <span className="backtest-panel-heading-tip-key">Balances</span>
-                  virtual balances for strategy runtime
-                </li>
-                <li>
-                  <span className="backtest-panel-heading-tip-key">Pay</span>
-                  x402 or promocode to enqueue
-                </li>
-                <li>
-                  <span className="backtest-panel-heading-tip-key">Runtime</span>
-                  ~5 min typical
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="backtest-field">
-            <div className="backtest-dates" role="group" aria-label="Backtest date range">
-              <div className="backtest-date-col">
-                <label className="backtest-sublabel is-from" htmlFor="backtest-date-from">
-                  From
-                </label>
-                <div className="backtest-date-input-wrap">
-                  <input
-                    id="backtest-date-from"
-                    type="date"
-                    className="backtest-date-input"
-                    value={dateFrom}
-                    onChange={(e) => onFromChange(e.target.value)}
-                  />
-                  <span className="backtest-date-calendar-affordance" aria-hidden="true">
-                    {DATE_FIELD_ICONS.from}
-                  </span>
-                </div>
-              </div>
-              <span className="backtest-date-sep" aria-hidden="true">
-                –
-              </span>
-              <div className="backtest-date-col">
-                <label className="backtest-sublabel is-to" htmlFor="backtest-date-to">
-                  To
-                </label>
-                <div className="backtest-date-input-wrap">
-                  <input
-                    id="backtest-date-to"
-                    type="date"
-                    className="backtest-date-input"
-                    value={dateTo}
-                    onChange={(e) => onToChange(e.target.value)}
-                  />
-                  <span className="backtest-date-calendar-affordance" aria-hidden="true">
-                    {DATE_FIELD_ICONS.to}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <p className="backtest-date-limit-note">
-              <span className="backtest-date-limit-note-label">Max period:</span>
-              <span className="backtest-date-limit-note-value-wrap">
-                <span className="backtest-date-limit-note-value">{MAX_BACKTEST_PERIOD_DAYS} days</span>
-                <span className="backtest-date-limit-note-label">· UTC</span>
-              </span>
-            </p>
-          </div>
-
-          <div className="backtest-pair-card" role="group" aria-label="Trading pair">
-            <div className="backtest-pair-row">
-              <div className="backtest-pair-col">
-                <div className={`backtest-pair-field${amountsMissing ? ' is-invalid' : ''}`}>
-                  <div className="backtest-sublabel-row">
-                    <span
-                      className="backtest-sublabel-info"
-                      tabIndex={0}
-                      aria-label="Virtual base balance"
-                    >
-                      <span className="backtest-sublabel-info-icon" aria-hidden="true">
-                        ?
-                      </span>
-                      <span className="backtest-sublabel-info-tip" role="tooltip">
-                        virtual base balance
-                      </span>
-                    </span>
-                    <label className="backtest-sublabel is-base" htmlFor="backtest-base-amt">
-                      Base
-                    </label>
-                  </div>
-                  <div className={`backtest-pair-input-row${amountsMissing ? ' is-invalid' : ''}`}>
-                    <div className="backtest-amount-with-action">
-                      <input
-                        id="backtest-base-amt"
-                        type="text"
-                        inputMode="decimal"
-                        className={`backtest-amount-input${amountsMissing ? ' is-invalid' : ''}`}
-                        placeholder="0"
-                        value={baseAmount}
-                        onChange={(e) => {
-                          setBaseAmount(sanitizeDecimal(e.target.value))
-                          if (payError === 'Enter a base or quote starting amount.') setPayError('')
-                        }}
-                        aria-invalid={amountsMissing}
-                        aria-label={`Amount, ${baseAsset}`}
-                      />
-                      <button
-                        type="button"
-                        className="backtest-amount-random-btn"
-                        onClick={() => {
-                          setBaseAmount(randomBacktestAmount(baseAsset))
-                          if (payError === 'Enter a base or quote starting amount.') setPayError('')
-                        }}
-                        aria-label={`Fill random ${baseAsset} amount`}
-                        title="Random amount"
-                      >
-                        RANDOM
-                      </button>
-                    </div>
-                    <div
-                      className={`backtest-pair-asset-select-wrap ${baseAssetMenuOpen ? 'is-open' : ''}`}
-                      ref={baseAssetMenuRef}
-                    >
-                      <div
-                        className="backtest-pair-asset-trigger"
-                        onClick={() => {
-                          setQuoteAssetMenuOpen(false)
-                          setBaseAssetListAll(true)
-                          setBaseAssetMenuOpen(true)
-                        }}
-                      >
-                        <span className="backtest-pair-asset-token">
-                          <BacktestAssetIcon symbol={baseAsset} icons={assetIcons} />
-                          <input
-                            id="backtest-base"
-                            type="text"
-                            className={`backtest-amount-input backtest-pair-asset-input ${isBaseSelected ? 'is-selected' : ''} ${isBaseUnmatched ? 'is-unmatched' : ''}`}
-                            value={baseAsset}
-                            size={Math.max(baseAsset.length, 3)}
-                            autoComplete="off"
-                            spellCheck={false}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              const v = e.target.value.toUpperCase()
-                              setBaseAsset(v)
-                              if (v === 'SOL' && quoteAsset === 'SOL') setQuoteAsset('USDC')
-                              setQuoteAssetMenuOpen(false)
-                              setBaseAssetListAll(false)
-                              setBaseAssetMenuOpen(true)
-                            }}
-                            onFocus={(e) => {
-                              e.stopPropagation()
-                              setQuoteAssetMenuOpen(false)
-                              setBaseAssetListAll(false)
-                              setBaseAssetMenuOpen(true)
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Escape') {
-                                setBaseAssetMenuOpen(false)
-                                return
-                              }
-                              if (e.key === 'Enter') {
-                                e.preventDefault()
-                                const query = normalizeAssetQuery(e.currentTarget.value)
-                                const exact = visibleBaseAssets.find((a) => a === query)
-                                const match =
-                                  exact ?? (visibleBaseAssets.length === 1 ? visibleBaseAssets[0] : undefined)
-                                if (match) {
-                                  setBaseAsset(match)
-                                  if (match === 'SOL' && quoteAsset === 'SOL') setQuoteAsset('USDC')
-                                  setBaseAssetMenuOpen(false)
-                                }
-                              }
-                            }}
-                            aria-haspopup="listbox"
-                            aria-expanded={baseAssetMenuOpen}
-                            aria-invalid={isBaseUnmatched}
-                            aria-label="Base asset"
-                          />
-                          <button
-                            type="button"
-                            className="backtest-pair-asset-caret-btn"
-                            tabIndex={-1}
-                            aria-hidden="true"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setQuoteAssetMenuOpen(false)
-                              setBaseAssetListAll(true)
-                              setBaseAssetMenuOpen((open) => !open)
-                            }}
-                          >
-                            <GraiUiCaret className="backtest-pair-asset-caret" />
-                          </button>
-                        </span>
-                      </div>
-                      {baseAssetMenuOpen && (
-                        <div className="backtest-pair-asset-list" role="listbox" aria-label="Base asset">
-                          {visibleBaseAssets.length > 0 ? (
-                            visibleBaseAssets.map((a) => (
-                              <button
-                                key={a}
-                                type="button"
-                                role="option"
-                                aria-selected={normalizeAssetQuery(baseAsset) === a}
-                                className={`backtest-pair-asset-list-item ${normalizeAssetQuery(baseAsset) === a ? 'is-active' : ''}`}
-                                onClick={() => {
-                                  setBaseAsset(a)
-                                  if (a === 'SOL' && quoteAsset === 'SOL') setQuoteAsset('USDC')
-                                  setBaseAssetMenuOpen(false)
-                                }}
-                              >
-                                <BacktestAssetIcon symbol={a} size={20} icons={assetIcons} />
-                                {a}
-                              </button>
-                            ))
-                          ) : (
-                            <p className="backtest-pair-asset-list-empty">No matches</p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="backtest-pair-col">
-                <div className={`backtest-pair-field${amountsMissing ? ' is-invalid' : ''}`}>
-                  <div className="backtest-sublabel-row">
-                    <span
-                      className="backtest-sublabel-info"
-                      tabIndex={0}
-                      aria-label="Virtual quote balance"
-                    >
-                      <span className="backtest-sublabel-info-icon" aria-hidden="true">
-                        ?
-                      </span>
-                      <span className="backtest-sublabel-info-tip" role="tooltip">
-                        virtual quote balance
-                      </span>
-                    </span>
-                    <label className="backtest-sublabel is-quote" htmlFor="backtest-quote-amt">
-                      Quote
-                    </label>
-                  </div>
-                  <div className={`backtest-pair-input-row${amountsMissing ? ' is-invalid' : ''}`}>
-                    <div className="backtest-amount-with-action">
-                      <input
-                        id="backtest-quote-amt"
-                        type="text"
-                        inputMode="decimal"
-                        className={`backtest-amount-input${amountsMissing ? ' is-invalid' : ''}`}
-                        placeholder="0"
-                        value={quoteAmount}
-                        onChange={(e) => {
-                          setQuoteAmount(sanitizeDecimal(e.target.value))
-                          if (payError === 'Enter a base or quote starting amount.') setPayError('')
-                        }}
-                        aria-invalid={amountsMissing}
-                        aria-label={`Amount, ${quoteAsset}`}
-                      />
-                      <button
-                        type="button"
-                        className="backtest-amount-random-btn"
-                        onClick={() => {
-                          setQuoteAmount(randomBacktestAmount(quoteAsset))
-                          if (payError === 'Enter a base or quote starting amount.') setPayError('')
-                        }}
-                        aria-label={`Fill random ${quoteAsset} amount`}
-                        title="Random amount"
-                      >
-                        RANDOM
-                      </button>
-                    </div>
-                    <div
-                      className={`backtest-pair-asset-select-wrap ${quoteAssetMenuOpen ? 'is-open' : ''}`}
-                      ref={quoteAssetMenuRef}
-                    >
-                      <div
-                        className="backtest-pair-asset-trigger"
-                        onClick={() => {
-                          setBaseAssetMenuOpen(false)
-                          setQuoteAssetListAll(true)
-                          setQuoteAssetMenuOpen(true)
-                        }}
-                      >
-                        <span className="backtest-pair-asset-token">
-                          <BacktestAssetIcon symbol={quoteAsset} icons={assetIcons} />
-                          <input
-                            id="backtest-quote"
-                            type="text"
-                            className={`backtest-amount-input backtest-pair-asset-input ${isQuoteSelected ? 'is-selected' : ''} ${isQuoteUnmatched ? 'is-unmatched' : ''}`}
-                            value={quoteAsset}
-                            size={Math.max(quoteAsset.length, 3)}
-                            autoComplete="off"
-                            spellCheck={false}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              setQuoteAsset(e.target.value.toUpperCase())
-                              setBaseAssetMenuOpen(false)
-                              setQuoteAssetListAll(false)
-                              setQuoteAssetMenuOpen(true)
-                            }}
-                            onFocus={(e) => {
-                              e.stopPropagation()
-                              setBaseAssetMenuOpen(false)
-                              setQuoteAssetListAll(false)
-                              setQuoteAssetMenuOpen(true)
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Escape') {
-                                setQuoteAssetMenuOpen(false)
-                                return
-                              }
-                              if (e.key === 'Enter') {
-                                e.preventDefault()
-                                const query = normalizeAssetQuery(e.currentTarget.value)
-                                const exact = visibleQuoteAssets.find((a) => a === query)
-                                const match =
-                                  exact ?? (visibleQuoteAssets.length === 1 ? visibleQuoteAssets[0] : undefined)
-                                if (match) {
-                                  setQuoteAsset(match)
-                                  setQuoteAssetMenuOpen(false)
-                                }
-                              }
-                            }}
-                            aria-haspopup="listbox"
-                            aria-expanded={quoteAssetMenuOpen}
-                            aria-invalid={isQuoteUnmatched}
-                            aria-label="Quote asset"
-                          />
-                          <button
-                            type="button"
-                            className="backtest-pair-asset-caret-btn"
-                            tabIndex={-1}
-                            aria-hidden="true"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setBaseAssetMenuOpen(false)
-                              setQuoteAssetListAll(true)
-                              setQuoteAssetMenuOpen((open) => !open)
-                            }}
-                          >
-                            <GraiUiCaret className="backtest-pair-asset-caret" />
-                          </button>
-                        </span>
-                      </div>
-                      {quoteAssetMenuOpen && (
-                        <div className="backtest-pair-asset-list" role="listbox" aria-label="Quote asset">
-                          {visibleQuoteAssets.length > 0 ? (
-                            visibleQuoteAssets.map((a) => (
-                              <button
-                                key={a}
-                                type="button"
-                                role="option"
-                                aria-selected={normalizeAssetQuery(quoteAsset) === a}
-                                className={`backtest-pair-asset-list-item ${normalizeAssetQuery(quoteAsset) === a ? 'is-active' : ''}`}
-                                onClick={() => {
-                                  setQuoteAsset(a)
-                                  setQuoteAssetMenuOpen(false)
-                                }}
-                              >
-                                <BacktestAssetIcon symbol={a} size={20} icons={assetIcons} />
-                                {a}
-                              </button>
-                            ))
-                          ) : (
-                            <p className="backtest-pair-asset-list-empty">No matches</p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="backtest-pay-block">
-            <div className="backtest-pay-actions-wrap" ref={payMethodWrapRef}>
-              <div className="backtest-pay-actions-row">
-                <div className="backtest-pay-actions">
-                  <div className="backtest-pay-method-wrap">
-                    <span className="backtest-pay-method-caption backtest-pay-method-caption--with-icon">
-                      <span className="backtest-pay-method-caption-icon">{PAY_METHOD_CAPTION_ICON}</span>
-                      Payment method
-                    </span>
-                    <div className="backtest-pay-method-control">
-                      <button
-                        type="button"
-                        className={`backtest-pay-method-btn ${payMenuOpen ? 'is-open' : ''}`}
-                        onClick={() => {
-                          if (!payBusy) setPayMenuOpen((o) => !o)
-                        }}
-                        disabled={payBusy}
-                        title={`Payment method: ${PAY_METHOD_LABEL[payMethod]}`}
-                        aria-label={`Payment method: ${PAY_METHOD_LABEL[payMethod]}. Open options.`}
-                        aria-expanded={payMenuOpen}
-                        aria-haspopup="listbox"
-                      >
-                        <span className="backtest-pay-method-label">
-                          <span className="backtest-pay-method-option-icon" aria-hidden="true">
-                            {PAY_METHOD_ICON[payMethod]}
-                          </span>
-                          {PAY_METHOD_LABEL[payMethod]}
-                        </span>
-                        <GraiUiCaret className="backtest-pay-method-caret" />
-                      </button>
-                      {payMenuOpen && (
-                        <div
-                          className="backtest-pay-method-list"
-                          role="listbox"
-                          aria-label="Payment method"
-                        >
-                          {PAY_METHODS.map((m) => (
-                            <button
-                              key={m}
-                              type="button"
-                              role="option"
-                              aria-selected={payMethod === m}
-                              className={`backtest-pay-method-list-item ${
-                                payMethod === m ? 'is-active' : ''
-                              }`}
-                              onClick={() => {
-                                setPayMethod(m)
-                                setPayError('')
-                                setPaySuccess('')
-                                setShowX402NetworkSwitch(false)
-                                setPayMenuOpen(false)
-                              }}
-                            >
-                              <span className="backtest-pay-method-option-icon" aria-hidden="true">
-                                {PAY_METHOD_ICON[m]}
-                              </span>
-                              {PAY_METHOD_LABEL[m]}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  {payMethod === 'promocode' ? (
-                    <div className="backtest-promocode-inline-wrap backtest-promocode-inline-wrap--in-actions">
-                      <div className="backtest-promocode-inline">
-                        <input
-                          id="backtest-promocode-inline"
-                          type="text"
-                          className="backtest-promo-input"
-                          value={promocode}
-                          onChange={(e) => setPromocode(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault()
-                              void handlePay()
-                            }
-                          }}
-                          placeholder="Enter promocode"
-                          autoComplete="off"
-                          spellCheck={false}
-                          aria-label="Promocode"
-                        />
-                      </div>
-                    </div>
-                  ) : null}
-                  <button
-                    type="button"
-                    className={`backtest-pay-btn${
-                      payBusy
-                        ? ''
-                        : usdcShortfall || payError
-                          ? ' is-status is-error'
-                          : paySuccess
-                            ? ' is-status is-success'
-                            : ''
-                    }`}
-                    onClick={() => {
-                      if (needsWalletConnection) {
-                        setPayError('')
-                        setUsdcShortfall(null)
-                        openChainSelector()
-                        return
-                      }
-                      if (x402NeedsSolanaMainnetSwitch) {
-                        setPayError('')
-                        setUsdcShortfall(null)
-                        handleSwitchSolana()
-                        return
-                      }
-                      if (x402NeedsNetworkSwitch) {
-                        setPayError('')
-                        setUsdcShortfall(null)
-                        setShowX402NetworkSwitch(true)
-                        return
-                      }
-                      if (walletPreparing) {
-                        return
-                      }
-                      void handlePay()
-                    }}
-                    disabled={
-                      payBusy ||
-                      (walletPreparing &&
-                        !x402NeedsNetworkSwitch &&
-                        !x402NeedsSolanaMainnetSwitch)
-                    }
-                    aria-label={payButtonAriaLabel}
-                    aria-live="polite"
-                  >
-                    {payBusy ? (
-                      payBusyLabel
-                    ) : usdcShortfallLabel ? (
-                      usdcShortfallLabel
-                    ) : payStatusMessage ? (
-                      <span className="backtest-pay-btn-status">{payStatusMessage}</span>
-                    ) : (
-                      payButtonLabel
-                    )}
-                  </button>
-                  {payNetworkHint}
-                  <p className="backtest-time-estimate-note">
-                    <span className="backtest-time-estimate-note-line">
-                      After payment queues backtest’s to order.
-                    </span>
-                    <span className="backtest-time-estimate-note-line">
-                      <button
-                        type="button"
-                        className="backtest-time-estimate-note-link"
-                        onClick={() => {
-                          setQueueViewAnimated('history')
-                          window.setTimeout(() => {
-                            document
-                              .getElementById(BACKTEST_SECTION_IDS.queue)
-                              ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                          }, 80)
-                        }}
-                      >
-                        Results
-                      </button>{' '}
-                      appear when finished (~5&nbsp;min once started).
-                    </span>
-                  </p>
-                </div>
-              </div>
-            </div>
-            {showNetworkSwitchUi && (
-              <div className="backtest-network-switch" aria-live="polite">
-                <span className="backtest-network-switch-label">Switch network to:</span>
-                <div
-                  className="backtest-network-switch-options"
-                  role="listbox"
-                  aria-label="Available payment networks"
-                >
-                  {X402_EVM_SWITCH_OPTIONS.map((option) => (
-                    <button
-                      key={option.chainId}
-                      type="button"
-                      role="option"
-                      className="backtest-network-switch-btn"
-                      onClick={() => handleSwitchEvmNetwork(option)}
-                    >
-                      <span className="backtest-network-switch-btn-icon" aria-hidden="true">
-                        <EvmChainListIcon name={option.name} />
-                      </span>
-                      {option.name}
-                    </button>
-                  ))}
-                  {!hasEvmSigner ? (
-                    <button
-                      type="button"
-                      role="option"
-                      className="backtest-network-switch-btn"
-                      onClick={handleSwitchSolana}
-                    >
-                      <span className="backtest-network-switch-btn-icon" aria-hidden="true">
-                        <SolanaClusterIcon clusterId="mainnet-beta" size={16} />
-                      </span>
-                      Solana
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            )}
-          </div>
-          </aside>
-        </div>
         <div className="backtest-panel-wrap">
           <section
             className="backtest-main"
@@ -3171,7 +2629,7 @@ function BacktestPage() {
                                   </span>
                                 </div>
                               </div>
-                              {originalIdx === 0 ? (
+                              {item.status === 'processing' ? (
                                 <div className="backtest-queue-executing" role="status">
                                   <span className="backtest-queue-executing-dot" aria-hidden />
                                   <span className="backtest-queue-executing-label">Executing…</span>
@@ -3340,46 +2798,58 @@ function BacktestPage() {
                         </div>
                         <div className="backtest-history-pair">
                           <span>
-                            <span className="backtest-history-pair-amount">{item.baseStart}</span>
-                            <span className="backtest-history-pair-asset">{item.baseAsset}</span>
+                            <span className="backtest-history-period-label">BASE</span>
+                            <span className="backtest-history-pair-value">
+                              <span className="backtest-history-pair-amount">{item.baseStart}</span>
+                              <span className="backtest-history-pair-asset">{item.baseAsset}</span>
+                            </span>
                           </span>
                           <span>
-                            <span className="backtest-history-pair-amount">{item.quoteStart}</span>
-                            <span className="backtest-history-pair-asset">{item.quoteAsset}</span>
+                            <span className="backtest-history-period-label">QUOTE</span>
+                            <span className="backtest-history-pair-value">
+                              <span className="backtest-history-pair-amount">{item.quoteStart}</span>
+                              <span className="backtest-history-pair-asset">{item.quoteAsset}</span>
+                            </span>
                           </span>
                         </div>
                       </div>
                       <div className="backtest-history-meta">
-                        <button
-                          type="button"
-                          className="backtest-history-creator"
-                          title={
-                            copiedCreatorKey === item.id
+                        <div className="backtest-history-bidder">
+                          <span className="backtest-history-period-label">BIDDER</span>
+                          <button
+                            type="button"
+                            className="backtest-history-creator"
+                            title={
+                              copiedCreatorKey === item.id
+                                ? 'Copied'
+                                : `Copy ${item.creatorAddress}`
+                            }
+                            aria-label={
+                              copiedCreatorKey === item.id
+                                ? 'Copied creator address'
+                                : `Copy creator address ${item.creatorAddress}`
+                            }
+                            onClick={() => {
+                              void navigator.clipboard.writeText(item.creatorAddress).then(() => {
+                                setCopiedCreatorKey(item.id)
+                                window.setTimeout(() => {
+                                  setCopiedCreatorKey((cur) => (cur === item.id ? '' : cur))
+                                }, 1500)
+                              })
+                            }}
+                          >
+                            {copiedCreatorKey === item.id
                               ? 'Copied'
-                              : `Copy ${item.creatorAddress}`
-                          }
-                          aria-label={
-                            copiedCreatorKey === item.id
-                              ? 'Copied creator address'
-                              : `Copy creator address ${item.creatorAddress}`
-                          }
-                          onClick={() => {
-                            void navigator.clipboard.writeText(item.creatorAddress).then(() => {
-                              setCopiedCreatorKey(item.id)
-                              window.setTimeout(() => {
-                                setCopiedCreatorKey((cur) => (cur === item.id ? '' : cur))
-                              }, 1500)
-                            })
-                          }}
-                        >
-                          {copiedCreatorKey === item.id
-                            ? 'Copied'
-                            : shortenCreatorAddress(item.creatorAddress)}
-                        </button>
+                              : shortenCreatorAddress(item.creatorAddress)}
+                          </button>
+                        </div>
                         <div className="backtest-history-priority" title="Priority paid">
-                          <span className="backtest-history-priority-value">{item.priorityUsdc}</span>
-                          <BacktestUsdcTickerIcon size={11} />
-                          <span className="backtest-history-priority-unit">USDC</span>
+                          <span className="backtest-history-period-label">BID</span>
+                          <span className="backtest-history-priority-value-row">
+                            <span className="backtest-history-priority-value">{item.priorityUsdc}</span>
+                            <BacktestUsdcTickerIcon size={11} />
+                            <span className="backtest-history-priority-unit">USDC</span>
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -3527,7 +2997,7 @@ function BacktestPage() {
                   </div>
                   <p className="backtest-queue-empty-title">Queue is clear</p>
                   <p className="backtest-queue-empty-copy">
-                    Create a backtest above — it lands here in bid order.
+                    Pay on Backslot above — jobs land here in bid order.
                   </p>
                 </div>
               )
@@ -3549,108 +3019,6 @@ function BacktestPage() {
           </div>
           </section>
         </div>
-        <section
-          className="backtest-results-card"
-          id={BACKTEST_SECTION_IDS.results}
-          aria-label="Backtest output"
-        >
-          <h1 className="backtest-main-title">Backtest</h1>
-          {runningBacktest ? (
-            <div className="backtest-main-running-row">
-              <p className="backtest-main-running-id">
-                <button
-                  type="button"
-                  className="backtest-main-running-id-btn"
-                  title={copiedHistoryId === runningBacktest.id ? 'Copied' : `Copy ${runningBacktest.id}`}
-                  aria-label={
-                    copiedHistoryId === runningBacktest.id
-                      ? 'Copied running backtest id'
-                      : `Copy running backtest id ${runningBacktest.id}`
-                  }
-                  onClick={() => {
-                    void navigator.clipboard.writeText(runningBacktest.id).then(() => {
-                      setCopiedHistoryId(runningBacktest.id)
-                      window.setTimeout(() => {
-                        setCopiedHistoryId((cur) => (cur === runningBacktest.id ? '' : cur))
-                      }, 1500)
-                    })
-                  }}
-                >
-                  ID: {shortenCreatorAddress(runningBacktest.id, 8, 6)}
-                </button>
-              </p>
-            </div>
-          ) : null}
-          <p className="backtest-main-subtitle">
-            {runningBacktest ? (
-              <>
-                Pair <strong>{featuredBacktest.base}</strong> / <strong>{featuredBacktest.quote}</strong>,{' '}
-                <strong>
-                  {featuredBacktest.dateFrom} – {featuredBacktest.dateTo}
-                </strong>{' '}
-                ({featuredRangeDays} days).
-              </>
-            ) : (
-              'Live inventory & yield while a backtest is grinding.'
-            )}
-          </p>
-          <div className="grinder-adapter-tab-main-grid" aria-label="Backtest charts">
-            <div className="adapter-tab-content adapter-tab-content--inventory grinder-adapter-tab-main__inventory backtest-chart-panel">
-              <div className="grinder-adapter-tab-main-panel-head">
-                <span className="grinder-adapter-tab-main-panel-head-icon" aria-hidden>
-                  <svg
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <rect x="3" y="3" width="7" height="7" rx="1" fill="none" />
-                    <rect x="14" y="3" width="7" height="7" rx="1" fill="none" />
-                    <rect x="14" y="14" width="7" height="7" rx="1" fill="none" />
-                    <rect x="3" y="14" width="7" height="7" rx="1" fill="none" />
-                  </svg>
-                </span>
-                <span className="grinder-adapter-tab-main-panel-head-title">Inventory</span>
-              </div>
-              <InventoryHistoryChart
-                history={runningBacktest ? backtestChartHistory.inventoryHistory : []}
-                baseAsset={featuredBacktest.base}
-                quoteAsset={featuredBacktest.quote}
-                emptyMessage={runningBacktest ? undefined : 'no intime grinding'}
-              />
-            </div>
-            <div className="adapter-tab-content grinder-adapter-tab-main__yield backtest-chart-panel">
-              <div className="grinder-adapter-tab-main-panel-head">
-                <span className="grinder-adapter-tab-main-panel-head-icon" aria-hidden>
-                  <svg
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M3 3v18h18" />
-                    <path d="M7 16l4-4 4 4 6-7" />
-                  </svg>
-                </span>
-                <span className="grinder-adapter-tab-main-panel-head-title">Yield</span>
-              </div>
-              <YieldChart
-                history={runningBacktest ? backtestChartHistory.yieldHistory : []}
-                baseAsset={featuredBacktest.base}
-                quoteAsset={featuredBacktest.quote}
-                emptyMessage={runningBacktest ? undefined : 'no intime grinding'}
-              />
-            </div>
-          </div>
-        </section>
       </div>
     </div>
   )

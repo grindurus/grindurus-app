@@ -15,13 +15,6 @@ import { isGrsTestnetPinned } from '../grs/networkEnvPin'
 import { assetUrl, stripBasePath, toAppPath } from '../utils/appPaths'
 import './Header.css'
 
-const CREATE_NAV_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 8v8" />
-    <path d="M8 12h8" />
-  </svg>
-)
 
 const PRIORITY_NAV_ICON = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -40,21 +33,26 @@ const QUEUE_NAV_ICON = (
   </svg>
 )
 
-const RESULTS_NAV_ICON = (
+
+const BACKSLOT_NAV_ICON = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M4 19V5" />
-    <path d="M4 19h16" />
-    <path d="M8 15v-4" />
-    <path d="M12 15V8" />
-    <path d="M16 15v-6" />
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M8 4v16" />
+    <path d="M16 4v16" />
+    <path d="M5.5 10h1.5" />
+    <path d="M11.25 12h1.5" />
+    <path d="M17 9h1.5" />
   </svg>
 )
 
-const BACKTEST_NAV_ITEMS: { section: BacktestSection; label: string; icon: ReactNode }[] = [
-  { section: 'create', label: 'Create', icon: CREATE_NAV_ICON },
-  { section: 'priority', label: 'Priority', icon: PRIORITY_NAV_ICON },
-  { section: 'queue', label: 'Queue', icon: QUEUE_NAV_ICON },
-  { section: 'results', label: 'Results', icon: RESULTS_NAV_ICON },
+type BacktestNavItem =
+  | { kind: 'section'; section: BacktestSection; label: string; icon: ReactNode }
+  | { kind: 'route'; path: string; label: string; icon: ReactNode }
+
+const BACKTEST_NAV_ITEMS: BacktestNavItem[] = [
+  { kind: 'section', section: 'create', label: 'Backslot', icon: BACKSLOT_NAV_ICON },
+  { kind: 'section', section: 'priority', label: 'Priority', icon: PRIORITY_NAV_ICON },
+  { kind: 'section', section: 'queue', label: 'Queue', icon: QUEUE_NAV_ICON },
 ]
 
 const MINT_NAV_ICON = (
@@ -194,7 +192,7 @@ function HeaderNavPathButton({
   const productSwitchRef = useRef(false)
   const warmRoute = () => {
     if (path === '/grs') void import('../pages/GrsPage')
-    else if (path === '/backtest') void import('../pages/BacktestPage')
+    else if (path === '/backtest' || path === '/backslot') void import('../pages/BacktestPage')
   }
   return (
     <NavLink
@@ -510,6 +508,18 @@ function Header() {
     navigateToBacktestSection(section)
   }
 
+  const handleBacktestNavItemClick = (item: BacktestNavItem) => {
+    setIsBacktestMenuOpen(false)
+    setIsGraiMenuOpen(false)
+    setIsAffiliatesMenuOpen(false)
+    setIsMobileNavOpen(false)
+    if (item.kind === 'route') {
+      navigate(item.path)
+      return
+    }
+    navigateToBacktestSection(item.section)
+  }
+
   const handleGraiSectionClick = (section: GraiSection) => {
     setIsGraiMenuOpen(false)
     setIsAffiliatesMenuOpen(false)
@@ -594,7 +604,7 @@ function Header() {
                 >
                   <span className="header-nav-link-stack">
                     <span className="header-nav-link-title">BACKTEST</span>
-                    <span className="header-nav-link-sub">strategy calculator</span>
+                    <span className="header-nav-link-sub">fact sheet</span>
                   </span>
                 </HeaderNavPathButton>
                 <button
@@ -620,11 +630,11 @@ function Header() {
                 >
                   {BACKTEST_NAV_ITEMS.map((item) => (
                     <button
-                      key={item.section}
+                      key={item.kind === 'route' ? item.path : item.section}
                       type="button"
                       role="menuitem"
                       className="header-nav-dropdown-item"
-                      onClick={() => handleBacktestSectionClick(item.section)}
+                      onClick={() => handleBacktestNavItemClick(item)}
                     >
                       <span className="header-nav-dropdown-item-icon">{item.icon}</span>
                       <span>{item.label}</span>
@@ -774,7 +784,7 @@ function Header() {
                 >
                   <span className="header-nav-link-stack">
                     <span className="header-nav-link-title">BACKTEST</span>
-                    <span className="header-nav-link-sub">strategy calculator</span>
+                    <span className="header-nav-link-sub">fact sheet</span>
                   </span>
                 </HeaderNavPathButton>
                 <button
@@ -793,14 +803,11 @@ function Header() {
               {mobileNavExpanded === 'backtest' ? (
                 <ul id={`${mobileNavId}-backtest`} className="header-mobile-nav-sublist">
                   {BACKTEST_NAV_ITEMS.map((item) => (
-                    <li key={item.section}>
+                    <li key={item.kind === 'route' ? item.path : item.section}>
                       <button
                         type="button"
                         className="header-nav-link header-mobile-nav-sublink"
-                        onClick={() => {
-                          handleBacktestSectionClick(item.section)
-                          setIsMobileNavOpen(false)
-                        }}
+                        onClick={() => handleBacktestNavItemClick(item)}
                       >
                         <span className="header-nav-dropdown-item-icon">{item.icon}</span>
                         <span>{item.label}</span>
