@@ -2287,6 +2287,7 @@ const BacktestCreate = (() => {
             creator_address: ownerAddress,
             payment_method: payMethod,
             wallet_network: walletNetwork,
+            risk: arcadeRisk,
           }),
         })
         const raw = await res.text()
@@ -2357,6 +2358,7 @@ const BacktestCreate = (() => {
       baseAmt,
       baseAsset,
       quoteAsset,
+      arcadeRisk,
       from,
       to,
       apiOrigin,
