@@ -29,7 +29,7 @@ const LegalPage = lazy(() => import('./pages/LegalPage'))
 
 function titleFromPath(pathname: string): string {
   if (pathname === '/') return 'GrindURUS'
-  if (pathname.startsWith('/backtest') || pathname.startsWith('/backslot')) return 'Backtest'
+  if (pathname.startsWith('/backtest')) return 'Backtest'
   if (pathname.startsWith('/grinders')) return 'Grinders'
   if (pathname.startsWith('/grs')) return 'GRS'
   if (pathname.startsWith('/affiliate')) return 'Affiliates'
@@ -216,7 +216,6 @@ function App() {
           <Route path="/affiliates" element={<Navigate to="/affiliate" replace />} />
           <Route path="/grai/manage" element={<GraiManageRedirect />} />
           <Route path="/backtest" element={<BacktestRoute />} />
-          <Route path="/backslot" element={<Navigate to="/backtest" replace />} />
           <Route path="/privacy" element={<LegalRoute />} />
           <Route path="/terms" element={<LegalRoute />} />
           <Route path="/risk" element={<LegalRoute />} />
