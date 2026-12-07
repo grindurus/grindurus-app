@@ -298,6 +298,8 @@ type BacktestQueueItem = {
   quote: string
   dateFrom: string
   dateTo: string
+  periodDuration: string
+  riskLabel: string
   baseAmount: string
   quoteAmount: string
   /** Full creator wallet address (EVM-style demo) */
@@ -317,6 +319,7 @@ type ApiQueueItem = {
   priority_usdc: string | number
   creator_address: string
   status?: string
+  risk?: string | null
 }
 
 type ApiHistoryItem = {
@@ -333,6 +336,7 @@ type ApiHistoryItem = {
   pnl_quote: string | number
   priority_usdc?: string | number
   creator_address: string
+  risk?: string | null
 }
 
 type BacktestHistoryItem = {
@@ -342,6 +346,7 @@ type BacktestHistoryItem = {
   quoteAsset: string
   period: string
   periodDuration: string
+  riskLabel: string
   baseStart: string
   baseEnd: string
   quoteStart: string
@@ -372,13 +377,30 @@ function shortenCreatorAddress(addr: string, head = 6, tail = 4) {
   return `${t.slice(0, head)}…${t.slice(-tail)}`
 }
 
+/** Normalize arcade / API risk tokens for history cards (default half = fader rest). */
+function formatHistoryRiskLabel(raw: unknown): string {
+  const key = String(raw ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '_')
+  if (key === 'high' || key === 'high_risk') return 'high'
+  if (key === 'low' || key === 'low_risk') return 'low'
+  if (key === 'med' || key === 'medium' || key === 'half' || key === 'half_risk') return 'half'
+  return 'half'
+}
+
 function mapApiQueueItem(q: ApiQueueItem): BacktestQueueItem {
+  const dateFrom = toDateOnly(q.period_start)
+  const dateTo = toDateOnly(q.period_end)
+  const days = daysInclusive(dateFrom, dateTo)
   return {
     id: q.id,
     base: q.base_asset,
     quote: q.quote_asset,
-    dateFrom: toDateOnly(q.period_start),
-    dateTo: toDateOnly(q.period_end),
+    dateFrom,
+    dateTo,
+    periodDuration: days === 1 ? '1 day' : `${days} days`,
+    riskLabel: formatHistoryRiskLabel(q.risk),
     baseAmount: toAmountString(q.base_balance_start),
     quoteAmount: toAmountString(q.quote_balance_start),
     creatorAddress: q.creator_address,
@@ -405,6 +427,8 @@ function queueItemsEqual(a: BacktestQueueItem[], b: BacktestQueueItem[]) {
       x.quote !== y.quote ||
       x.dateFrom !== y.dateFrom ||
       x.dateTo !== y.dateTo ||
+      x.periodDuration !== y.periodDuration ||
+      x.riskLabel !== y.riskLabel ||
       x.baseAmount !== y.baseAmount ||
       x.quoteAmount !== y.quoteAmount ||
       x.creatorAddress !== y.creatorAddress
@@ -477,140 +501,149 @@ function normalizeUsdcAmount(raw: string | undefined, fallback = '1') {
   return String(n)
 }
 
-const DEMO_BACKTEST_QUEUE: BacktestQueueItem[] = [
-  {
-    id: 'q1',
-    base: 'ETH',
-    quote: 'USDC',
-    dateFrom: '2026-01-02',
-    dateTo: '2026-01-31',
-    baseAmount: '2.5',
-    quoteAmount: '8,420',
-    creatorAddress: '0x71C7656EC7ab88b098defB751B7401B5f6d8976F',
-    usdcPaid: '120.00',
-  },
-  {
-    id: 'q2',
-    base: 'BTC',
-    quote: 'USDT',
-    dateFrom: '2026-02-01',
-    dateTo: '2026-02-20',
-    baseAmount: '0.12',
-    quoteAmount: '11,200',
-    creatorAddress: '0xdD2FD4581271e230360230F9337D5c0430Bf44C0',
-    usdcPaid: '110.00',
-  },
-  {
-    id: 'q3',
-    base: 'SOL',
-    quote: 'USDC',
-    dateFrom: '2026-02-05',
-    dateTo: '2026-02-28',
-    baseAmount: '40',
-    quoteAmount: '6,800',
-    creatorAddress: '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
-    usdcPaid: '100.00',
-  },
-  {
-    id: 'q4',
-    base: 'ARB',
-    quote: 'USDC',
-    dateFrom: '2026-01-10',
-    dateTo: '2026-02-09',
-    baseAmount: '1,200',
-    quoteAmount: '1,950',
-    creatorAddress: '0x147B8eb97fD247D06C4006D269c90C1908Fb5D54',
-    usdcPaid: '90.00',
-  },
-  {
-    id: 'q5',
-    base: 'MATIC',
-    quote: 'USDT',
-    dateFrom: '2026-03-01',
-    dateTo: '2026-03-22',
-    baseAmount: '3,000',
-    quoteAmount: '1,240',
-    creatorAddress: '0x23618e81E3f5cdF7f54C3e65f804F9Ef7f9a3C12',
-    usdcPaid: '80.00',
-  },
-  {
-    id: 'q6',
-    base: 'ETH',
-    quote: 'USDT',
-    dateFrom: '2025-12-01',
-    dateTo: '2025-12-31',
-    baseAmount: '1.0',
-    quoteAmount: '3,380',
-    creatorAddress: '0xa0Ee7A142d267C1f36714E4a8F75612F20a79720',
-    usdcPaid: '70.00',
-  },
-  {
-    id: 'q7',
-    base: 'BTC',
-    quote: 'USD',
-    dateFrom: '2026-03-10',
-    dateTo: '2026-04-08',
-    baseAmount: '0.25',
-    quoteAmount: '21,500',
-    creatorAddress: '0xbcd4042de499d14e55001cccb24a551f3b954096',
-    usdcPaid: '60.00',
-  },
-  {
-    id: 'q8',
-    base: 'SOL',
-    quote: 'ETH',
-    dateFrom: '2026-01-15',
-    dateTo: '2026-02-14',
-    baseAmount: '85',
-    quoteAmount: '1.15',
-    creatorAddress: '0x71be63f3384f5fb989958598A552e0CC2F7f420f',
-    usdcPaid: '50.00',
-  },
-  {
-    id: 'q9',
-    base: 'ETH',
-    quote: 'USDC',
-    dateFrom: '2026-04-01',
-    dateTo: '2026-04-20',
-    baseAmount: '0.5',
-    quoteAmount: '1,620',
-    creatorAddress: '0xF977814e90dA44bFA03b6295A0616a897441aceC',
-    usdcPaid: '40.00',
-  },
-  {
-    id: 'q10',
-    base: 'ARB',
-    quote: 'USDT',
-    dateFrom: '2026-02-12',
-    dateTo: '2026-03-13',
-    baseAmount: '800',
-    quoteAmount: '1,020',
-    creatorAddress: '0x8ba1f109551bD432803012645Ac136c22C9e8D5',
-    usdcPaid: '30.00',
-  },
-  {
-    id: 'q11',
-    base: 'MATIC',
-    quote: 'USDC',
-    dateFrom: '2026-01-20',
-    dateTo: '2026-02-18',
-    baseAmount: '5,000',
-    quoteAmount: '1,890',
-    creatorAddress: '0x28C6c06298d514Db089934071355E5743bf21d60',
-    usdcPaid: '20.00',
-  },
-  {
-    id: 'q12',
-    base: 'BTC',
-    quote: 'USDC',
-    dateFrom: '2026-03-25',
-    dateTo: '2026-04-23',
-    baseAmount: '0.08',
-    quoteAmount: '7,100',
-    creatorAddress: '0x21a31Ee1afC51d94C2eFcCAa2092a102D454F74a',
-    usdcPaid: '10.00',
-  },
-]
+const DEMO_BACKTEST_QUEUE: BacktestQueueItem[] = (
+  [
+    {
+      id: 'q1',
+      base: 'ETH',
+      quote: 'USDC',
+      dateFrom: '2026-01-02',
+      dateTo: '2026-01-31',
+      baseAmount: '2.5',
+      quoteAmount: '8,420',
+      creatorAddress: '0x71C7656EC7ab88b098defB751B7401B5f6d8976F',
+      usdcPaid: '120.00',
+    },
+    {
+      id: 'q2',
+      base: 'BTC',
+      quote: 'USDT',
+      dateFrom: '2026-02-01',
+      dateTo: '2026-02-20',
+      baseAmount: '0.12',
+      quoteAmount: '11,200',
+      creatorAddress: '0xdD2FD4581271e230360230F9337D5c0430Bf44C0',
+      usdcPaid: '110.00',
+    },
+    {
+      id: 'q3',
+      base: 'SOL',
+      quote: 'USDC',
+      dateFrom: '2026-02-05',
+      dateTo: '2026-02-28',
+      baseAmount: '40',
+      quoteAmount: '6,800',
+      creatorAddress: '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
+      usdcPaid: '100.00',
+    },
+    {
+      id: 'q4',
+      base: 'ARB',
+      quote: 'USDC',
+      dateFrom: '2026-01-10',
+      dateTo: '2026-02-09',
+      baseAmount: '1,200',
+      quoteAmount: '1,950',
+      creatorAddress: '0x147B8eb97fD247D06C4006D269c90C1908Fb5D54',
+      usdcPaid: '90.00',
+    },
+    {
+      id: 'q5',
+      base: 'MATIC',
+      quote: 'USDT',
+      dateFrom: '2026-03-01',
+      dateTo: '2026-03-22',
+      baseAmount: '3,000',
+      quoteAmount: '1,240',
+      creatorAddress: '0x23618e81E3f5cdF7f54C3e65f804F9Ef7f9a3C12',
+      usdcPaid: '80.00',
+    },
+    {
+      id: 'q6',
+      base: 'ETH',
+      quote: 'USDT',
+      dateFrom: '2025-12-01',
+      dateTo: '2025-12-31',
+      baseAmount: '1.0',
+      quoteAmount: '3,380',
+      creatorAddress: '0xa0Ee7A142d267C1f36714E4a8F75612F20a79720',
+      usdcPaid: '70.00',
+    },
+    {
+      id: 'q7',
+      base: 'BTC',
+      quote: 'USD',
+      dateFrom: '2026-03-10',
+      dateTo: '2026-04-08',
+      baseAmount: '0.25',
+      quoteAmount: '21,500',
+      creatorAddress: '0xbcd4042de499d14e55001cccb24a551f3b954096',
+      usdcPaid: '60.00',
+    },
+    {
+      id: 'q8',
+      base: 'SOL',
+      quote: 'ETH',
+      dateFrom: '2026-01-15',
+      dateTo: '2026-02-14',
+      baseAmount: '85',
+      quoteAmount: '1.15',
+      creatorAddress: '0x71be63f3384f5fb989958598A552e0CC2F7f420f',
+      usdcPaid: '50.00',
+    },
+    {
+      id: 'q9',
+      base: 'ETH',
+      quote: 'USDC',
+      dateFrom: '2026-04-01',
+      dateTo: '2026-04-20',
+      baseAmount: '0.5',
+      quoteAmount: '1,620',
+      creatorAddress: '0xF977814e90dA44bFA03b6295A0616a897441aceC',
+      usdcPaid: '40.00',
+    },
+    {
+      id: 'q10',
+      base: 'ARB',
+      quote: 'USDT',
+      dateFrom: '2026-02-12',
+      dateTo: '2026-03-13',
+      baseAmount: '800',
+      quoteAmount: '1,020',
+      creatorAddress: '0x8ba1f109551bD432803012645Ac136c22C9e8D5',
+      usdcPaid: '30.00',
+    },
+    {
+      id: 'q11',
+      base: 'MATIC',
+      quote: 'USDC',
+      dateFrom: '2026-01-20',
+      dateTo: '2026-02-18',
+      baseAmount: '5,000',
+      quoteAmount: '1,890',
+      creatorAddress: '0x28C6c06298d514Db089934071355E5743bf21d60',
+      usdcPaid: '20.00',
+    },
+    {
+      id: 'q12',
+      base: 'BTC',
+      quote: 'USDC',
+      dateFrom: '2026-03-25',
+      dateTo: '2026-04-23',
+      baseAmount: '0.08',
+      quoteAmount: '7,100',
+      creatorAddress: '0x21a31Ee1afC51d94C2eFcCAa2092a102D454F74a',
+      usdcPaid: '10.00',
+    },
+  ] as const
+).map((item) => {
+  const days = daysInclusive(item.dateFrom, item.dateTo)
+  return {
+    ...item,
+    periodDuration: days === 1 ? '1 day' : `${days} days`,
+    riskLabel: 'half',
+  }
+})
 
 function toInputDateValue(d: Date) {
   const y = d.getUTCFullYear()
@@ -1817,6 +1850,7 @@ function BacktestPage() {
             quoteAsset: String(h.quote_asset || ''),
             period: `${periodStart} - ${periodEnd}`,
             periodDuration: days === 1 ? '1 day' : `${days} days`,
+            riskLabel: formatHistoryRiskLabel(h.risk),
             baseStart: toCompactAmount(h.base_balance_start),
             baseEnd: toCompactAmount(h.base_balance_end),
             quoteStart: toCompactAmount(h.quote_balance_start),
@@ -2598,6 +2632,14 @@ function BacktestPage() {
                                 <span className="backtest-queue-amt-quote">
                                   {item.quoteAmount} {item.quote}
                                 </span>
+                                <span className="backtest-queue-period">
+                                  <span className="backtest-queue-date-label">period</span>
+                                  {item.periodDuration}
+                                </span>
+                                <span className="backtest-queue-risk">
+                                  <span className="backtest-queue-date-label">risk</span>
+                                  {item.riskLabel}
+                                </span>
                               </div>
                               <div className="backtest-queue-creator">
                                 <div className="backtest-queue-creator-top">
@@ -2811,6 +2853,10 @@ function BacktestPage() {
                               <span className="backtest-history-pair-asset">{item.quoteAsset}</span>
                             </span>
                           </span>
+                          <div className="backtest-history-risk">
+                            <span className="backtest-history-period-label">RISK</span>
+                            <span>{item.riskLabel}</span>
+                          </div>
                         </div>
                       </div>
                       <div className="backtest-history-meta">

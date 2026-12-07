@@ -2493,7 +2493,8 @@
 
 .backtest-history-list.is-compact .backtest-history-pair,
 .backtest-history-list.is-compact .backtest-history-period-range,
-.backtest-history-list.is-compact .backtest-history-period-duration {
+.backtest-history-list.is-compact .backtest-history-period-duration,
+.backtest-history-list.is-compact .backtest-history-risk {
   font-size: 0.72rem;
 }
 
@@ -2506,7 +2507,8 @@
 }
 
 .backtest-history-list.is-compact .backtest-history-period-range > span,
-.backtest-history-list.is-compact .backtest-history-period-duration {
+.backtest-history-list.is-compact .backtest-history-period-duration,
+.backtest-history-list.is-compact .backtest-history-risk {
   gap: 0.01rem;
 }
 
@@ -2820,7 +2822,8 @@
     'Courier New', monospace;
 }
 
-.backtest-history-period-duration {
+.backtest-history-period-duration,
+.backtest-history-risk {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -2830,6 +2833,15 @@
   color: #fff;
   text-align: left;
   white-space: nowrap;
+}
+
+.backtest-history-risk {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.backtest-history-risk .backtest-history-period-label {
+  text-align: right;
 }
 
 .backtest-history-period-range {
@@ -3127,6 +3139,7 @@
 [data-theme='light'] .backtest-history-id,
 [data-theme='light'] .backtest-history-pair-amount,
 [data-theme='light'] .backtest-history-period-duration,
+[data-theme='light'] .backtest-history-risk,
 [data-theme='light'] .backtest-history-creator,
 [data-theme='light'] .backtest-history-balances-asset {
   color: #111111;
@@ -3709,14 +3722,15 @@
 .backtest-queue-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
+  grid-template-rows: auto auto auto;
   column-gap: 0.65rem;
   row-gap: 0.22rem;
   align-items: baseline;
 }
 
 .backtest-queue-date-start,
-.backtest-queue-date-end {
+.backtest-queue-date-end,
+.backtest-queue-period {
   display: inline-grid;
   grid-template-columns: 2.6rem auto;
   align-items: baseline;
@@ -3727,6 +3741,10 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
   justify-self: start;
+}
+
+.backtest-queue-period {
+  color: var(--text-primary);
 }
 
 .backtest-queue-date-label {
@@ -3740,7 +3758,8 @@
 }
 
 .backtest-queue-amt-base,
-.backtest-queue-amt-quote {
+.backtest-queue-amt-quote,
+.backtest-queue-risk {
   font-size: 0.92rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -3749,6 +3768,18 @@
   text-align: right;
   justify-self: end;
   white-space: nowrap;
+}
+
+.backtest-queue-risk {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 0.32rem;
+  justify-items: end;
+}
+
+.backtest-queue-risk .backtest-queue-date-label {
+  text-align: right;
 }
 
 .backtest-queue-creator {

@@ -154,6 +154,14 @@ function PreviewQueue() {
             2026-09-05
           </span>
           <span className="backtest-queue-amt-quote">3400 USDC</span>
+          <span className="backtest-queue-period">
+            <span className="backtest-queue-date-label">period</span>
+            5 days
+          </span>
+          <span className="backtest-queue-risk">
+            <span className="backtest-queue-date-label">risk</span>
+            half
+          </span>
         </div>
         <div className="backtest-queue-creator">
           <div className="backtest-queue-creator-top">
@@ -215,6 +223,10 @@ function PreviewResults() {
                 <span className="backtest-history-pair-amount">3400</span>
                 <span className="backtest-history-pair-asset">USDC</span>
               </span>
+              <div className="backtest-history-risk">
+                <span className="backtest-history-period-label">RISK</span>
+                <span>half</span>
+              </div>
             </div>
           </div>
           <div className="backtest-history-meta">

@@ -303,10 +303,7 @@ type BackslotSession = {
   status: string
   spin_seed: number
   initial_quote_stake: string
-  next_top_up: string
   paid_total: string
-  top_up_count: number
-  can_top_up: boolean
   reels: BackslotReels
   quote_asset: string
   period_start?: string
@@ -888,9 +885,9 @@ function commitAmountDraft(raw: string, min: number, max: number, decimals: numb
 type ArcadeRisk = 'low' | 'med' | 'high'
 
 const ARCADE_RISK_LEVELS: readonly { id: ArcadeRisk; label: string; top: string }[] = [
-  { id: 'high', label: 'high\nrisk', top: 'calc(0.78rem + 2px)' },
-  { id: 'med', label: 'half\nrisk', top: '50%' },
-  { id: 'low', label: 'low\nrisk', top: 'calc(100% - 0.78rem - 2px)' },
+  { id: 'high', label: 'high', top: 'calc(0.78rem + 2px)' },
+  { id: 'med', label: 'half', top: '50%' },
+  { id: 'low', label: 'low', top: 'calc(100% - 0.78rem - 2px)' },
 ]
 
 function riskFromPointerY(clientY: number, track: HTMLElement): ArcadeRisk {
@@ -973,47 +970,52 @@ function ArcadeRiskFader({
         }
       }}
     >
-      <div className="backslot-risk-fader-labels" aria-hidden>
-        {ARCADE_RISK_LEVELS.map((level) => (
-          <button
-            key={level.id}
-            type="button"
-            className={`backslot-risk-fader-label is-${level.id}${
-              value === level.id ? ' is-active' : ''
-            }`}
-            style={{ top: level.top }}
-            disabled={disabled}
-            tabIndex={-1}
-            onClick={() => onChange(level.id)}
-          >
-            {level.label}
-          </button>
-        ))}
+      <div className="backslot-risk-fader-title" aria-hidden>
+        RISK
       </div>
-      <div
-        ref={trackRef}
-        className="backslot-risk-fader-well"
-        onPointerDown={(e) => {
-          if (disabled) return
-          e.preventDefault()
-          draggingRef.current = true
-          ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
-          applyFromEvent(e.clientY)
-        }}
-      >
-        <span className="backslot-risk-fader-ticks" aria-hidden>
-          {Array.from({ length: 11 }, (_, i) => (
-            <span key={i} className="backslot-risk-fader-tick" />
+      <div className="backslot-risk-fader-body">
+        <div className="backslot-risk-fader-labels" aria-hidden>
+          {ARCADE_RISK_LEVELS.map((level) => (
+            <button
+              key={level.id}
+              type="button"
+              className={`backslot-risk-fader-label is-${level.id}${
+                value === level.id ? ' is-active' : ''
+              }`}
+              style={{ top: level.top }}
+              disabled={disabled}
+              tabIndex={-1}
+              onClick={() => onChange(level.id)}
+            >
+              {level.label}
+            </button>
           ))}
-        </span>
-        <span className="backslot-risk-fader-slot" aria-hidden />
-        <span
-          className="backslot-risk-fader-knob"
-          style={{ top: knobTop }}
-          aria-hidden
+        </div>
+        <div
+          ref={trackRef}
+          className="backslot-risk-fader-well"
+          onPointerDown={(e) => {
+            if (disabled) return
+            e.preventDefault()
+            draggingRef.current = true
+            ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+            applyFromEvent(e.clientY)
+          }}
         >
-          <span className="backslot-risk-fader-knob-line" />
-        </span>
+          <span className="backslot-risk-fader-ticks" aria-hidden>
+            {Array.from({ length: 11 }, (_, i) => (
+              <span key={i} className="backslot-risk-fader-tick" />
+            ))}
+          </span>
+          <span className="backslot-risk-fader-slot" aria-hidden />
+          <span
+            className="backslot-risk-fader-knob"
+            style={{ top: knobTop }}
+            aria-hidden
+          >
+            <span className="backslot-risk-fader-knob-line" />
+          </span>
+        </div>
       </div>
     </div>
   )
@@ -1314,13 +1316,6 @@ export default function BackslotPage() {
   const [assetIcons, setAssetIcons] = useState<Record<string, string>>({})
   const [baseAsset, setBaseAsset] = useState<string>(DEFAULT_BASE_ASSETS[0])
   const [quoteAsset, setQuoteAsset] = useState<string>(DEFAULT_QUOTE_ASSETS[1])
-  /** Snapshot of the live run for the LIVE controls tab (NEW keeps editable draft). */
-  const [liveBaseAmt, setLiveBaseAmt] = useState(0.1)
-  const [liveQuoteAmt, setLiveQuoteAmt] = useState(100)
-  const [liveBaseAsset, setLiveBaseAsset] = useState<string>(DEFAULT_BASE_ASSETS[0])
-  const [liveQuoteAsset, setLiveQuoteAsset] = useState<string>(DEFAULT_QUOTE_ASSETS[1])
-  /** LIVE = current run params; NEW = next enqueue draft. Hidden when no live run. */
-  const [controlsTab, setControlsTab] = useState<'live' | 'new'>('new')
   const mode: BackslotMode = 'arcade'
   const isPro = false
   /** Arcade belly: false = motto board, true = params face (default). */
@@ -1331,14 +1326,12 @@ export default function BackslotPage() {
 
   const [running, setRunning] = useState(false)
   const [spinning, setSpinning] = useState(false)
-  /** Button phases after Pay / Top up: spin reels → setup → idle label again. */
+  /** Button phases after Pay: spin reels → setup → idle label again. */
   const [payPhase, setPayPhase] = useState<'idle' | 'spinning' | 'setting_up'>('idle')
   const [spinSeed, setSpinSeed] = useState(1)
   const [reels, setReels] = useState<BackslotReels>({})
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [queueId, setQueueId] = useState<string | null>(null)
-  const [nextTopUp, setNextTopUp] = useState(0)
-  const [canTopUp, setCanTopUp] = useState(false)
   const [payMethod, setPayMethod] = useState<PayMethod>('x402')
   const [payMenuOpen, setPayMenuOpen] = useState(false)
   const [promocode, setPromocode] = useState(import.meta.env.DEV ? 'BACKSLOT' : '')
@@ -1373,38 +1366,8 @@ export default function BackslotPage() {
     }
   }, [periodStartMs, periodEndMs, liveSimTime])
 
-  const canEditStake = true
-  /** Keep LIVE/NEW + queue meta mounted while they fade out after a run ends. */
-  const [sessionChromeMounted, setSessionChromeMounted] = useState(false)
-  const [sessionChromeOpen, setSessionChromeOpen] = useState(false)
-  const viewingLive = running && sessionChromeOpen && controlsTab === 'live'
-  const controlsEditable = canEditStake && !viewingLive
-  const ctrlFrom = viewingLive ? activeFrom : from
-  const ctrlTo = viewingLive ? activeTo : to
-  const ctrlBaseAmt = viewingLive ? liveBaseAmt : baseAmt
-  const ctrlQuoteAmt = viewingLive ? liveQuoteAmt : quoteAmt
-  const ctrlBaseAsset = viewingLive ? liveBaseAsset : baseAsset
-  const ctrlQuoteAsset = viewingLive ? liveQuoteAsset : quoteAsset
   const payBusy = payPhase !== 'idle'
-
-  useEffect(() => {
-    if (running) setControlsTab('live')
-    else setControlsTab('new')
-  }, [running])
-
-  useEffect(() => {
-    const EXIT_MS = 380
-    if (running) {
-      setSessionChromeMounted(true)
-      const enterId = window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => setSessionChromeOpen(true))
-      })
-      return () => window.cancelAnimationFrame(enterId)
-    }
-    setSessionChromeOpen(false)
-    const exitId = window.setTimeout(() => setSessionChromeMounted(false), EXIT_MS)
-    return () => window.clearTimeout(exitId)
-  }, [running])
+  const controlsLocked = !isPro && !arcadeBellyFlipped
 
   useEffect(() => {
     const loadSymbols = async () => {
@@ -1449,14 +1412,8 @@ export default function BackslotPage() {
     return Math.max(1, Math.round((end - start) / 86_400_000) + 1)
   }, [from, to])
   const playBidUsdc = Math.max(MIN_PLAY_BID_USDC, periodDays)
-  /** Top-up CTA only on LIVE tab; NEW tab keeps enqueue/play payment. */
-  const liveTopUpAvailable =
-    running && controlsTab === 'live' && canTopUp && nextTopUp > 0
-  /** Top-up payment/priority is flat $1; `nextTopUp` is only the stake chip in quote. */
-  const topUpBidUsdc = MIN_PLAY_BID_USDC
-  const chargeUsdc = liveTopUpAvailable ? topUpBidUsdc : playBidUsdc
+  const chargeUsdc = playBidUsdc
   const promocodeAllowed = chargeUsdc === 1
-  const liveTopUpAsset = liveQuoteAsset || quoteAsset
 
   const displayBase = liveBase ?? baseAmt
   const displayQuote = liveQuote ?? quoteAmt
@@ -1764,12 +1721,6 @@ export default function BackslotPage() {
     </span>
   )
 
-  const liveTopUpLabel = (
-    <span className="backtest-pay-btn-usdc-label">
-      Top up × {fmt(nextTopUp, 2)} {liveTopUpAsset}
-    </span>
-  )
-
   const payButtonLabel: ReactNode = needsWalletConnection ? (
     <>
       <svg
@@ -1800,12 +1751,6 @@ export default function BackslotPage() {
     'Switch network'
   ) : walletPreparing ? (
     'Preparing wallet…'
-  ) : liveTopUpAvailable ? (
-    payMethod === 'promocode' && !promocodeAllowed ? (
-      'Promocode: 1 USDC top-up only'
-    ) : (
-      liveTopUpLabel
-    )
   ) : payMethod === 'promocode' ? (
     promocodeAllowed ? (isPro ? 'RUN BACKTEST' : 'PLAY BACKSLOT') : 'Promocode: 1 day only'
   ) : payMethod === 'free' ? (
@@ -2002,8 +1947,6 @@ export default function BackslotPage() {
       setQueueId(s.queue_id)
       setSpinSeed(s.spin_seed)
       if (replaceReels && s.reels) setReels(s.reels)
-      setNextTopUp(Number(s.next_top_up) || 0)
-      setCanTopUp(Boolean(s.can_top_up))
       const periodStartIso = s.period_start?.slice(0, 10)
       const periodEndIso = s.period_end?.slice(0, 10)
       if (periodStartIso) {
@@ -2015,20 +1958,13 @@ export default function BackslotPage() {
       const startQuote = Number(s.quote_balance_start)
       const snapBase = Number.isFinite(startBase) ? startBase : baseAmt
       const snapQuote = Number.isFinite(startQuote) ? startQuote : quoteAmt
-      setLiveBaseAmt(snapBase)
-      setLiveQuoteAmt(snapQuote)
-      const snapQuoteAsset = s.quote_asset ? normalizeAssetSym(s.quote_asset) : ''
-      if (snapQuoteAsset) setLiveQuoteAsset(snapQuoteAsset)
-      else setLiveQuoteAsset(quoteAsset)
-      setLiveBaseAsset(baseAsset)
       if (!liveStreamActiveRef.current) {
         setLiveBase(snapBase)
         setLiveQuote(snapQuote)
       }
       setRunning(true)
-      setControlsTab('live')
     },
-    [baseAmt, quoteAmt, baseAsset, quoteAsset],
+    [baseAmt, quoteAmt],
   )
 
   // Queue status + Live attach via `/queue/stream` SSE (no status polling).
@@ -2084,8 +2020,6 @@ export default function BackslotPage() {
       setSpinning(false)
       setPayPhase('idle')
       setSessionId(null)
-      setCanTopUp(false)
-      setNextTopUp(0)
       toast[status === 'done' ? 'success' : 'error'](
         status === 'done'
           ? 'Backtest finished · adjust dates/stake and Pay to enqueue another'
@@ -2242,35 +2176,21 @@ export default function BackslotPage() {
     }
   }, [apiOrigin, running, pushLivePoint])
 
-  const startOrTopUp = useCallback(async () => {
+  const startPlay = useCallback(async () => {
     if (payPhase !== 'idle') return
     setPayMenuOpen(false)
     setPayError('')
     setUsdcShortfall(null)
     setShowX402NetworkSwitch(false)
 
-    const toppingUp =
-      runningRef.current &&
-      controlsTab === 'live' &&
-      canTopUp &&
-      nextTopUp > 0 &&
-      Boolean(sessionId)
-    if (!toppingUp && quoteAmt <= 0 && baseAmt <= 0) {
+    if (quoteAmt <= 0 && baseAmt <= 0) {
       setPayError('Set base or quote stake first')
       toast.error('Set base or quote stake first')
       return
     }
     if (payMethod === 'promocode' && !promocodeAllowed) {
-      setPayError(
-        toppingUp
-          ? 'Promocode only covers 1 USDC top-up'
-          : 'Promocode only covers 1 USDC (1-day period)',
-      )
-      toast.error(
-        toppingUp
-          ? 'Promocode only covers 1 USDC top-up'
-          : 'Promocode only covers 1 USDC (1-day period)',
-      )
+      setPayError('Promocode only covers 1 USDC (1-day period)')
+      toast.error('Promocode only covers 1 USDC (1-day period)')
       return
     }
     if (payMethod === 'promocode' && !promocode.trim()) {
@@ -2301,7 +2221,7 @@ export default function BackslotPage() {
       '0x00000000000000000000000000000000000000b5'
 
     const keepWatching = runningRef.current
-    setSpinning(!keepWatching && !toppingUp)
+    setSpinning(!keepWatching)
     setPayPhase('spinning')
     try {
       if (payMethod === 'x402') {
@@ -2332,46 +2252,35 @@ export default function BackslotPage() {
         }
       }
 
-      const bidUsdc = toppingUp ? topUpBidUsdc : playBidUsdc
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         'X-Payment-Method': payMethod,
-        'X-Bid-Amount': String(bidUsdc),
+        'X-Bid-Amount': String(playBidUsdc),
       }
       if (payMethod === 'promocode') {
         headers['X-Promocode'] = promocode.trim()
       }
 
-      await sleep(toppingUp || keepWatching ? 200 : 900)
+      await sleep(keepWatching ? 200 : 900)
       setPayPhase('setting_up')
-      if (!keepWatching && !toppingUp) setSpinning(false)
+      if (!keepWatching) setSpinning(false)
 
-      const res = toppingUp
-        ? await requestWithPayment(`${apiOrigin}/backslot/${sessionId}/topup`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-              amount_usdc: String(nextTopUp),
-              creator_address: ownerAddress,
-              payment_method: payMethod,
-            }),
-          })
-        : await requestWithPayment(`${apiOrigin}/backslot/play`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-              base_asset: baseAsset,
-              quote_asset: quoteAsset,
-              period_start: `${from}T00:00:00Z`,
-              period_end: `${to}T23:59:59.999Z`,
-              base_balance_start: String(baseAmt),
-              quote_balance_start: String(quoteAmt),
-              priority_usdc: String(playBidUsdc),
-              creator_address: ownerAddress,
-              payment_method: payMethod,
-              wallet_network: walletNetwork,
-            }),
-          })
+      const res = await requestWithPayment(`${apiOrigin}/backslot/play`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          base_asset: baseAsset,
+          quote_asset: quoteAsset,
+          period_start: `${from}T00:00:00Z`,
+          period_end: `${to}T23:59:59.999Z`,
+          base_balance_start: String(baseAmt),
+          quote_balance_start: String(quoteAmt),
+          priority_usdc: String(playBidUsdc),
+          creator_address: ownerAddress,
+          payment_method: payMethod,
+          wallet_network: walletNetwork,
+        }),
+      })
       const raw = await res.text()
       let data: unknown = null
       if (raw) {
@@ -2385,13 +2294,7 @@ export default function BackslotPage() {
         throw new Error(formatApiError(data, res.status))
       }
       const session = data as BackslotSession
-      if (toppingUp) {
-        applySession(session, { replaceReels: true })
-        notifyQueueChanged()
-        toast.success(
-          `Top-up · ${fmt(nextTopUp, 2)} ${liveTopUpAsset} · ${PAY_METHOD_LABEL[payMethod]}`,
-        )
-      } else if (keepWatching) {
+      if (keepWatching) {
         pendingSessionsRef.current.push(session)
         notifyQueueChanged()
         toast.success(
@@ -2456,12 +2359,6 @@ export default function BackslotPage() {
     paidFetch,
     chargeUsdc,
     playBidUsdc,
-    topUpBidUsdc,
-    nextTopUp,
-    canTopUp,
-    controlsTab,
-    sessionId,
-    liveTopUpAsset,
     fetchQueueItems,
     fetchBackslotByQueue,
     notifyQueueChanged,
@@ -2693,9 +2590,9 @@ export default function BackslotPage() {
                         className="backslot-field-input backslot-date"
                         type="date"
                         lang="en-CA"
-                        value={ctrlFrom}
-                        max={ctrlTo}
-                        disabled={!controlsEditable || (!isPro && !arcadeBellyFlipped)}
+                        value={from}
+                        max={to}
+                        disabled={controlsLocked}
                         onChange={(e) => setFrom(e.target.value)}
                       />
                     </label>
@@ -2707,10 +2604,10 @@ export default function BackslotPage() {
                         className="backslot-field-input backslot-date"
                         type="date"
                         lang="en-CA"
-                        value={ctrlTo}
-                        min={ctrlFrom}
+                        value={to}
+                        min={from}
                         max={yesterday}
-                        disabled={!controlsEditable || (!isPro && !arcadeBellyFlipped)}
+                        disabled={controlsLocked}
                         onChange={(e) => setTo(e.target.value)}
                       />
                     </label>
@@ -2719,14 +2616,14 @@ export default function BackslotPage() {
                   <div className="backslot-controls-col backslot-controls-col--balances">
                     <StepperField
                       label="Base"
-                      value={ctrlBaseAmt}
+                      value={baseAmt}
                       onChange={setBaseAmt}
                       step={0.01}
                       decimals={4}
                       min={0}
-                      max={controlsEditable ? 1e6 : ctrlBaseAmt}
-                      disabled={!controlsEditable || (!isPro && !arcadeBellyFlipped)}
-                      asset={ctrlBaseAsset}
+                      max={1e6}
+                      disabled={controlsLocked}
+                      asset={baseAsset}
                       assets={baseAssets}
                       assetIcons={assetIcons}
                       onAssetChange={setBaseAsset}
@@ -2734,14 +2631,14 @@ export default function BackslotPage() {
                     />
                     <StepperField
                       label="Quote"
-                      value={ctrlQuoteAmt}
+                      value={quoteAmt}
                       onChange={setQuoteAmt}
                       step={1}
                       decimals={2}
                       min={0}
-                      max={controlsEditable ? 1e9 : ctrlQuoteAmt}
-                      disabled={!controlsEditable || (!isPro && !arcadeBellyFlipped)}
-                      asset={ctrlQuoteAsset}
+                      max={1e9}
+                      disabled={controlsLocked}
+                      asset={quoteAsset}
                       assets={quoteAssets}
                       assetIcons={assetIcons}
                       onAssetChange={setQuoteAsset}
@@ -2783,9 +2680,7 @@ export default function BackslotPage() {
                     <ArcadeRiskFader
                       value={arcadeRisk}
                       onChange={setArcadeRisk}
-                      disabled={
-                        !controlsEditable || (!isPro && !arcadeBellyFlipped)
-                      }
+                      disabled={controlsLocked}
                     />
                   </div>
                 </div>
@@ -2793,45 +2688,6 @@ export default function BackslotPage() {
             </div>
           </div>
         </div>
-
-        {sessionChromeMounted ? (
-          <div
-            className={`backslot-run-meta${sessionChromeOpen ? ' is-open' : ''}`}
-            aria-hidden={!sessionChromeOpen}
-          >
-            <div className="backslot-run-meta-body">
-              <div
-                className="backslot-controls-tabs"
-                role="tablist"
-                aria-label="Live run or new enqueue"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  className={`backslot-controls-tab${controlsTab === 'live' ? ' is-active' : ''}`}
-                  aria-selected={controlsTab === 'live'}
-                  tabIndex={sessionChromeOpen ? 0 : -1}
-                  disabled={!sessionChromeOpen}
-                  onClick={() => setControlsTab('live')}
-                >
-                  <span className="backslot-controls-tab-live-icon" aria-hidden="true" />
-                  Live
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  className={`backslot-controls-tab${controlsTab === 'new' ? ' is-active' : ''}`}
-                  aria-selected={controlsTab === 'new'}
-                  tabIndex={sessionChromeOpen ? 0 : -1}
-                  disabled={!sessionChromeOpen}
-                  onClick={() => setControlsTab('new')}
-                >
-                  New backtest
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : null}
 
         <div className={`backslot-pay-block${isPro ? ' is-bare' : ''}`}>
           <div className="backtest-pay-actions-wrap" ref={payMethodWrapRef}>
@@ -2905,7 +2761,7 @@ export default function BackslotPage() {
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault()
-                            void startOrTopUp()
+                            void startPlay()
                           }
                         }}
                         placeholder="Enter promocode"
@@ -2951,7 +2807,7 @@ export default function BackslotPage() {
                       return
                     }
                     if (walletPreparing) return
-                    void startOrTopUp()
+                    void startPlay()
                   }}
                   aria-live="polite"
                 >
