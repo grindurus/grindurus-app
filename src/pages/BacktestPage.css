@@ -3667,6 +3667,12 @@
   padding-right: 2.5rem;
 }
 
+.backtest-queue-chain-idx {
+  font-weight: 650;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
 .backtest-queue-index {
   position: absolute;
   top: 0.65rem;
@@ -3745,6 +3751,8 @@
 
 .backtest-queue-period {
   color: var(--text-primary);
+  grid-template-columns: 3.35rem auto;
+  column-gap: 0.55rem;
 }
 
 .backtest-queue-date-label {
@@ -5085,7 +5093,12 @@
   text-align: center;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 0.35rem;
+}
+
+.backtest-create-heading .backtest-page-how-it-works {
+  margin-bottom: 0.05rem;
 }
 
 .backtest-create-kicker {
@@ -5753,7 +5766,7 @@
 }
 
 .backtest-create-reel.is-spot {
-  overflow: hidden;
+  overflow: visible;
   opacity: 1;
   transform: none;
   transform-style: preserve-3d;
@@ -5768,11 +5781,20 @@
 }
 
 .backtest-create-reel-swap {
+  position: relative;
   display: grid;
-  flex: 1;
   min-width: 0;
   min-height: 8.5rem;
   transform-style: preserve-3d;
+}
+
+/* Pro charts fill the column; arcade stays content-sized (no empty footer gap). */
+.backtest-create-page.is-pro .backtest-create-reel-swap {
+  flex: 1;
+}
+
+.backtest-create-page.is-arcade .backtest-create-reels {
+  align-items: start;
 }
 
 .backtest-create-reel-swap-pane {
@@ -5793,11 +5815,20 @@
 }
 
 .backtest-create-reel-swap-pane.is-active {
+  position: relative;
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transform: none;
   z-index: 1;
+}
+
+/* Inactive twin must not size the swap — ProChart is taller than arcade ReelChart. */
+.backtest-create-reel-swap-pane:not(.is-active) {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  overflow: hidden;
 }
 
 .backtest-create-mode-btn:disabled {
@@ -5827,12 +5858,34 @@
 
 .backtest-create-reel-window {
   position: relative;
-  height: 7.5rem;
+  --reel-frame-h: 7.5rem;
+  height: var(--reel-frame-h);
   border-radius: 14px;
   overflow: hidden;
   background: #050506;
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: inset 0 0 0 1px rgba(255, 105, 180, 0.08);
+}
+
+/* Spot keeps the same chart box as inventory/yield; spot_price sits in the top fade. */
+.backtest-create-reel-body.is-spot-compact .backtest-create-reel-window > .backtest-create-reel-value.is-header {
+  position: absolute;
+  top: 0.28rem;
+  left: 0.2rem;
+  right: 0.2rem;
+  z-index: 3;
+  gap: 0;
+  padding: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.backtest-create-reel-body.is-spot-compact .backtest-create-reel-value.is-header .backtest-create-reel-value-line {
+  font-size: 0.92rem;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .backtest-create-reel-window.is-axis-plot {
@@ -5926,7 +5979,7 @@
 .backtest-create-reel-frame {
   display: block;
   width: 100%;
-  height: 7.5rem;
+  height: var(--reel-frame-h, 7.5rem);
   flex-shrink: 0;
   padding: 0.35rem 0.4rem;
   box-sizing: border-box;
@@ -5964,6 +6017,20 @@
 
 .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-line {
   font-size: 0.92rem;
+  line-height: 1.1;
+  min-height: calc(0.92rem * 1.1);
+}
+
+.backtest-create-reel-value-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.18rem;
+  height: calc(2 * (0.92rem * 1.1) + 0.18rem);
+  min-height: calc(2 * (0.92rem * 1.1) + 0.18rem);
+  box-sizing: border-box;
+  overflow: visible;
 }
 
 .backtest-create-reel-value-unit {
@@ -5995,7 +6062,8 @@
   color: #4ade80;
 }
 
-.backtest-create-reel-value--spot .backtest-create-reel-value-main {
+.backtest-create-reel-value--spot .backtest-create-reel-value-main,
+.backtest-create-reel-value--spot .backtest-create-reel-value-line {
   color: #ff69b4;
 }
 
@@ -6004,7 +6072,7 @@
     transform: translateY(0);
   }
   100% {
-    transform: translateY(calc(-7.5rem * 5));
+    transform: translateY(calc(var(--reel-frame-h, 7.5rem) * -5));
   }
 }
 
@@ -6147,7 +6215,7 @@
     0 28px 36px rgba(0, 0, 0, 0.55),
     0 8px 16px rgba(255, 20, 147, 0.12);
   overflow: hidden;
-  transition: height 0.75s cubic-bezier(0.22, 0.8, 0.25, 1);
+  transition: height 0.32s cubic-bezier(0.22, 0.8, 0.25, 1);
 }
 
 .backtest-create-belly-swap.is-open .backtest-create-belly-stage {
@@ -6171,7 +6239,7 @@
   transform-origin: center center;
   /* Default: tip back so TOP face (motto) faces the camera */
   transform: rotateX(-90deg);
-  transition: transform 0.75s cubic-bezier(0.22, 0.8, 0.25, 1);
+  transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.25, 1);
 }
 
 .backtest-create-belly-swap.is-open .backtest-create-trust-prism {
@@ -6897,51 +6965,7 @@
 }
 
 .backtest-create-asset-select-wrap.is-open {
-  z-index: 60;
-}
-
-/* Lift controls above pay tray while an asset menu is open (stacking context).
-   Also drop overflow clips so the upward asset list is not truncated. */
-.backtest-create-controls.is-active:has(.backtest-create-asset-select-wrap.is-open),
-.backtest-create-belly-swap:has(.backtest-create-asset-select-wrap.is-open) {
-  z-index: 40;
-}
-
-.backtest-create-belly-swap:has(.backtest-create-asset-select-wrap.is-open),
-.backtest-create-belly-swap:has(.backtest-create-asset-select-wrap.is-open) .backtest-create-belly-stage,
-.backtest-create-belly-swap:has(.backtest-create-asset-select-wrap.is-open) .backtest-create-trust-prism,
-.backtest-create-belly-swap:has(.backtest-create-asset-select-wrap.is-open) .backtest-create-trust-prism-face.is-front,
-.backtest-create-controls.is-active:has(.backtest-create-asset-select-wrap.is-open) {
-  overflow: visible;
-}
-
-/* Asset menu overflows the shelf — flatten 3D tilt and hide the pink lip so
-   rotateX depth doesn't paint the hatch stripe through the list. */
-.backtest-create-belly-swap.is-arcade-hatch:has(.backtest-create-asset-select-wrap.is-open) {
-  transform: none;
-}
-
-.backtest-create-belly-swap.is-arcade-hatch:has(.backtest-create-asset-select-wrap.is-open)::before {
-  opacity: 0;
-}
-
-.backtest-create-belly-swap:has(.backtest-create-asset-select-wrap.is-open) .backtest-create-belly-stage {
-  z-index: 7;
-}
-
-/* Timebar + pink shelf seams sit under the upward menu — mute while open. */
-.backtest-create-machine:has(.backtest-create-asset-select-wrap.is-open) .backtest-create-timebar {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.backtest-create-machine:has(.backtest-create-asset-select-wrap.is-open) .backtest-create-reels {
-  border-bottom-color: transparent;
-  box-shadow: none;
-}
-
-.backtest-create-machine:has(.backtest-create-asset-select-wrap.is-open) .backtest-create-belly-stage {
-  border-top-color: transparent;
+  z-index: 2;
 }
 
 .backtest-create-asset-select {
@@ -7011,13 +7035,6 @@
 }
 
 .backtest-create-asset-list {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 4px);
-  top: auto;
-  width: max(12.5rem, 100%);
-  min-width: 12.5rem;
-  max-height: min(22rem, 55vh);
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -7030,8 +7047,13 @@
   box-shadow:
     0 12px 32px rgba(0, 0, 0, 0.55),
     0 0 0 1px rgba(255, 255, 255, 0.04) inset;
-  z-index: 80;
   overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* Portaled to body — keeps 3D belly shelf intact (no overflow/transform hacks). */
+.backtest-create-asset-list.is-portaled {
+  margin: 0;
 }
 
 .backtest-create-asset-list-search {
@@ -7582,6 +7604,17 @@
   box-shadow: inset 0 0 0 1px rgba(255, 105, 180, 0.45);
 }
 
+.backtest-create-pay-block .backtest-pay-method-list-item.is-disabled,
+.backtest-create-pay-block .backtest-pay-method-list-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.backtest-create-pay-block .backtest-pay-method-list-item.is-disabled:hover,
+.backtest-create-pay-block .backtest-pay-method-list-item:disabled:hover {
+  background: transparent;
+}
+
 .backtest-create-pay-block .backtest-promocode-inline-wrap {
   margin-top: 0.22rem;
   width: 100%;
@@ -7993,14 +8026,13 @@
     display: none;
   }
 
-  .backtest-create-reel-window,
-  .backtest-create-reel-frame {
-    height: 6.4rem;
+  .backtest-create-reel-window {
+    --reel-frame-h: 6.4rem;
   }
 
   @keyframes backtest-create-spin {
     100% {
-      transform: translateY(calc(-6.4rem * 5));
+      transform: translateY(calc(var(--reel-frame-h, 6.4rem) * -5));
     }
   }
 

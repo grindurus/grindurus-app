@@ -7,8 +7,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { toast } from 'react-toastify'
 import { x402Client, wrapFetchWithPayment } from '@x402/fetch'
 import { registerExactEvmScheme } from '@x402/evm/exact/client'
@@ -25,11 +27,9 @@ import { useActiveWallet } from '../wallets/useActiveWallet'
 import { useEvmWalletClient } from '../wallets/EvmWalletClientContext'
 import { stripTrailingSlash } from '../utils/urlUtils'
 import { useWalletContext, type EvmChain } from '../wallets/AppWalletProvider'
-import { evmHttpTransport } from '../wallets/evmTransports'
-import type { InventoryHistoryPoint } from '../components/InventoryHistoryChart'
-import type { YieldHistoryPoint } from '../components/YieldChart'
 import { SolanaClusterIcon } from '../components/SolanaClusterIcon'
 import { EvmChainListIcon } from '../components/WalletNetworkSelect'
+import { evmHttpTransport } from '../wallets/evmTransports'
 import { getAssociatedTokenAddress } from '../grai/pdas'
 import { SOLANA_USDC_MAINNET } from '../grs/solana/quoteAssets'
 import { consumeCompleteSseEvents } from '../utils/sseParser'
@@ -38,12 +38,106 @@ import {
   readBacktestSectionFromHash,
 } from '../utils/backtestNavigation'
 import { SOLANA_MAINNET_GENESIS } from '../wallets/caip2Network'
+import { BacktestHowItWorksModal } from '../components/BacktestHowItWorksModal'
+
+/** Shared backtest API origin (Create + page). */
+const BACKTEST_API_URL_PROD = 'https://backtest.grindurus.xyz'
+const BACKTEST_API_URL_DEV = 'http://localhost:8001'
+const BACKTEST_API_ORIGIN = stripTrailingSlash(
+  import.meta.env.DEV ? BACKTEST_API_URL_DEV : BACKTEST_API_URL_PROD,
+)
+
+type BacktestQueueStreamListener = (payload: unknown) => void
+
+/**
+ * One `/queue/stream` per page — Create (attach/finish) and the queue panel
+ * both subscribe here instead of opening parallel SSE connections.
+ */
+function createBacktestQueueStreamHub(origin: string) {
+  const listeners = new Set<BacktestQueueStreamListener>()
+  let ac: AbortController | null = null
+  let stopTimer: number | null = null
+  let runId = 0
+
+  const stop = () => {
+    ac?.abort()
+    ac = null
+  }
+
+  const start = () => {
+    if (ac) return
+    const myAc = new AbortController()
+    ac = myAc
+    const gen = ++runId
+    void (async () => {
+      let buffer = ''
+      while (!myAc.signal.aborted && gen === runId) {
+        try {
+          const response = await fetch(`${origin}/queue/stream`, {
+            signal: myAc.signal,
+            headers: { Accept: 'text/event-stream' },
+          })
+          if (!response.ok || !response.body) {
+            await new Promise((r) => setTimeout(r, 1000))
+            continue
+          }
+          const reader = response.body.getReader()
+          const decoder = new TextDecoder()
+          buffer = ''
+          while (!myAc.signal.aborted && gen === runId) {
+            const { done, value } = await reader.read()
+            if (done) break
+            buffer += decoder.decode(value, { stream: true })
+            buffer = consumeCompleteSseEvents(buffer, (raw) => {
+              let parsed: unknown
+              try {
+                parsed = JSON.parse(raw) as unknown
+              } catch {
+                return
+              }
+              for (const listener of [...listeners]) {
+                try {
+                  listener(parsed)
+                } catch {
+                  /* listener errors must not kill the hub */
+                }
+              }
+            })
+          }
+        } catch (err) {
+          if ((err as DOMException)?.name === 'AbortError') return
+        }
+        if (myAc.signal.aborted || gen !== runId) return
+        await new Promise((r) => setTimeout(r, 1000))
+      }
+    })()
+  }
+
+  return {
+    subscribe(listener: BacktestQueueStreamListener) {
+      if (stopTimer != null) {
+        window.clearTimeout(stopTimer)
+        stopTimer = null
+      }
+      listeners.add(listener)
+      start()
+      return () => {
+        listeners.delete(listener)
+        if (listeners.size > 0) return
+        // Grace so React StrictMode remount keeps the same socket.
+        stopTimer = window.setTimeout(() => {
+          stopTimer = null
+          if (listeners.size === 0) stop()
+        }, 150)
+      }
+    },
+  }
+}
+
+const backtestQueueStream = createBacktestQueueStreamHub(BACKTEST_API_ORIGIN)
 
 const BacktestCreate = (() => {
   type BacktestCreateMode = 'arcade' | 'pro'
-
-  const BACKTEST_API_URL_PROD = 'https://backtest.grindurus.xyz'
-  const BACKTEST_API_URL_DEV = 'http://localhost:8001'
 
   /** Same payment methods as Backtest; free stays DEV-only for arcade smoke tests. */
   const PAY_METHODS = import.meta.env.DEV
@@ -318,6 +412,7 @@ const BacktestCreate = (() => {
     period_end?: string
     base_balance_start?: string
     quote_balance_start?: string
+    sessions?: BacktestCreateSession[]
     live?: {
       balance_base?: number | null
       balance_quote?: number | null
@@ -711,6 +806,7 @@ const BacktestCreate = (() => {
     valuePrimary,
     valueSecondary,
     valueUnit,
+    valueHeader,
     valueLines,
     leftSeries,
     rightSeries,
@@ -724,8 +820,10 @@ const BacktestCreate = (() => {
     valuePrimary?: string
     valueSecondary?: string
     valueUnit?: string
+    /** Shown above the chart (spot_price). */
+    valueHeader?: { text: string; unit?: string } | null
     /** Equal-weight overlay lines (inventory base/quote, yield pnl_quote/pnl_base). */
-    valueLines?: { text: string; unit?: string }[]
+    valueLines?: { text: string; unit?: string; label?: string }[]
     leftSeries?: number[]
     rightSeries?: number[]
     leftStroke?: string
@@ -759,10 +857,24 @@ const BacktestCreate = (() => {
     }, [kind, seed, frames, leftSeries, leftStroke])
 
     const settledOverlay = !spinning && strips.length > 0
+    const compactSpot = kind === 'spot'
 
     return (
-      <div className="backtest-create-reel-body">
+      <div className={`backtest-create-reel-body${compactSpot ? ' is-spot-compact' : ''}`}>
         <div className={`backtest-create-reel-window${spinning ? ' is-spinning' : ''}`}>
+          {valueHeader ? (
+            <div
+              className={`backtest-create-reel-value backtest-create-reel-value--${kind} is-header`}
+              aria-live="polite"
+            >
+              <span className="backtest-create-reel-value-line">
+                {valueHeader.text}
+                {valueHeader.unit ? (
+                  <span className="backtest-create-reel-value-unit">{valueHeader.unit}</span>
+                ) : null}
+              </span>
+            </div>
+          ) : null}
           {settledOverlay ? (
             <svg
               className="backtest-create-reel-frame"
@@ -803,12 +915,14 @@ const BacktestCreate = (() => {
             className={`backtest-create-reel-value backtest-create-reel-value--${kind} is-peer-lines`}
             aria-live="polite"
           >
-            {valueLines.map((line, i) => (
-              <span key={i} className="backtest-create-reel-value-line">
-                {line.text}
-                {line.unit ? <span className="backtest-create-reel-value-unit">{line.unit}</span> : null}
-              </span>
-            ))}
+            <div className="backtest-create-reel-value-stack">
+              {valueLines.map((line, i) => (
+                <span key={i} className="backtest-create-reel-value-line">
+                  {line.text}
+                  {line.unit ? <span className="backtest-create-reel-value-unit">{line.unit}</span> : null}
+                </span>
+              ))}
+            </div>
           </div>
         ) : valuePrimary ? (
           <div className={`backtest-create-reel-value backtest-create-reel-value--${kind}`} aria-live="polite">
@@ -1063,7 +1177,9 @@ const BacktestCreate = (() => {
     const [assetQuery, setAssetQuery] = useState('')
     const [amountFocused, setAmountFocused] = useState(false)
     const [amountDraft, setAmountDraft] = useState(() => fmt(value, decimals))
+    const [listStyle, setListStyle] = useState<CSSProperties | null>(null)
     const menuRef = useRef<HTMLDivElement>(null)
+    const listRef = useRef<HTMLDivElement>(null)
     const searchRef = useRef<HTMLInputElement>(null)
 
     const filteredAssets = useMemo(() => {
@@ -1076,10 +1192,49 @@ const BacktestCreate = (() => {
       if (!amountFocused) setAmountDraft(fmt(value, decimals))
     }, [amountFocused, value, decimals])
 
+    useLayoutEffect(() => {
+      if (!menuOpen) {
+        setListStyle(null)
+        return
+      }
+      const place = () => {
+        const trigger = menuRef.current
+        if (!trigger) return
+        const rect = trigger.getBoundingClientRect()
+        const width = Math.max(200, rect.width)
+        const gap = 4
+        const maxH = Math.min(352, window.innerHeight * 0.55)
+        const spaceAbove = rect.top - gap
+        const spaceBelow = window.innerHeight - rect.bottom - gap
+        const openUp = spaceAbove >= Math.min(maxH, 180) || spaceAbove > spaceBelow
+        const height = Math.min(maxH, openUp ? spaceAbove : spaceBelow)
+        let left = rect.right - width
+        left = Math.max(8, Math.min(left, window.innerWidth - width - 8))
+        const top = openUp ? Math.max(8, rect.top - gap - height) : rect.bottom + gap
+        setListStyle({
+          position: 'fixed',
+          top,
+          left,
+          width,
+          maxHeight: height,
+          zIndex: 12000,
+        })
+      }
+      place()
+      window.addEventListener('resize', place)
+      window.addEventListener('scroll', place, true)
+      return () => {
+        window.removeEventListener('resize', place)
+        window.removeEventListener('scroll', place, true)
+      }
+    }, [menuOpen])
+
     useEffect(() => {
       if (!menuOpen) return
       const onDoc = (e: MouseEvent) => {
-        if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false)
+        const t = e.target as Node
+        if (menuRef.current?.contains(t) || listRef.current?.contains(t)) return
+        setMenuOpen(false)
       }
       document.addEventListener('mousedown', onDoc)
       return () => document.removeEventListener('mousedown', onDoc)
@@ -1219,53 +1374,62 @@ const BacktestCreate = (() => {
               <span className="backtest-create-asset-select-label">{asset}</span>
               <GraiUiCaret className="backtest-create-asset-select-caret" />
             </button>
-            {menuOpen ? (
-              <div className="backtest-create-asset-list" role="listbox" aria-label={`${label} asset`}>
-                <div className="backtest-create-asset-list-search">
-                  <input
-                    ref={searchRef}
-                    className="backtest-create-asset-list-search-input"
-                    type="text"
-                    value={assetQuery}
-                    placeholder="Search…"
-                    aria-label={`Search ${label} assets`}
-                    onChange={(e) => setAssetQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') {
-                        e.stopPropagation()
-                        setMenuOpen(false)
-                      } else if (e.key === 'Enter' && filteredAssets[0]) {
-                        e.preventDefault()
-                        onAssetChange(filteredAssets[0])
-                        setMenuOpen(false)
-                      }
-                    }}
-                  />
-                </div>
-                <div className="backtest-create-asset-list-scroll">
-                  {filteredAssets.length === 0 ? (
-                    <div className="backtest-create-asset-list-empty">No matches</div>
-                  ) : (
-                    filteredAssets.map((a) => (
-                      <button
-                        key={a}
-                        type="button"
-                        role="option"
-                        aria-selected={asset === a}
-                        className={`backtest-create-asset-list-item${asset === a ? ' is-active' : ''}`}
-                        onClick={() => {
-                          onAssetChange(a)
-                          setMenuOpen(false)
+            {menuOpen && listStyle
+              ? createPortal(
+                  <div
+                    ref={listRef}
+                    className="backtest-create-asset-list is-portaled"
+                    role="listbox"
+                    aria-label={`${label} asset`}
+                    style={listStyle}
+                  >
+                    <div className="backtest-create-asset-list-search">
+                      <input
+                        ref={searchRef}
+                        className="backtest-create-asset-list-search-input"
+                        type="text"
+                        value={assetQuery}
+                        placeholder="Search…"
+                        aria-label={`Search ${label} assets`}
+                        onChange={(e) => setAssetQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            e.stopPropagation()
+                            setMenuOpen(false)
+                          } else if (e.key === 'Enter' && filteredAssets[0]) {
+                            e.preventDefault()
+                            onAssetChange(filteredAssets[0])
+                            setMenuOpen(false)
+                          }
                         }}
-                      >
-                        <AssetIcon symbol={a} size={18} icons={assetIcons} />
-                        {a}
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            ) : null}
+                      />
+                    </div>
+                    <div className="backtest-create-asset-list-scroll">
+                      {filteredAssets.length === 0 ? (
+                        <div className="backtest-create-asset-list-empty">No matches</div>
+                      ) : (
+                        filteredAssets.map((a) => (
+                          <button
+                            key={a}
+                            type="button"
+                            role="option"
+                            aria-selected={asset === a}
+                            className={`backtest-create-asset-list-item${asset === a ? ' is-active' : ''}`}
+                            onClick={() => {
+                              onAssetChange(a)
+                              setMenuOpen(false)
+                            }}
+                          >
+                            <AssetIcon symbol={a} size={18} icons={assetIcons} />
+                            {a}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>,
+                  document.body,
+                )
+              : null}
           </div>
         </div>
       </div>
@@ -1307,11 +1471,9 @@ const BacktestCreate = (() => {
       return d.toISOString().slice(0, 10)
     }, [])
 
-    const apiOrigin = useMemo(
-      () => stripTrailingSlash(import.meta.env.DEV ? BACKTEST_API_URL_DEV : BACKTEST_API_URL_PROD),
-      [],
-    )
+    const apiOrigin = BACKTEST_API_ORIGIN
 
+    const [isHowItWorksOpen, setIsHowItWorksOpen] = useState(false)
     const [from, setFrom] = useState(defaultFrom)
     const [to, setTo] = useState(yesterday)
     /** Period shown on reels/timebar while a session is live (independent of form edits). */
@@ -1343,11 +1505,16 @@ const BacktestCreate = (() => {
     const [payMethod, setPayMethod] = useState<PayMethod>('x402')
     const [payMenuOpen, setPayMenuOpen] = useState(false)
     const [promocode, setPromocode] = useState(import.meta.env.DEV ? 'BACKSLOT' : '')
+    const [promoMaxDays, setPromoMaxDays] = useState<number | null>(null)
+    const [promoLookupError, setPromoLookupError] = useState('')
     const [showX402NetworkSwitch, setShowX402NetworkSwitch] = useState(false)
     const [payError, setPayError] = useState('')
     const [usdcShortfall, setUsdcShortfall] = useState<{ have: string; need: string } | null>(null)
     const [liveBase, setLiveBase] = useState<number | null>(null)
     const [liveQuote, setLiveQuote] = useState<number | null>(null)
+    /** Frozen play stake shown on the Start reel (not live inventory). */
+    const [startBaseAmt, setStartBaseAmt] = useState<number | null>(null)
+    const [startQuoteAmt, setStartQuoteAmt] = useState<number | null>(null)
     const [liveSpot, setLiveSpot] = useState<number | null>(null)
     const [livePnlQuote, setLivePnlQuote] = useState<number | null>(null)
     const [livePnlBase, setLivePnlBase] = useState<number | null>(null)
@@ -1421,13 +1588,13 @@ const BacktestCreate = (() => {
     }, [from, to])
     const playBidUsdc = Math.max(MIN_PLAY_BID_USDC, periodDays)
     const chargeUsdc = playBidUsdc
-    const promocodeAllowed = chargeUsdc === 1
+    const promocodePeriodOk =
+      promoMaxDays != null && Number.isFinite(promoMaxDays) && periodDays <= promoMaxDays
+    const promocodeReady =
+      payMethod !== 'promocode' || (Boolean(promocode.trim()) && promocodePeriodOk && !promoLookupError)
 
     const displayBase = liveBase ?? baseAmt
     const displayQuote = liveQuote ?? quoteAmt
-    const displaySpot =
-      liveSpot ??
-      (displayBase > 1e-12 ? displayQuote / displayBase : displayQuote > 0 ? displayQuote : 0)
     const displayPnlQuote = livePnlQuote ?? 0
     const displayPnlBase = livePnlBase ?? 0
     const fmtSigned = (n: number, d: number) => {
@@ -1442,7 +1609,17 @@ const BacktestCreate = (() => {
       { text: fmtSigned(displayPnlQuote, 2), unit: quoteAsset, label: 'Quote PnL' },
       { text: fmtSigned(displayPnlBase, 4), unit: baseAsset, label: 'Base PnL' },
     ]
-    const spotPrimary = fmtCompact(displaySpot, 2)
+    const displaySpot = liveSpot != null && liveSpot > 0 ? liveSpot : null
+    const spotStartBase = startBaseAmt ?? baseAmt
+    const spotStartQuote = startQuoteAmt ?? quoteAmt
+    const spotPriceHeader = {
+      text: displaySpot == null ? '—' : fmtCompact(displaySpot, 2),
+      unit: `${quoteAsset}/${baseAsset}`,
+    }
+    const spotArcadeLines = [
+      { text: fmtCompact(spotStartQuote, 2), unit: quoteAsset, label: 'Quote' },
+      { text: fmtCompact(spotStartBase, 4), unit: baseAsset, label: 'Base' },
+    ]
 
     useEffect(() => {
       if (!payMenuOpen) return
@@ -1463,10 +1640,61 @@ const BacktestCreate = (() => {
     }, [payError, usdcShortfall])
 
     useEffect(() => {
-      if (payMethod === 'promocode' && !promocodeAllowed) {
-        setPayMethod('x402')
+      if (payMethod !== 'promocode') {
+        setPromoMaxDays(null)
+        setPromoLookupError('')
+        return
       }
-    }, [payMethod, promocodeAllowed])
+      const code = promocode.trim()
+      if (!code) {
+        setPromoMaxDays(null)
+        setPromoLookupError('')
+        return
+      }
+      const ac = new AbortController()
+      const timer = window.setTimeout(() => {
+        void (async () => {
+          try {
+            const res = await fetch(`${apiOrigin}/promocode/${encodeURIComponent(code)}`, {
+              signal: ac.signal,
+            })
+            if (ac.signal.aborted) return
+            if (res.status === 404) {
+              setPromoMaxDays(null)
+              setPromoLookupError('Invalid promocode')
+              return
+            }
+            if (res.status === 406) {
+              setPromoMaxDays(null)
+              setPromoLookupError('Promocode exhausted')
+              return
+            }
+            if (!res.ok) {
+              setPromoMaxDays(null)
+              setPromoLookupError('Promocode lookup failed')
+              return
+            }
+            const payload = (await res.json()) as { max_days?: number }
+            const days = Number(payload.max_days)
+            if (!Number.isFinite(days) || days < 1) {
+              setPromoMaxDays(null)
+              setPromoLookupError('Invalid promocode')
+              return
+            }
+            setPromoMaxDays(days)
+            setPromoLookupError('')
+          } catch (err) {
+            if ((err as DOMException)?.name === 'AbortError') return
+            setPromoMaxDays(null)
+            setPromoLookupError('Promocode lookup failed')
+          }
+        })()
+      }, 280)
+      return () => {
+        ac.abort()
+        window.clearTimeout(timer)
+      }
+    }, [apiOrigin, payMethod, promocode])
 
     const evmWalletNetwork = useMemo(() => (chainId ? `eip155:${chainId}` : null), [chainId])
     const preferSolanaPayment = useMemo(() => {
@@ -1760,7 +1988,17 @@ const BacktestCreate = (() => {
     ) : walletPreparing ? (
       'Preparing wallet…'
     ) : payMethod === 'promocode' ? (
-      promocodeAllowed ? (isPro ? 'RUN BACKTEST' : 'PLAY') : 'Promocode: 1 day only'
+      !promocode.trim()
+        ? 'Enter a promocode'
+        : promoLookupError
+          ? promoLookupError
+          : promoMaxDays == null
+            ? 'Checking promocode…'
+            : !promocodePeriodOk
+              ? `Promocode covers up to ${promoMaxDays} day${promoMaxDays === 1 ? '' : 's'}`
+              : isPro
+                ? 'RUN BACKTEST'
+                : 'PLAY'
     ) : payMethod === 'free' ? (
       isPro ? 'RUN FREE' : 'PLAY FREE'
     ) : (
@@ -1803,6 +2041,11 @@ const BacktestCreate = (() => {
       yieldHistRef.current = []
       yieldBaseHistRef.current = []
       spotHistRef.current = []
+      liveRef.current = { base: 0, quote: 0, spot: 0 }
+      livePnlRef.current = { quote: 0, base: 0 }
+      setLiveSpot(null)
+      setLivePnlQuote(null)
+      setLivePnlBase(null)
       setProInvQuoteSeries([])
       setProInvBaseSeries([])
       setProYieldQuoteSeries([])
@@ -1823,10 +2066,6 @@ const BacktestCreate = (() => {
     const livePnlRef = useRef({ quote: 0, base: 0 })
     const spinSeedRef = useRef(spinSeed)
     spinSeedRef.current = spinSeed
-
-    const notifyQueueChanged = useCallback(() => {
-      window.dispatchEvent(new CustomEvent('backtest-queue-changed'))
-    }, [])
 
     const fetchQueueItems = useCallback(async (): Promise<
       { id: string; status: string }[]
@@ -1966,19 +2205,24 @@ const BacktestCreate = (() => {
         const startQuote = Number(s.quote_balance_start)
         const snapBase = Number.isFinite(startBase) ? startBase : baseAmt
         const snapQuote = Number.isFinite(startQuote) ? startQuote : quoteAmt
-        if (!liveStreamActiveRef.current) {
-          setLiveBase(snapBase)
-          setLiveQuote(snapQuote)
-        }
+        // Always seed from the (possibly handoff-updated) queue start balances.
+        liveRef.current = { base: snapBase, quote: snapQuote, spot: 0 }
+        livePnlRef.current = { quote: 0, base: 0 }
+        setStartBaseAmt(snapBase)
+        setStartQuoteAmt(snapQuote)
+        setLiveBase(snapBase)
+        setLiveQuote(snapQuote)
+        setLiveSpot(null)
+        setLivePnlQuote(null)
+        setLivePnlBase(null)
         setRunning(true)
       },
       [baseAmt, quoteAmt],
     )
 
-    // Queue status + Live attach via `/queue/stream` SSE (no status polling).
+    // Queue status + Live attach via shared `/queue/stream` hub (one socket for the page).
     useEffect(() => {
-      const ac = new AbortController()
-      let buffer = ''
+      let cancelled = false
       let attachInFlight: string | null = null
 
       const attachProcessing = async (processingId: string) => {
@@ -1994,10 +2238,9 @@ const BacktestCreate = (() => {
             session = pendingSessionsRef.current.splice(fromPendingIdx, 1)[0] ?? null
           }
           if (!session) session = await fetchCreateSessionByQueue(processingId)
-          if (ac.signal.aborted || !session) return
+          if (cancelled || !session) return
           resetProSeries()
           applySession(session, { replaceReels: true })
-          notifyQueueChanged()
         } finally {
           if (attachInFlight === processingId) attachInFlight = null
         }
@@ -2009,14 +2252,8 @@ const BacktestCreate = (() => {
         if (!sid || finishedSessionRef.current === sid) return
         finishedSessionRef.current = sid
         liveStreamActiveRef.current = false
-        window.dispatchEvent(
-          new CustomEvent('backtest-queue-finished', {
-            detail: { sessionId: sid, queueId: finishedQueueId, status },
-          }),
-        )
         const nextPending = pendingSessionsRef.current[0]
         if (nextPending) {
-          // Wait for the next `processing` SSE event to attach.
           toast[status === 'done' ? 'success' : 'error'](
             status === 'done'
               ? `Finished · waiting for queue ${nextPending.queue_id.slice(0, 8)}…`
@@ -2041,14 +2278,28 @@ const BacktestCreate = (() => {
         const event = typeof o.event === 'string' ? o.event : ''
         if (event === 'snapshot') {
           const processingId = typeof o.processing_id === 'string' ? o.processing_id : ''
+          const watched = queueIdRef.current
+          const items = Array.isArray(o.items) ? o.items : []
+          if (watched && runningRef.current) {
+            const mine = items.find(
+              (row) =>
+                row &&
+                typeof row === 'object' &&
+                (row as { id?: unknown }).id === watched,
+            ) as { status?: unknown } | undefined
+            const st = typeof mine?.status === 'string' ? mine.status : ''
+            if (st === 'done' || st === 'failed') {
+              finishCurrent(st, watched)
+              if (processingId && processingId !== watched) void attachProcessing(processingId)
+              return
+            }
+          }
           if (processingId) void attachProcessing(processingId)
-          notifyQueueChanged()
           return
         }
         const id = typeof o.id === 'string' ? o.id : ''
         const status = typeof o.status === 'string' ? o.status : ''
         if (!id || !status) return
-        notifyQueueChanged()
         if (status === 'processing' || event === 'processing') {
           void attachProcessing(id)
           return
@@ -2062,43 +2313,12 @@ const BacktestCreate = (() => {
         }
       }
 
-      const run = async () => {
-        while (!ac.signal.aborted) {
-          try {
-            const response = await fetch(`${apiOrigin}/queue/stream`, {
-              signal: ac.signal,
-              headers: { Accept: 'text/event-stream' },
-            })
-            if (!response.ok || !response.body) {
-              await new Promise((r) => setTimeout(r, 1000))
-              continue
-            }
-            const reader = response.body.getReader()
-            const decoder = new TextDecoder()
-            buffer = ''
-            while (!ac.signal.aborted) {
-              const { done, value } = await reader.read()
-              if (done) break
-              buffer += decoder.decode(value, { stream: true })
-              buffer = consumeCompleteSseEvents(buffer, (raw) => {
-                try {
-                  onQueueEvent(JSON.parse(raw) as unknown)
-                } catch {
-                  /* ignore malformed */
-                }
-              })
-            }
-          } catch (err) {
-            if ((err as DOMException)?.name === 'AbortError') return
-          }
-          if (ac.signal.aborted) return
-          await new Promise((r) => setTimeout(r, 1000))
-        }
+      const unsubscribe = backtestQueueStream.subscribe(onQueueEvent)
+      return () => {
+        cancelled = true
+        unsubscribe()
       }
-
-      void run()
-      return () => ac.abort()
-    }, [apiOrigin, applySession, fetchCreateSessionByQueue, notifyQueueChanged, resetProSeries])
+    }, [applySession, fetchCreateSessionByQueue, resetProSeries])
 
     // Live grind stream — same path as Backtest / offchain frontend.
     useEffect(() => {
@@ -2110,30 +2330,41 @@ const BacktestCreate = (() => {
       let buffer = ''
       liveStreamActiveRef.current = true
 
+      let sawGrinding = false
       const applyLogPayload = (parsed: unknown) => {
         if (!parsed || typeof parsed !== 'object') return
         const o = parsed as Record<string, unknown>
         const status = typeof o.status === 'string' ? o.status : ''
-        if (status === 'INITIALIZED' || status === 'NOT_INITIALIZED') return
-        if (Object.keys(o).length === 0) return
+        // End-of-run keepalives: ignore idle status unless this frame still carries tick fields.
         const base = numField(o, 'balance_base')
         const quote = numField(o, 'balance_quote')
         const spot = numField(o, 'spot_price')
         const pnlQuote = numField(o, 'pnl_quote')
         const pnlBase = numField(o, 'pnl_base')
-        if (base == null && quote == null && spot == null && pnlQuote == null && pnlBase == null) return
+        const hasTick =
+          base != null || quote != null || spot != null || pnlQuote != null || pnlBase != null
+        if (status === 'INITIALIZED' || status === 'NOT_INITIALIZED') {
+          if (sawGrinding && !hasTick) return
+          if (!hasTick) return
+        }
+        if (Object.keys(o).length === 0) return
+        if (!hasTick) return
+        if (status === 'GRINDING') sawGrinding = true
+        liveStreamActiveRef.current = true
         pushLivePoint(base, quote, spot, pnlQuote, pnlBase, parseLogTime(o))
       }
 
       const run = async () => {
         while (!ac.signal.aborted) {
           try {
-            const latest = await fetch(`${apiOrigin}/logs`, {
-              signal: ac.signal,
-              headers: { Accept: 'application/json' },
-            })
-            if (latest.ok) {
-              try {
+            // Snapshot can 504 for ~60s when Boss/grinder is wedged — don't block SSE.
+            try {
+              const snapAc = AbortSignal.any([ac.signal, AbortSignal.timeout(2500)])
+              const latest = await fetch(`${apiOrigin}/logs`, {
+                signal: snapAc,
+                headers: { Accept: 'application/json' },
+              })
+              if (latest.ok) {
                 const snap = await latest.json()
                 const logs = snap && typeof snap === 'object' ? (snap as { logs?: unknown }).logs : null
                 if (Array.isArray(logs) && logs.length) {
@@ -2141,9 +2372,9 @@ const BacktestCreate = (() => {
                 } else {
                   applyLogPayload(snap)
                 }
-              } catch {
-                /* ignore */
               }
+            } catch {
+              /* ignore snapshot errors / timeout */
             }
 
             const response = await fetch(`${apiOrigin}/logs/stream?interval=1`, {
@@ -2182,7 +2413,7 @@ const BacktestCreate = (() => {
         liveStreamActiveRef.current = false
         ac.abort()
       }
-    }, [apiOrigin, running, pushLivePoint])
+    }, [apiOrigin, running, pushLivePoint, queueId])
 
     const startPlay = useCallback(async () => {
       if (payPhase !== 'idle') return
@@ -2196,14 +2427,23 @@ const BacktestCreate = (() => {
         toast.error('Set base or quote stake first')
         return
       }
-      if (payMethod === 'promocode' && !promocodeAllowed) {
-        setPayError('Promocode only covers 1 USDC (1-day period)')
-        toast.error('Promocode only covers 1 USDC (1-day period)')
-        return
-      }
       if (payMethod === 'promocode' && !promocode.trim()) {
         setPayError('Enter a promocode')
         toast.error('Enter a promocode')
+        return
+      }
+      if (payMethod === 'promocode' && promoLookupError) {
+        setPayError(promoLookupError)
+        toast.error(promoLookupError)
+        return
+      }
+      if (payMethod === 'promocode' && !promocodePeriodOk) {
+        const msg =
+          promoMaxDays == null
+            ? 'Checking promocode…'
+            : `Promocode covers up to ${promoMaxDays} day${promoMaxDays === 1 ? '' : 's'}`
+        setPayError(msg)
+        toast.error(msg)
         return
       }
       if (payMethod === 'x402' && !hasEvmSigner && !hasSvmSigner) {
@@ -2302,10 +2542,13 @@ const BacktestCreate = (() => {
         if (!res.ok) {
           throw new Error(formatApiError(data, res.status))
         }
-        const session = data as BacktestCreateSession
+        const payload = data as BacktestCreateSession
+        const session =
+          Array.isArray(payload.sessions) && payload.sessions.length > 0
+            ? payload.sessions[0]
+            : payload
         if (keepWatching) {
           pendingSessionsRef.current.push(session)
-          notifyQueueChanged()
           toast.success(
             `Queued · ${session.queue_id.slice(0, 8)}… · ${formatUsdcDisplay(playBidUsdc)} USDC · ${PAY_METHOD_LABEL[payMethod]}`,
           )
@@ -2319,15 +2562,16 @@ const BacktestCreate = (() => {
             resetProSeries()
             if (liveSession) applySession(liveSession, { replaceReels: true })
             else applySession(session, { replaceReels: true })
-            notifyQueueChanged()
             toast.success(
               `Queued · ${session.queue_id.slice(0, 8)}… · watching ${processing.id.slice(0, 8)}…`,
             )
           } else {
             resetProSeries()
-            setLiveSimTime(Date.parse(`${from}T00:00:00Z`))
+            const liveFrom = session.period_start
+              ? Date.parse(session.period_start)
+              : Date.parse(`${from}T00:00:00Z`)
+            setLiveSimTime(liveFrom)
             applySession(session, { replaceReels: true })
-            notifyQueueChanged()
             toast.success(
               `Backtest live · queue ${session.queue_id.slice(0, 8)}… · ${PAY_METHOD_LABEL[payMethod]}`,
             )
@@ -2353,7 +2597,9 @@ const BacktestCreate = (() => {
       payPhase,
       payMethod,
       promocode,
-      promocodeAllowed,
+      promocodePeriodOk,
+      promoLookupError,
+      promoMaxDays,
       quoteAmt,
       baseAmt,
       baseAsset,
@@ -2371,7 +2617,6 @@ const BacktestCreate = (() => {
       playBidUsdc,
       fetchQueueItems,
       fetchCreateSessionByQueue,
-      notifyQueueChanged,
       resetProSeries,
       walletNetwork,
       chainId,
@@ -2388,7 +2633,9 @@ const BacktestCreate = (() => {
       if (!swap || !body) return
 
       const syncPrismHeight = () => {
-        const h = Math.ceil(body.scrollHeight)
+        // offsetHeight ignores the absolute asset list; scrollHeight can inflate
+        // when the menu is open and overflow is visible.
+        const h = Math.ceil(body.offsetHeight)
         if (h > 0) swap.style.setProperty('--prism-h', `${h}px`)
       }
 
@@ -2405,9 +2652,20 @@ const BacktestCreate = (() => {
     return (
       <div className="backtest-create-page is-arcade">
         <header className="backtest-create-heading">
+          <button
+            type="button"
+            className="backtest-page-how-it-works"
+            onClick={() => setIsHowItWorksOpen(true)}
+          >
+            how it works
+          </button>
           <h1 className="backtest-create-title">Backtest</h1>
-          <p className="backtest-create-sub">Fact Sheet for Grinder Strategy Verification</p>
+          <p className="backtest-create-sub">Grinder Simulations for filling Fact Sheet</p>
         </header>
+        <BacktestHowItWorksModal
+          isOpen={isHowItWorksOpen}
+          onClose={() => setIsHowItWorksOpen(false)}
+        />
 
         <div className="backtest-create-mode-stage">
         <div
@@ -2442,10 +2700,7 @@ const BacktestCreate = (() => {
                     rightSeries={proInvBaseSeries}
                     leftStroke="#38bdf8"
                     rightStroke="#a5b4fc"
-                    valueLines={[
-                      { text: fmtCompact(displayQuote, 2), unit: quoteAsset },
-                      { text: fmtCompact(displayBase, 4), unit: baseAsset },
-                    ]}
+                    valueLines={inventoryLines}
                   />
                 </div>
               </div>
@@ -2459,7 +2714,8 @@ const BacktestCreate = (() => {
                 frames={reels.spot?.frames}
                 leftSeries={proSpotSeries}
                 leftStroke="#ff69b4"
-                valuePrimary={running ? `${spotPrimary} ${baseAsset}/${quoteAsset}` : undefined}
+                valueHeader={spotPriceHeader}
+                valueLines={spotArcadeLines}
               />
             </div>
             <div className="backtest-create-reel is-yield">
@@ -2731,7 +2987,7 @@ const BacktestCreate = (() => {
                       </button>
                       {payMenuOpen ? (
                         <div className="backtest-pay-method-list" role="listbox" aria-label="Payment method">
-                          {PAY_METHODS.filter((m) => m !== 'promocode' || promocodeAllowed).map((m) => (
+                          {PAY_METHODS.map((m) => (
                             <button
                               key={m}
                               type="button"
@@ -2750,9 +3006,6 @@ const BacktestCreate = (() => {
                                 {PAY_METHOD_ICON[m]}
                               </span>
                               {PAY_METHOD_LABEL[m]}
-                              {m === 'promocode' ? (
-                                <span className="backtest-pay-method-option-hint">1 day</span>
-                              ) : null}
                             </button>
                           ))}
                         </div>
@@ -2794,7 +3047,7 @@ const BacktestCreate = (() => {
                     }`}
                     disabled={
                       payBusy ||
-                      (payMethod === 'promocode' && !promocodeAllowed) ||
+                      (payMethod === 'promocode' && !promocodeReady) ||
                       (walletPreparing && !x402NeedsNetworkSwitch && !x402NeedsSolanaMainnetSwitch)
                     }
                     onClick={() => {
@@ -2897,37 +3150,18 @@ const BacktestCreate = (() => {
   return BacktestCreate
 })()
 
-/** Public backtest API. Dev hits local FastAPI; prod is Traefik ``backtest.grindurus.xyz``. */
-const BACKTEST_API_URL_PROD = 'https://backtest.grindurus.xyz'
-const BACKTEST_API_URL_DEV = 'http://localhost:8001'
-
-const DEFAULT_BASE_ASSETS = ['ETH', 'BTC', 'SOL', 'ARB', 'MATIC'] as const
-const DEFAULT_QUOTE_ASSETS = ['USDC', 'USDT', 'USD', 'SOL'] as const
-const DEFAULT_BASE_ASSET = 'SOL'
 /** Backtest x402 SVM accepts only Solana mainnet (CAIP-2 genesis). */
 const X402_SOLANA_MAINNET = `solana:${SOLANA_MAINNET_GENESIS}` as const
 /** Whitelisted EVM chains for backtest x402 (Ethereum, Base, Arbitrum, Polygon). */
 const X402_EVM_CHAIN_IDS = [1, 8453, 42161, 137] as const
 type X402EvmChainId = (typeof X402_EVM_CHAIN_IDS)[number]
 const X402_BASE_CHAIN_ID = 8453
-const X402_EVM_SWITCH_OPTIONS: ReadonlyArray<{
-  chainId: X402EvmChainId
-  name: string
-  evmChain: EvmChain
-}> = [
-  { chainId: 1, name: 'Ethereum', evmChain: 'ethereum' },
-  { chainId: 8453, name: 'Base', evmChain: 'base' },
-  { chainId: 42161, name: 'Arbitrum', evmChain: 'arbitrum' },
-  { chainId: 137, name: 'Polygon', evmChain: 'polygon' },
-]
 function isX402EvmChainId(chainId: number | undefined | null): chainId is X402EvmChainId {
   return (
     typeof chainId === 'number' &&
     (X402_EVM_CHAIN_IDS as readonly number[]).includes(chainId)
   )
 }
-/** Inclusive calendar-day cap for From–To (matches UI “Max period”). */
-const MAX_BACKTEST_PERIOD_DAYS = 5
 const QUEUE_VISIBLE_COUNT = 9
 /** Minimum custom / paid queue bid (USDC). */
 const MIN_QUEUE_BID_USDC = 1
@@ -3029,18 +3263,6 @@ async function fetchX402UsdcBalance(params: {
 
 const USDC_ICON_URL = 'https://assets.coingecko.com/coins/images/6319/small/usdc.png'
 
-/** Fallback when `/symbols` has not loaded icons yet. */
-const FALLBACK_ASSET_ICON_URLS: Record<string, string> = {
-  ETH: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
-  BTC: 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png',
-  SOL: 'https://assets.coingecko.com/coins/images/4128/small/solana.png',
-  ARB: 'https://assets.coingecko.com/coins/images/16547/small/photo_2023-03-29_21.47.00.jpeg',
-  MATIC: 'https://assets.coingecko.com/coins/images/4713/small/polygon.png',
-  USDC: USDC_ICON_URL,
-  USDT: 'https://assets.coingecko.com/coins/images/325/small/Tether.png',
-  USD: USDC_ICON_URL,
-}
-
 function BacktestUsdcTickerIcon({ size = 14 }: { size?: number }) {
   return (
     <img
@@ -3054,103 +3276,6 @@ function BacktestUsdcTickerIcon({ size = 14 }: { size?: number }) {
     />
   )
 }
-
-function normalizeAssetQuery(value: string) {
-  return value.trim().toUpperCase()
-}
-
-function assetIconUrl(symbol: string, icons?: Record<string, string>): string | null {
-  const key = normalizeAssetQuery(symbol)
-  if (!key) return null
-  return icons?.[key] ?? FALLBACK_ASSET_ICON_URLS[key] ?? null
-}
-
-function BacktestAssetIcon({
-  symbol,
-  size = 24,
-  icons,
-}: {
-  symbol: string
-  size?: number
-  icons?: Record<string, string>
-}) {
-  const src = assetIconUrl(symbol, icons)
-  if (!src) return null
-  return (
-    <span className="backtest-pair-asset-icon" aria-hidden="true">
-      <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async" />
-    </span>
-  )
-}
-
-function assetMatchesOption(value: string, options: readonly string[]) {
-  const query = normalizeAssetQuery(value)
-  return query.length > 0 && options.includes(query)
-}
-
-function filterAssetOptions(options: readonly string[], query: string) {
-  const normalized = normalizeAssetQuery(query)
-  if (!normalized) return [...options]
-  return options.filter((option) => option.includes(normalized))
-}
-
-const PAY_METHODS = ['x402', 'promocode'] as const
-type PayMethod = (typeof PAY_METHODS)[number]
-const PAY_METHOD_LABEL: Record<PayMethod, string> = {
-  x402: 'x402',
-  promocode: 'promocode',
-}
-
-const X402_METHOD_ICON = (
-  <img
-    src={USDC_ICON_URL}
-    alt=""
-    width={16}
-    height={16}
-    className="backtest-pay-method-brand-icon"
-    decoding="async"
-  />
-)
-
-const PAY_METHOD_ICON: Record<PayMethod, ReactNode> = {
-  x402: X402_METHOD_ICON,
-  promocode: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
-      <path d="M9 12h6" />
-    </svg>
-  ),
-}
-
-const DATE_FIELD_ICONS = {
-  from: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="18" rx="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-      <path d="M8 14h.01" />
-      <path d="M12 14h.01" />
-    </svg>
-  ),
-  to: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="18" rx="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-      <path d="M16 14h.01" />
-      <path d="M12 18h.01" />
-    </svg>
-  ),
-} as const
-
-const PAY_METHOD_CAPTION_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect width="20" height="14" x="2" y="5" rx="2" />
-    <line x1="2" x2="22" y1="10" y2="10" />
-  </svg>
-)
 
 type BacktestQueueItem = {
   id: string
@@ -3225,12 +3350,6 @@ type ApiHealth = {
   grinder_id?: string
 }
 
-type ApiSymbols = {
-  base_assets?: unknown
-  quote_assets?: unknown
-  icons?: unknown
-}
-
 function shortenCreatorAddress(addr: string, head = 6, tail = 4) {
   const t = addr.trim()
   if (t.length <= head + tail + 1) return t
@@ -3271,6 +3390,18 @@ function mapApiQueueItem(q: ApiQueueItem): BacktestQueueItem {
 
 function isActiveQueueStatus(status: string | undefined): boolean {
   return status === 'pending' || status === 'processing'
+}
+
+/** Map API queue rows → active cards (processing first). Used by `/queue` and SSE snapshot. */
+function activeQueueFromApiItems(payload: unknown[]): BacktestQueueItem[] {
+  const allMapped = payload.map((item) => mapApiQueueItem(item as ApiQueueItem))
+  return allMapped
+    .filter((item) => isActiveQueueStatus(item.status))
+    .sort((a, b) => {
+      if (a.status === 'processing' && b.status !== 'processing') return -1
+      if (b.status === 'processing' && a.status !== 'processing') return 1
+      return 0
+    })
 }
 
 function queueItemsEqual(a: BacktestQueueItem[], b: BacktestQueueItem[]) {
@@ -3361,171 +3492,27 @@ function normalizeUsdcAmount(raw: string | undefined, fallback = '1') {
   return String(n)
 }
 
-const DEMO_BACKTEST_QUEUE: BacktestQueueItem[] = (
-  [
-    {
-      id: 'q1',
-      base: 'ETH',
-      quote: 'USDC',
-      dateFrom: '2026-01-02',
-      dateTo: '2026-01-31',
-      baseAmount: '2.5',
-      quoteAmount: '8,420',
-      creatorAddress: '0x71C7656EC7ab88b098defB751B7401B5f6d8976F',
-      usdcPaid: '120.00',
-    },
-    {
-      id: 'q2',
-      base: 'BTC',
-      quote: 'USDT',
-      dateFrom: '2026-02-01',
-      dateTo: '2026-02-20',
-      baseAmount: '0.12',
-      quoteAmount: '11,200',
-      creatorAddress: '0xdD2FD4581271e230360230F9337D5c0430Bf44C0',
-      usdcPaid: '110.00',
-    },
-    {
-      id: 'q3',
-      base: 'SOL',
-      quote: 'USDC',
-      dateFrom: '2026-02-05',
-      dateTo: '2026-02-28',
-      baseAmount: '40',
-      quoteAmount: '6,800',
-      creatorAddress: '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
-      usdcPaid: '100.00',
-    },
-    {
-      id: 'q4',
-      base: 'ARB',
-      quote: 'USDC',
-      dateFrom: '2026-01-10',
-      dateTo: '2026-02-09',
-      baseAmount: '1,200',
-      quoteAmount: '1,950',
-      creatorAddress: '0x147B8eb97fD247D06C4006D269c90C1908Fb5D54',
-      usdcPaid: '90.00',
-    },
-    {
-      id: 'q5',
-      base: 'MATIC',
-      quote: 'USDT',
-      dateFrom: '2026-03-01',
-      dateTo: '2026-03-22',
-      baseAmount: '3,000',
-      quoteAmount: '1,240',
-      creatorAddress: '0x23618e81E3f5cdF7f54C3e65f804F9Ef7f9a3C12',
-      usdcPaid: '80.00',
-    },
-    {
-      id: 'q6',
-      base: 'ETH',
-      quote: 'USDT',
-      dateFrom: '2025-12-01',
-      dateTo: '2025-12-31',
-      baseAmount: '1.0',
-      quoteAmount: '3,380',
-      creatorAddress: '0xa0Ee7A142d267C1f36714E4a8F75612F20a79720',
-      usdcPaid: '70.00',
-    },
-    {
-      id: 'q7',
-      base: 'BTC',
-      quote: 'USD',
-      dateFrom: '2026-03-10',
-      dateTo: '2026-04-08',
-      baseAmount: '0.25',
-      quoteAmount: '21,500',
-      creatorAddress: '0xbcd4042de499d14e55001cccb24a551f3b954096',
-      usdcPaid: '60.00',
-    },
-    {
-      id: 'q8',
-      base: 'SOL',
-      quote: 'ETH',
-      dateFrom: '2026-01-15',
-      dateTo: '2026-02-14',
-      baseAmount: '85',
-      quoteAmount: '1.15',
-      creatorAddress: '0x71be63f3384f5fb989958598A552e0CC2F7f420f',
-      usdcPaid: '50.00',
-    },
-    {
-      id: 'q9',
-      base: 'ETH',
-      quote: 'USDC',
-      dateFrom: '2026-04-01',
-      dateTo: '2026-04-20',
-      baseAmount: '0.5',
-      quoteAmount: '1,620',
-      creatorAddress: '0xF977814e90dA44bFA03b6295A0616a897441aceC',
-      usdcPaid: '40.00',
-    },
-    {
-      id: 'q10',
-      base: 'ARB',
-      quote: 'USDT',
-      dateFrom: '2026-02-12',
-      dateTo: '2026-03-13',
-      baseAmount: '800',
-      quoteAmount: '1,020',
-      creatorAddress: '0x8ba1f109551bD432803012645Ac136c22C9e8D5',
-      usdcPaid: '30.00',
-    },
-    {
-      id: 'q11',
-      base: 'MATIC',
-      quote: 'USDC',
-      dateFrom: '2026-01-20',
-      dateTo: '2026-02-18',
-      baseAmount: '5,000',
-      quoteAmount: '1,890',
-      creatorAddress: '0x28C6c06298d514Db089934071355E5743bf21d60',
-      usdcPaid: '20.00',
-    },
-    {
-      id: 'q12',
-      base: 'BTC',
-      quote: 'USDC',
-      dateFrom: '2026-03-25',
-      dateTo: '2026-04-23',
-      baseAmount: '0.08',
-      quoteAmount: '7,100',
-      creatorAddress: '0x21a31Ee1afC51d94C2eFcCAa2092a102D454F74a',
-      usdcPaid: '10.00',
-    },
-  ] as const
-).map((item) => {
-  const days = daysInclusive(item.dateFrom, item.dateTo)
-  return {
-    ...item,
-    periodDuration: days === 1 ? '1 day' : `${days} days`,
-    riskLabel: 'half',
+/** Single-flight `/health` — StrictMode remounts share one in-flight request. */
+let defaultBidPriceFetch: Promise<string> | null = null
+function fetchDefaultBidPriceUsdc(): Promise<string> {
+  if (!defaultBidPriceFetch) {
+    defaultBidPriceFetch = (async () => {
+      try {
+        const response = await fetch(`${BACKTEST_API_ORIGIN}/health`)
+        if (!response.ok) return '1'
+        const payload = (await response.json()) as ApiHealth
+        return normalizeUsdcAmount(payload.backtest_price, '1')
+      } catch {
+        return '1'
+      }
+    })()
   }
-})
-
-function toInputDateValue(d: Date) {
-  const y = d.getUTCFullYear()
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const day = String(d.getUTCDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
-/** Calendar day at 00:00 UTC (date-only math for the backtest picker). */
-function utcDay(d = new Date()) {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
+  return defaultBidPriceFetch
 }
 
 function parseInputDate(s: string) {
   const [y, m, d] = s.split('-').map(Number)
   return new Date(Date.UTC(y, (m || 1) - 1, d || 1))
-}
-
-function addDays(date: Date, days: number) {
-  const out = new Date(date)
-  out.setUTCDate(out.getUTCDate() + days)
-  return out
 }
 
 function daysInclusive(from: string, to: string) {
@@ -3535,44 +3522,10 @@ function daysInclusive(from: string, to: string) {
   return Math.max(1, diff + 1)
 }
 
-/** `YYYY-MM-DD` for query `from` / `to`, or null if invalid. */
-function parseQueryDateParam(raw: string | null | undefined): string | null {
-  const s = raw?.trim().slice(0, 10) ?? ''
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null
-  const d = parseInputDate(s)
-  if (Number.isNaN(d.getTime())) return null
-  return toInputDateValue(d) === s ? s : null
-}
-
 function sanitizeDecimalInput(raw: string) {
   const v = raw.replace(/[^\d.]/g, '')
   const [int, dec] = v.split('.')
   return dec !== undefined ? `${int}.${dec.slice(0, 12)}` : int
-}
-
-/** Sensible random start size for the pair amount fields. */
-function randomBacktestAmount(symbol: string): string {
-  const s = symbol.trim().toUpperCase()
-  const isStable = s === 'USDC' || s === 'USDT' || s === 'DAI' || s.endsWith('USD')
-  const isBtc = s === 'BTC' || s === 'WBTC'
-  const isEth = s === 'ETH' || s === 'WETH'
-  let value: number
-  let decimals: number
-  if (isStable) {
-    value = 50 + Math.random() * 9950
-    decimals = 2
-  } else if (isBtc) {
-    value = 0.01 + Math.random() * 1.99
-    decimals = 4
-  } else if (isEth) {
-    value = 0.1 + Math.random() * 19.9
-    decimals = 4
-  } else {
-    value = 1 + Math.random() * 99
-    decimals = 4
-  }
-  const fixed = value.toFixed(decimals).replace(/\.?0+$/, '')
-  return sanitizeDecimalInput(fixed === '' ? '0' : fixed)
 }
 
 function chunkArray<T>(arr: T[], size: number) {
@@ -3664,119 +3617,9 @@ function formatBacktestApiError(data: unknown, status: number): string {
   return `Request failed (${status})`
 }
 
-function buildBacktestChartHistory(
-  dateFrom: string,
-  dateTo: string,
-  rangeDays: number,
-  baseAmount: string,
-  quoteAmount: string
-): { inventoryHistory: InventoryHistoryPoint[]; yieldHistory: YieldHistoryPoint[] } {
-  const days = Math.max(8, Math.min(32, rangeDays))
-  const fromMs = new Date(`${dateFrom}T00:00:00`).getTime()
-  const toMs = new Date(`${dateTo}T00:00:00`).getTime()
-  const stepMs = days > 1 ? (toMs - fromMs) / (days - 1) : 0
-  const baseSeed = Number(baseAmount.replace(/,/g, '')) || 1
-  const quoteSeed = Number(quoteAmount.replace(/,/g, '')) || 1
-  const spotSeed = Math.max(1, quoteSeed / Math.max(baseSeed, 1e-9))
-
-  const inventoryHistory: InventoryHistoryPoint[] = []
-  const yieldHistory: YieldHistoryPoint[] = []
-
-  for (let i = 0; i < days; i++) {
-    const t = fromMs + stepMs * i
-    const base = baseSeed * (0.9 + i * 0.004) + Math.sin(i / 2.1) * baseSeed * 0.03
-    const quote = quoteSeed * (0.92 + i * 0.0036) + Math.cos(i / 2.6) * quoteSeed * 0.02
-    const spot = spotSeed * (0.98 + i * 0.0012) + Math.sin(i / 3.4) * spotSeed * 0.015
-    const pnlQuote = (i / Math.max(1, days - 1)) * 7.5 + Math.sin(i / 3) * 1.2
-    const pnlBase = ((i / Math.max(1, days - 1)) * 5.4 + Math.cos(i / 2.3) * 0.9) / Math.max(spot, 1e-9)
-    const totalPnl = pnlQuote + pnlBase * spot
-
-    inventoryHistory.push({ t, base, quote, spot })
-    yieldHistory.push({ t, pnlQuote, pnlBase, price: spot, totalPnl })
-  }
-
-  return { inventoryHistory, yieldHistory }
-}
-
-function logEventToChartPoints(raw: unknown): {
-  inventory?: InventoryHistoryPoint
-  yieldPoint?: YieldHistoryPoint
-} {
-  if (!raw || typeof raw !== 'object') return {}
-  const o = raw as Record<string, unknown>
-  const timeRaw = o.time
-  let t = Date.now()
-  if (typeof timeRaw === 'string') {
-    const parsed = Date.parse(timeRaw)
-    if (Number.isFinite(parsed)) t = parsed
-  } else if (typeof timeRaw === 'number' && Number.isFinite(timeRaw)) {
-    t = timeRaw > 1e12 ? timeRaw : timeRaw * 1000
-  }
-  const base = Number(o.balance_base)
-  const quote = Number(o.balance_quote)
-  const spot = Number(o.spot_price)
-  const pnlQuote = Number(o.pnl_quote)
-  const pnlBase = Number(o.pnl_base)
-  const inventory =
-    Number.isFinite(base) && Number.isFinite(quote)
-      ? {
-          t,
-          base,
-          quote,
-          spot: Number.isFinite(spot) && spot > 0 ? spot : undefined,
-        }
-      : undefined
-  const price = Number.isFinite(spot) && spot > 0 ? spot : 1
-  const yieldPoint =
-    Number.isFinite(pnlQuote) || Number.isFinite(pnlBase)
-      ? {
-          t,
-          pnlQuote: Number.isFinite(pnlQuote) ? pnlQuote : 0,
-          pnlBase: Number.isFinite(pnlBase) ? pnlBase : 0,
-          price,
-          totalPnl:
-            (Number.isFinite(pnlQuote) ? pnlQuote : 0) +
-            (Number.isFinite(pnlBase) ? pnlBase : 0) * price,
-        }
-      : undefined
-  return { inventory, yieldPoint }
-}
-
 function BacktestPage() {
-  const {
-    openChainSelector,
-    warmEvmStack,
-    isEvmStackReady,
-    setEvmChain,
-    setSelectedChainType,
-    selectedChainType,
-    evmChain,
-  } = useWalletContext()
+  const { warmEvmStack } = useWalletContext()
   const activeWallet = useActiveWallet()
-  const [dateFrom, setDateFrom] = useState(() => toInputDateValue(addDays(utcDay(), -1)))
-  const [dateTo, setDateTo] = useState(() => toInputDateValue(addDays(utcDay(), -1)))
-  const [isHowItWorksOpen, setIsHowItWorksOpen] = useState(false)
-  const [baseAssets, setBaseAssets] = useState<string[]>([...DEFAULT_BASE_ASSETS])
-  const [quoteAssets, setQuoteAssets] = useState<string[]>([...DEFAULT_QUOTE_ASSETS])
-  const [assetIcons, setAssetIcons] = useState<Record<string, string>>({})
-
-  const [baseAsset, setBaseAsset] = useState<string>(DEFAULT_BASE_ASSET)
-  const [quoteAsset, setQuoteAsset] = useState<string>(DEFAULT_QUOTE_ASSETS[0])
-  const [baseAmount, setBaseAmount] = useState('')
-  const [quoteAmount, setQuoteAmount] = useState('')
-  const [payBusy, setPayBusy] = useState(false)
-  const [payBusyLabel, setPayBusyLabel] = useState('Processing…')
-  const [payError, setPayError] = useState('')
-  const [paySuccess, setPaySuccess] = useState('')
-  const [usdcShortfall, setUsdcShortfall] = useState<{ have: string; need: string } | null>(null)
-  const [payMethod, setPayMethod] = useState<PayMethod>('x402')
-  const [payMenuOpen, setPayMenuOpen] = useState(false)
-  const [baseAssetMenuOpen, setBaseAssetMenuOpen] = useState(false)
-  const [quoteAssetMenuOpen, setQuoteAssetMenuOpen] = useState(false)
-  const [baseAssetListAll, setBaseAssetListAll] = useState(true)
-  const [quoteAssetListAll, setQuoteAssetListAll] = useState(true)
-  const [promocode, setPromocode] = useState('')
-  const createQueryFromUrlApplied = useRef(false)
   const [queueColumns, setQueueColumns] = useState(3)
   const [queueBidValues, setQueueBidValues] = useState<Record<string, string>>({})
   const [queueBidCustomOpen, setQueueBidCustomOpen] = useState<Record<string, boolean>>({})
@@ -3785,27 +3628,19 @@ function BacktestPage() {
   const [queueItems, setQueueItems] = useState<BacktestQueueItem[]>([])
   const [queueSearch, setQueueSearch] = useState('')
   const [queueView, setQueueView] = useState<'queue' | 'history'>('queue')
-  const [queueLoading, setQueueLoading] = useState(false)
+  const [queueLoading, setQueueLoading] = useState(true)
   const [queueError, setQueueError] = useState('')
   const [priorityTotals, setPriorityTotals] = useState({
     queue_usdc: 0,
     stack_usdc: 0,
     total_usdc: 0,
   })
-  const [liveInventoryHistory, setLiveInventoryHistory] = useState<InventoryHistoryPoint[]>([])
-  const [liveYieldHistory, setLiveYieldHistory] = useState<YieldHistoryPoint[]>([])
-  /** Once live SSE has been used, keep showing live series (incl. empty after run ends). */
-  const [useLiveCharts, setUseLiveCharts] = useState(false)
   const [copiedHistoryId, setCopiedHistoryId] = useState('')
   const [copiedCreatorKey, setCopiedCreatorKey] = useState('')
   const [historyItems, setHistoryItems] = useState<BacktestHistoryItem[]>([])
   const [historyPage, setHistoryPage] = useState(0)
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyError, setHistoryError] = useState('')
-  const [showX402NetworkSwitch, setShowX402NetworkSwitch] = useState(false)
-  const payMethodWrapRef = useRef<HTMLDivElement>(null)
-  const baseAssetMenuRef = useRef<HTMLDivElement>(null)
-  const quoteAssetMenuRef = useRef<HTMLDivElement>(null)
   const queueScrollerRef = useRef<HTMLDivElement>(null)
   const queueWrapRef = useRef<HTMLDivElement>(null)
   const queueWrapAnimFromRef = useRef<number | null>(null)
@@ -3816,67 +3651,13 @@ function BacktestPage() {
   const isEvmConnected = evmWallet.isConnected
   const evmAccountAddress = evmWallet.address
   const chainId = evmWallet.chainId
-  const switchChain = evmWallet.switchToChain
 
   useEffect(() => {
     warmEvmStack()
   }, [warmEvmStack])
 
-  // `/backtest?from=&to=&base=&quote=&promo=` → hydrate create form once.
-  useEffect(() => {
-    if (createQueryFromUrlApplied.current) return
-    let params: URLSearchParams
-    try {
-      params = new URLSearchParams(window.location.search)
-    } catch {
-      return
-    }
-    const fromParam = params.get('from')
-    const toParam = params.get('to')
-    const baseParam = params.get('base')
-    const quoteParam = params.get('quote')
-    const promoParam = params.get('promo')?.trim() ?? ''
-    if (!fromParam && !toParam && !baseParam && !quoteParam && !promoParam) return
-
-    createQueryFromUrlApplied.current = true
-
-    const fromDate = parseQueryDateParam(fromParam)
-    const toDate = parseQueryDateParam(toParam)
-    if (fromDate || toDate) {
-      let nextFrom = fromDate ?? toDate!
-      let nextTo = toDate ?? fromDate!
-      if (parseInputDate(nextFrom) > parseInputDate(nextTo)) {
-        const swap = nextFrom
-        nextFrom = nextTo
-        nextTo = swap
-      }
-      const maxTo = addDays(parseInputDate(nextFrom), MAX_BACKTEST_PERIOD_DAYS - 1)
-      if (parseInputDate(nextTo) > maxTo) {
-        nextTo = toInputDateValue(maxTo)
-      }
-      setDateFrom(nextFrom)
-      setDateTo(nextTo)
-    }
-
-    if (baseParam != null && baseParam.trim() !== '') {
-      const cleaned = sanitizeDecimalInput(baseParam)
-      if (cleaned !== '') setBaseAmount(cleaned)
-    }
-    if (quoteParam != null && quoteParam.trim() !== '') {
-      const cleaned = sanitizeDecimalInput(quoteParam)
-      if (cleaned !== '') setQuoteAmount(cleaned)
-    }
-
-    if (promoParam) {
-      setPromocode(promoParam)
-      setPayMethod('promocode')
-      setPayError('')
-    }
-  }, [])
-
   const evmWalletNetwork = useMemo(() => (chainId ? `eip155:${chainId}` : null), [chainId])
   const preferSolanaPayment = useMemo(() => {
-    if (payMethod !== 'x402') return false
     if (!solanaWallet.isConnected || !solanaWalletWalletSignerReady(solanaWallet.signTransaction)) {
       return false
     }
@@ -3900,14 +3681,11 @@ function BacktestPage() {
     chainId,
     evmWallet.isConnected,
     isEvmConnected,
-    payMethod,
     solanaWallet.cluster,
     solanaWallet.isConnected,
     solanaWallet.signTransaction,
   ])
   const walletNetwork = useMemo(() => {
-    if (payMethod !== 'x402') return evmWalletNetwork
-    // Payment options: whitelisted EVM + Solana mainnet — never advertise wallet-UI devnet.
     if (preferSolanaPayment) return X402_SOLANA_MAINNET
     // Stay on the header wallet network when it is already x402-supported.
     if (evmWalletNetwork && isX402EvmChainId(chainId)) return evmWalletNetwork
@@ -3925,278 +3703,124 @@ function BacktestPage() {
     evmWallet.isConnected,
     evmWalletNetwork,
     isEvmConnected,
-    payMethod,
     preferSolanaPayment,
     solanaWallet.cluster,
     solanaWallet.isConnected,
   ])
 
-  const quoteOptions = useMemo(
-    () => quoteAssets.filter((q) => !(baseAsset === 'SOL' && q === 'SOL')),
-    [baseAsset, quoteAssets]
-  )
-
-  const filteredBaseAssets = useMemo(
-    () => filterAssetOptions(baseAssets, baseAsset),
-    [baseAsset, baseAssets]
-  )
-
-  const filteredQuoteAssets = useMemo(
-    () => filterAssetOptions(quoteOptions, quoteAsset),
-    [quoteAsset, quoteOptions]
-  )
-
-  const visibleBaseAssets = baseAssetListAll ? baseAssets : filteredBaseAssets
-  const visibleQuoteAssets = quoteAssetListAll ? quoteOptions : filteredQuoteAssets
-
-  const onFromChange = (v: string) => {
-    const nextFrom = parseInputDate(v)
-    const currentTo = parseInputDate(dateTo)
-    const maxTo = addDays(nextFrom, MAX_BACKTEST_PERIOD_DAYS - 1)
-    setDateFrom(v)
-    if (nextFrom > currentTo) {
-      setDateTo(v)
-      return
-    }
-    if (currentTo > maxTo) {
-      setDateTo(toInputDateValue(maxTo))
-    }
-  }
-
-  const onToChange = (v: string) => {
-    const nextTo = parseInputDate(v)
-    const currentFrom = parseInputDate(dateFrom)
-    const minFrom = addDays(nextTo, -(MAX_BACKTEST_PERIOD_DAYS - 1))
-    if (nextTo < currentFrom) {
-      setDateTo(v)
-      setDateFrom(v)
-      return
-    }
-    if (currentFrom < minFrom) {
-      setDateFrom(toInputDateValue(minFrom))
-    }
-    setDateTo(v)
-  }
-
-  const sanitizeDecimal = (raw: string) => sanitizeDecimalInput(raw)
-
-  const hasPositiveAmount = (raw: string) => {
-    const n = Number(raw.trim())
-    return Number.isFinite(n) && n > 0
-  }
-
-  const handlePay = async () => {
-    setPayMenuOpen(false)
-    setPayError('')
-    setPaySuccess('')
-    setUsdcShortfall(null)
-    setShowX402NetworkSwitch(false)
-    const promoCode = promocode.trim()
-    if (!hasPositiveAmount(baseAmount) && !hasPositiveAmount(quoteAmount)) {
-      setPayError('Enter a base or quote starting amount.')
-      return
-    }
-    if (payMethod === 'x402' && !hasEvmSigner && !hasSvmSigner) {
-      setPayError('Connect an EVM or Solana wallet to pay with x402.')
-      return
-    }
-    if (payMethod === 'x402' && !x402PaymentReady) {
-      setPayError('Waiting for wallet signer. Try again in a moment.')
-      return
-    }
-    if (payMethod === 'x402' && !paidFetch) {
-      setPayError('Unable to initialize x402 payment client.')
-      return
-    }
-    if (payMethod === 'promocode' && !promoCode) {
-      setPayError('Enter a promocode.')
-      return
-    }
-    setPayBusy(true)
-    try {
-      if (payMethod === 'x402') {
-        setPayBusyLabel('Checking USDC balance…')
-        const required = Number(defaultBidPrice)
-        const need = Number.isFinite(required) && required > 0 ? required : MIN_QUEUE_BID_USDC
-        const evmOwner =
-          walletClient?.account?.address || evmAccountAddress || evmWallet.address || undefined
-        let have = 0
-        try {
-          have = await fetchX402UsdcBalance({
-            walletNetwork,
-            chainId,
-            evmAddress: evmOwner,
-            solanaAddress: solanaWallet.address || undefined,
-            solanaConnection: solanaWallet.connection,
-          })
-        } catch (balanceErr) {
-          console.warn('[backtest] USDC balance check failed', balanceErr)
-          setPayError('Could not read USDC balance on the connected network. Try again.')
-          setPayBusy(false)
-          return
-        }
-        if (have + 1e-9 < need) {
-          setUsdcShortfall({ have: formatUsdcDisplay(have), need: formatUsdcDisplay(need) })
-          setPayBusy(false)
-          return
-        }
-        setPayBusyLabel(
-          preferSolanaPayment ? 'Sign payment in wallet…' : 'Confirm payment in wallet…',
-        )
-      } else {
-        setPayBusyLabel('Processing…')
-      }
-
-      const endpoint = `${backtestApiOrigin}/create`
-      const bidUsdc = (() => {
-        const n = Number(defaultBidPrice)
-        return Number.isFinite(n) && n > 0 ? String(defaultBidPrice) : '1'
-      })()
-      const ownerAddress =
-        solanaWallet.address ||
-        walletClient?.account?.address ||
+  const hasEvmSigner = Boolean(
+    (isEvmConnected || evmWallet.isConnected || activeWallet.chainType === 'evm') &&
+      (walletClient?.account?.address ||
         evmAccountAddress ||
         evmWallet.address ||
-        '0x0000000000000000000000000000000000000001'
-      const body = JSON.stringify({
-        owner_address: ownerAddress,
-        params: {
-          payment_method: payMethod,
-          wallet_network: walletNetwork,
-          base_asset: baseValue,
-          quote_asset: quoteValue,
-          base_amount: baseAmount.trim() || '0',
-          quote_amount: quoteAmount.trim() || '0',
-          date_from: `${dateFrom}T00:00:00Z`,
-          date_to: `${dateTo}T23:59:59.999Z`,
-          priority_usdc: bidUsdc,
-        },
-      })
+        (activeWallet.chainType === 'evm' ? activeWallet.address : ''))
+  )
+  const hasSvmSigner = Boolean(
+    (solanaWallet.isConnected ||
+      (activeWallet.isConnected && activeWallet.chainType === 'solana')) &&
+      (solanaWallet.address ||
+        solanaWallet.publicKey ||
+        (activeWallet.chainType === 'solana' ? activeWallet.address : ''))
+  )
+  const hasSvmSignFn = solanaWalletWalletSignerReady(solanaWallet.signTransaction)
+  const evmOnX402Network = hasEvmSigner && isX402EvmChainId(chainId)
+  const svmOnX402Network = hasSvmSigner && solanaWallet.cluster === 'mainnet-beta'
 
-      const requestWithPayment = payMethod === 'x402' ? paidFetch : fetch
-      if (!requestWithPayment) {
-        throw new Error('Unable to initialize payment transport.')
+  const backtestApiOrigin = BACKTEST_API_ORIGIN
+
+  const paidFetch = useMemo(() => {
+    const canPayEvm = Boolean(evmOnX402Network && walletClient?.account?.address)
+    const canPaySvm = Boolean(svmOnX402Network && hasSvmSignFn && solanaWallet.address)
+    if (!canPayEvm && !canPaySvm) return null
+
+    const preferSolanaForX402 = preferSolanaPayment && canPaySvm
+    const client = new (x402Client as any)((_: number, accepts: Array<{ network?: string }>) => {
+      const byNetwork = (prefix: string) =>
+        accepts.filter((item) => typeof item.network === 'string' && item.network.startsWith(prefix))
+
+      if (preferSolanaForX402) {
+        const exactMainnet = accepts.find((item) => item.network === X402_SOLANA_MAINNET)
+        if (exactMainnet) return exactMainnet
+        const solanaAccepts = byNetwork('solana:')
+        if (solanaAccepts.length > 0) return solanaAccepts[0]
       }
-      const payHeaders: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'X-Payment-Method': payMethod,
-      }
-      if (payMethod === 'promocode' && promoCode) {
-        payHeaders['X-Promocode'] = promoCode
-      }
-      if (walletNetwork) {
-        payHeaders['X-Wallet-Network'] = walletNetwork
-      }
-      if (payMethod === 'x402') {
-        setPayBusyLabel(
-          preferSolanaPayment ? 'Sign payment in wallet…' : 'Confirm payment in wallet…',
-        )
-      } else {
-        setPayBusyLabel('Queuing backtest…')
-      }
-      const response = await requestWithPayment(endpoint, {
-        method: 'POST',
-        headers: payHeaders,
-        body,
-      })
-      const rawText = await response.text()
-      let data: unknown = null
-      if (rawText) {
-        try {
-          data = JSON.parse(rawText) as unknown
-        } catch {
-          data = rawText
+
+      if (walletNetwork?.startsWith('eip155:') || canPayEvm) {
+        const exactEvm = walletNetwork
+          ? accepts.find((item) => item.network === walletNetwork)
+          : undefined
+        if (exactEvm) return exactEvm
+        if (typeof chainId === 'number') {
+          const byChain = accepts.find((item) => item.network === `eip155:${chainId}`)
+          if (byChain) return byChain
         }
+        const exactBase = accepts.find((item) => item.network === `eip155:${X402_BASE_CHAIN_ID}`)
+        if (exactBase) return exactBase
+        const evmAccepts = byNetwork('eip155:')
+        if (evmAccepts.length > 0) return evmAccepts[0]
       }
-      if (!response.ok) {
-        throw new Error(formatBacktestApiError(data, response.status))
-      }
-      const created =
-        data && typeof data === 'object' ? (data as ApiQueueItem & { id?: string }) : null
-      const id = created?.id
-      // Optimistic card: /create returns priority 0 before the priority worker bumps the bid.
-      if (created?.id) {
-        const optimistic = mapApiQueueItem({
-          ...created,
-          priority_usdc:
-            Number(created.priority_usdc) > 0 ? created.priority_usdc : bidUsdc,
-          status: created.status || 'pending',
-          creator_address: created.creator_address || ownerAddress,
-          base_asset: created.base_asset || baseValue,
-          quote_asset: created.quote_asset || quoteValue,
-          period_start: created.period_start || `${dateFrom}T00:00:00Z`,
-          period_end: created.period_end || `${dateTo}T23:59:59.999Z`,
-          base_balance_start: created.base_balance_start ?? (baseAmount.trim() || '0'),
-          quote_balance_start: created.quote_balance_start ?? (quoteAmount.trim() || '0'),
-        })
-        setQueueItems((prev) => {
-          if (prev.some((item) => item.id === optimistic.id)) return prev
-          return [optimistic, ...prev]
-        })
-        setQueueView('queue')
-        window.setTimeout(() => {
-          document
-            .getElementById(BACKTEST_SECTION_IDS.queue)
-            ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        }, 80)
-      }
-      setPaySuccess(
-        id
-          ? `Backtest queued (${PAY_METHOD_LABEL[payMethod]}). Id: ${id}`
-          : `Backtest queued (${PAY_METHOD_LABEL[payMethod]}).`
-      )
-      // Priority worker + worker pickup are async — refresh a few times so the card stays.
-      void Promise.allSettled([loadQueue(undefined, { silent: true }), loadPriority()])
-      window.setTimeout(() => {
-        void Promise.allSettled([loadQueue(undefined, { silent: true }), loadPriority()])
-      }, 1200)
-      window.setTimeout(() => {
-        void Promise.allSettled([loadQueue(undefined, { silent: true }), loadPriority()])
-      }, 4000)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to enqueue backtest'
-      const lowerMessage = message.toLowerCase()
-      const isUserRejectedSignature =
-        lowerMessage.includes('user rejected') ||
-        lowerMessage.includes('user denied') ||
-        lowerMessage.includes('request rejected') ||
-        lowerMessage.includes('rejected the request') ||
-        lowerMessage.includes('signature rejected') ||
-        lowerMessage.includes('transaction rejected') ||
-        lowerMessage.includes('cancelled')
 
-      if (payMethod === 'x402' && isUserRejectedSignature) {
-        setPayError('Signature request was cancelled.')
-        return
+      if (canPaySvm) {
+        const exactMainnet = accepts.find((item) => item.network === X402_SOLANA_MAINNET)
+        if (exactMainnet) return exactMainnet
+        const solanaAccepts = byNetwork('solana:')
+        if (solanaAccepts.length > 0) return solanaAccepts[0]
       }
-      if (
-        payMethod === 'x402' &&
-        (message.includes('No scheme registered') ||
-          message.includes('No network/scheme registered') ||
-          message.includes('Failed to create payment payload'))
-      ) {
-        setPayError(
-          'x402 is not available for the current wallet network. Please switch network.'
-        )
-        setShowX402NetworkSwitch(true)
-      } else if (
-        payMethod === 'x402' &&
-        (/facilitator low gas|insufficient eth for gas|facilitator_insufficient_gas|insufficient funds for gas/i.test(
-          message
-        ) ||
-          /^request failed \(402\)$/i.test(message))
-      ) {
-        setPayError('facilitator low gas')
-      } else {
-        setPayError(message)
-      }
-    } finally {
-      setPayBusy(false)
+
+      return accepts[0]
+    })
+    ;(client as any).setSpendControls({ maxAmountPerPayment: false })
+    if (canPayEvm && walletClient?.account) {
+      const account = walletClient.account
+      registerExactEvmScheme(client, {
+        signer: {
+          address: account.address,
+          signTypedData: (typedData: Parameters<typeof walletClient.signTypedData>[0]) =>
+            walletClient.signTypedData({
+              ...typedData,
+              account,
+            }),
+        } as any,
+      })
     }
-  }
+    if (canPaySvm && solanaWallet.address) {
+      const solanaSignTransaction = solanaWallet.signTransaction
+      const svmSigner = {
+        address: solanaWallet.address,
+        modifyAndSignTransactions: async (transactions: readonly any[]) => {
+          return Promise.all(
+            transactions.map(async (tx) => {
+              const base64Wire = getBase64EncodedWireTransaction(tx)
+              const web3Tx = VersionedTransaction.deserialize(Buffer.from(base64Wire, 'base64'))
+              const signedWeb3Tx = await solanaSignTransaction!(web3Tx as any)
+              return getTransactionDecoder().decode(signedWeb3Tx.serialize())
+            })
+          )
+        },
+      }
+      const rpcUrl =
+        import.meta.env.VITE_SOLANA_MAINNET_RPC_URL ||
+        import.meta.env.VITE_SOLANA_RPC_URL ||
+        'https://api.mainnet-beta.solana.com'
+      const svmScheme = new ExactSvmScheme(svmSigner as any, { rpcUrl })
+      ;(client as any).register(X402_SOLANA_MAINNET, svmScheme)
+      ;(client as any).register('solana:*', svmScheme)
+    }
+    return wrapFetchWithPayment(fetch, client)
+  }, [
+    chainId,
+    evmOnX402Network,
+    hasSvmSignFn,
+    preferSolanaPayment,
+    solanaWallet.address,
+    solanaWallet.signTransaction,
+    svmOnX402Network,
+    walletClient,
+    walletNetwork,
+  ])
 
   const handleQueueBidChange = (id: string, raw: string) => {
-    setQueueBidValues((prev) => ({ ...prev, [id]: sanitizeDecimal(raw) }))
+    setQueueBidValues((prev) => ({ ...prev, [id]: sanitizeDecimalInput(raw) }))
   }
 
   const handleQueueBidSubmit = async (id: string, explicitAmount?: string) => {
@@ -4260,8 +3884,7 @@ function BacktestPage() {
       }
       setQueueBidValues((prev) => ({ ...prev, [id]: '' }))
       setQueueBidCustomOpen((prev) => ({ ...prev, [id]: false }))
-      await loadQueue(undefined, { silent: true })
-      await loadPriority()
+      // Queue/priority refresh comes from `/queue/stream` after the bid lands.
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to submit bid'
       setQueueError(message)
@@ -4276,412 +3899,87 @@ function BacktestPage() {
     void handleQueueBidSubmit(id, amount)
   }
 
-  const handleSwitchEvmNetwork = (option: (typeof X402_EVM_SWITCH_OPTIONS)[number]) => {
-    setPayError('')
-    setPaySuccess('')
-    setShowX402NetworkSwitch(false)
-    setSelectedChainType('evm')
-    setEvmChain(option.evmChain)
-    switchChain(option.chainId)
-  }
-
-  const handleSwitchSolana = () => {
-    setPayError('')
-    setPaySuccess('')
-    setShowX402NetworkSwitch(false)
-    setSelectedChainType('solana')
-    solanaWallet.switchCluster('mainnet-beta')
-  }
-
-  const baseValue = baseAsset.trim() || baseAssets[0] || DEFAULT_BASE_ASSET
-  const quoteValue = quoteAsset.trim() || quoteOptions[0] || DEFAULT_QUOTE_ASSETS[0]
-  const isBaseSelected = assetMatchesOption(baseAsset, baseAssets)
-  const isQuoteSelected = assetMatchesOption(quoteAsset, quoteOptions)
-  const isBaseUnmatched = normalizeAssetQuery(baseAsset).length > 0 && !isBaseSelected
-  const isQuoteUnmatched = normalizeAssetQuery(quoteAsset).length > 0 && !isQuoteSelected
-  const hasEvmSigner = Boolean(
-    (isEvmConnected || evmWallet.isConnected || activeWallet.chainType === 'evm') &&
-      (walletClient?.account?.address ||
-        evmAccountAddress ||
-        evmWallet.address ||
-        (activeWallet.chainType === 'evm' ? activeWallet.address : ''))
-  )
-  const hasSvmSigner = Boolean(
-    (solanaWallet.isConnected ||
-      (activeWallet.isConnected && activeWallet.chainType === 'solana')) &&
-      (solanaWallet.address ||
-        solanaWallet.publicKey ||
-        (activeWallet.chainType === 'solana' ? activeWallet.address : ''))
-  )
-  const hasSvmSignFn = solanaWalletWalletSignerReady(solanaWallet.signTransaction)
-  const evmOnX402Network = hasEvmSigner && isX402EvmChainId(chainId)
-  const svmOnX402Network = hasSvmSigner && solanaWallet.cluster === 'mainnet-beta'
-  /** EVM connected on a non-accept chain (e.g. Sepolia) — pick Ethereum/Base/Arbitrum/Polygon. */
-  const x402NeedsEvmNetworkSwitch =
-    payMethod === 'x402' && hasEvmSigner && !isX402EvmChainId(chainId)
-  /**
-   * x402 only accepts Solana mainnet. Show "Switch to mainnet" when Solana is active
-   * on Devnet. If an EVM wallet is connected on a supported chain, prefer Pay instead.
-   */
-  const x402NeedsSolanaMainnetSwitch =
-    payMethod === 'x402' &&
-    !hasEvmSigner &&
-    !x402NeedsEvmNetworkSwitch &&
-    solanaWallet.cluster !== 'mainnet-beta' &&
-    (hasSvmSigner || selectedChainType === 'solana' || activeWallet.chainType === 'solana')
-  const x402HasSupportedNetwork = evmOnX402Network || svmOnX402Network
-  const x402PaymentReady =
-    (evmOnX402Network && !!walletClient?.account?.address) || (svmOnX402Network && hasSvmSignFn)
-  const walletConnecting =
-    activeWallet.isConnecting ||
-    evmWallet.isConnecting ||
-    solanaWallet.isConnecting ||
-    (payMethod !== 'promocode' &&
-      !hasEvmSigner &&
-      !hasSvmSigner &&
-      !x402NeedsSolanaMainnetSwitch &&
-      !isEvmStackReady)
-  const x402NeedsWalletConnection =
-    payMethod === 'x402' &&
-    !hasEvmSigner &&
-    !hasSvmSigner &&
-    !walletConnecting &&
-    !x402NeedsSolanaMainnetSwitch
-  const x402NeedsNetworkSwitch =
-    payMethod === 'x402' &&
-    !x402NeedsWalletConnection &&
-    !walletConnecting &&
-    !x402NeedsSolanaMainnetSwitch &&
-    (x402NeedsEvmNetworkSwitch ||
-      (hasSvmSigner && !x402HasSupportedNetwork && !hasEvmSigner))
-  const x402WalletPreparing =
-    payMethod === 'x402' &&
-    !x402NeedsWalletConnection &&
-    !x402NeedsNetworkSwitch &&
-    !x402NeedsSolanaMainnetSwitch &&
-    !x402PaymentReady &&
-    !walletConnecting
-  const needsWalletConnection = x402NeedsWalletConnection
-  const walletPreparing = x402WalletPreparing || walletConnecting
-  const showNetworkSwitchUi =
-    payMethod === 'x402' && (x402NeedsNetworkSwitch || showX402NetworkSwitch)
-
-  useEffect(() => {
-    if (x402HasSupportedNetwork && showX402NetworkSwitch) {
-      setShowX402NetworkSwitch(false)
-    }
-  }, [showX402NetworkSwitch, x402HasSupportedNetwork])
-
-  // Red pay-button status (errors / USDC shortfall) clears after 5s.
-  useEffect(() => {
-    if (!payError && !usdcShortfall) return
-    const timer = window.setTimeout(() => {
-      setPayError('')
-      setUsdcShortfall(null)
-    }, 5000)
-    return () => window.clearTimeout(timer)
-  }, [payError, usdcShortfall])
-
-  const payStatusMessage = payError || paySuccess
-  const usdcShortfallLabel = usdcShortfall ? (
-    <span className="backtest-pay-btn-usdc-label">
-      Your balance: {usdcShortfall.have} USDC. Required {usdcShortfall.need}
-      <BacktestUsdcTickerIcon size={14} />
-      USDC
-    </span>
-  ) : null
-  const amountsMissing =
-    payError === 'Enter a base or quote starting amount.' &&
-    !hasPositiveAmount(baseAmount) &&
-    !hasPositiveAmount(quoteAmount)
-  const payNetworkDisplay = useMemo(() => {
-    const network = walletNetwork
-    if (network?.startsWith('solana:')) {
-      return { name: 'Solana', kind: 'solana' as const }
-    }
-    const evmMatch = network ? /^eip155:(\d+)$/.exec(network) : null
-    if (evmMatch) {
-      const id = Number(evmMatch[1])
-      const opt = X402_EVM_SWITCH_OPTIONS.find((o) => o.chainId === id)
-      if (opt) return { name: opt.name, kind: 'evm' as const }
-    }
-    if (selectedChainType === 'solana' || preferSolanaPayment) {
-      return { name: 'Solana', kind: 'solana' as const }
-    }
-    const fromHeader = X402_EVM_SWITCH_OPTIONS.find((o) => o.evmChain === evmChain)
-    if (fromHeader) return { name: fromHeader.name, kind: 'evm' as const }
-    return { name: 'Base', kind: 'evm' as const }
-  }, [evmChain, preferSolanaPayment, selectedChainType, walletNetwork])
-  const payUsdcLabel = (
-    <span className="backtest-pay-btn-usdc-label">
-      Pay {defaultBidPrice}
-      <BacktestUsdcTickerIcon size={14} />
-      USDC
-    </span>
-  )
-  const payNetworkHint =
-    payMethod === 'x402' ? (
-      <p className="backtest-pay-network-hint">
-        {needsWalletConnection ? (
-          <>
-            <span className="backtest-pay-network-hint-name">onchain</span>, gasless tx
-          </>
-        ) : (
-          <>
-            on
-            <span className="backtest-pay-network-hint-icon" aria-hidden="true">
-              {payNetworkDisplay.kind === 'solana' ? (
-                <SolanaClusterIcon clusterId="mainnet-beta" size={12} />
-              ) : (
-                <EvmChainListIcon name={payNetworkDisplay.name} />
-              )}
-            </span>
-            <span className="backtest-pay-network-hint-name">{payNetworkDisplay.name},</span>
-            gasless tx
-          </>
-        )}
-      </p>
-    ) : null
-  const payButtonLabel: ReactNode =
-    needsWalletConnection
-      ? (
-          <>
-            <svg
-              className="backtest-pay-btn-icon"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v7A2.5 2.5 0 0 1 18.5 18h-13A2.5 2.5 0 0 1 3 15.5v-7Z" />
-              <path d="M15 12h6" />
-              <circle cx="15.5" cy="12" r="1" fill="currentColor" stroke="none" />
-            </svg>
-            Connect Wallet
-          </>
+  const queueFetchInFlightRef = useRef<Promise<void> | null>(null)
+  const applyQueueMapped = useCallback((mapped: BacktestQueueItem[], apiIds: Set<string>, silent: boolean) => {
+    const scroller = queueScrollerRef.current
+    const scrollTop = scroller?.scrollTop ?? 0
+    const scrollLeft = scroller?.scrollLeft ?? 0
+    setQueueItems((prev) => {
+      // Keep only optimistic cards the API has not acknowledged yet.
+      // If previous "active" ids already appear as done/failed in the payload,
+      // drop them — otherwise finished jobs stuck as Executing forever.
+      if (silent && mapped.length === 0) {
+        const stillOptimistic = prev.filter(
+          (item) => isActiveQueueStatus(item.status) && !apiIds.has(item.id),
         )
-      : walletConnecting
-      ? 'Connecting…'
-      : x402NeedsSolanaMainnetSwitch
-      ? (
-          <span className="backtest-pay-btn-usdc-label">
-            Switch to
-            <SolanaClusterIcon clusterId="mainnet-beta" size={14} />
-            mainnet
-          </span>
-        )
-      : x402NeedsNetworkSwitch
-      ? 'Switch network'
-      : walletPreparing
-      ? 'Preparing wallet…'
-      : payMethod === 'promocode'
-      ? 'QUEUE BACKTEST'
-      : payUsdcLabel
-  const payButtonAriaLabel = payBusy
-    ? payBusyLabel
-    : usdcShortfall
-      ? `Your balance: ${usdcShortfall.have} USDC. Required ${usdcShortfall.need} USDC`
-      : payStatusMessage
-      ? payStatusMessage
-      : needsWalletConnection
-      ? 'Connect wallet to pay with x402'
-      : walletConnecting
-      ? 'Connecting wallet'
-      : x402NeedsSolanaMainnetSwitch
-      ? 'Switch Solana wallet to mainnet for x402'
-      : x402NeedsNetworkSwitch
-      ? 'Switch wallet network to Ethereum, Base, Arbitrum, Polygon, or Solana mainnet for x402'
-      : walletPreparing
-      ? 'Waiting for wallet signer'
-      : payMethod === 'promocode'
-      ? 'Run backtest with promocode'
-      : `Pay ${defaultBidPrice} USDC on ${payNetworkDisplay.name} (gasless) and run backtest`
-
-  const backtestApiOrigin = useMemo(
-    () =>
-      stripTrailingSlash(import.meta.env.DEV ? BACKTEST_API_URL_DEV : BACKTEST_API_URL_PROD),
-    []
-  )
-  const paidFetch = useMemo(() => {
-    // Register EVM whenever a signer is available (Base preferred; wallet may switch).
-    const canPayEvm = Boolean(evmOnX402Network && walletClient?.account?.address)
-    const canPaySvm = Boolean(svmOnX402Network && hasSvmSignFn && solanaWallet.address)
-    if (!canPayEvm && !canPaySvm) return null
-
-    const preferSolanaForX402 = preferSolanaPayment && canPaySvm
-    const client = new (x402Client as any)((_: number, accepts: Array<{ network?: string }>) => {
-      const byNetwork = (prefix: string) =>
-        accepts.filter((item) => typeof item.network === 'string' && item.network.startsWith(prefix))
-
-      if (preferSolanaForX402) {
-        const exactMainnet = accepts.find((item) => item.network === X402_SOLANA_MAINNET)
-        if (exactMainnet) return exactMainnet
-        const solanaAccepts = byNetwork('solana:')
-        if (solanaAccepts.length > 0) return solanaAccepts[0]
+        return queueItemsEqual(prev, stillOptimistic) ? prev : stillOptimistic
       }
-
-      if (walletNetwork?.startsWith('eip155:') || canPayEvm) {
-        const exactEvm = walletNetwork
-          ? accepts.find((item) => item.network === walletNetwork)
-          : undefined
-        if (exactEvm) return exactEvm
-        // Prefer current whitelisted chain, then Base, then any EVM accept.
-        if (typeof chainId === 'number') {
-          const byChain = accepts.find((item) => item.network === `eip155:${chainId}`)
-          if (byChain) return byChain
-        }
-        const exactBase = accepts.find((item) => item.network === `eip155:${X402_BASE_CHAIN_ID}`)
-        if (exactBase) return exactBase
-        const evmAccepts = byNetwork('eip155:')
-        if (evmAccepts.length > 0) return evmAccepts[0]
-      }
-
-      if (canPaySvm) {
-        const exactMainnet = accepts.find((item) => item.network === X402_SOLANA_MAINNET)
-        if (exactMainnet) return exactMainnet
-        const solanaAccepts = byNetwork('solana:')
-        if (solanaAccepts.length > 0) return solanaAccepts[0]
-      }
-
-      return accepts[0]
+      return queueItemsEqual(prev, mapped) ? prev : mapped
     })
-    // x402 defaults maxAmountPerPayment to $1 — blocks custom queue bids above 1 USDC.
-    // Amounts are confirmed in the UI (create + bid), so lift the client-side USD ceiling.
-    ;(client as any).setSpendControls({ maxAmountPerPayment: false })
-    // Always register EVM when available — Solana connected on the wrong cluster must not
-    // block Base payments (previous bug: preferSolana skipped EVM registration entirely).
-    if (canPayEvm && walletClient?.account) {
-      const account = walletClient.account
-      registerExactEvmScheme(client, {
-        signer: {
-          address: account.address,
-          signTypedData: (typedData: Parameters<typeof walletClient.signTypedData>[0]) =>
-            walletClient.signTypedData({
-              ...typedData,
-              account,
-            }),
-        } as any,
+    if (scroller && (scrollTop > 0 || scrollLeft > 0)) {
+      requestAnimationFrame(() => {
+        const el = queueScrollerRef.current
+        if (!el) return
+        el.scrollTop = scrollTop
+        el.scrollLeft = scrollLeft
       })
     }
-    if (canPaySvm && solanaWallet.address) {
-      const solanaSignTransaction = solanaWallet.signTransaction
-      // x402 Exact SVM: payload is a partially-signed TransferChecked VersionedTransaction
-      // (facilitator = fee payer). Unlike EVM Exact (EIP-712 typed data), there is no
-      // detached signMessage — the signed wire tx *is* what the facilitator verifies/settles.
-      // Kit TransactionModifyingSigner: wallets may inject Lighthouse ixs; return the
-      // wallet-signed bytes so PayAI verify matches the modified message.
-      const svmSigner = {
-        address: solanaWallet.address,
-        modifyAndSignTransactions: async (transactions: readonly any[]) => {
-          return Promise.all(
-            transactions.map(async (tx) => {
-              const base64Wire = getBase64EncodedWireTransaction(tx)
-              const web3Tx = VersionedTransaction.deserialize(Buffer.from(base64Wire, 'base64'))
-              // signTransaction only — never send. Facilitator co-signs + broadcasts.
-              const signedWeb3Tx = await solanaSignTransaction!(web3Tx as any)
-              return getTransactionDecoder().decode(signedWeb3Tx.serialize())
-            })
-          )
-        },
-      }
-      // Backtest facilitator only lists Solana mainnet — register that CAIP (and wildcard)
-      // with a mainnet RPC even if the wallet UI cluster is still "devnet".
-      const rpcUrl =
-        import.meta.env.VITE_SOLANA_MAINNET_RPC_URL ||
-        import.meta.env.VITE_SOLANA_RPC_URL ||
-        'https://api.mainnet-beta.solana.com'
-      const svmScheme = new ExactSvmScheme(svmSigner as any, { rpcUrl })
-      ;(client as any).register(X402_SOLANA_MAINNET, svmScheme)
-      ;(client as any).register('solana:*', svmScheme)
-    }
-    return wrapFetchWithPayment(fetch, client)
-  }, [
-    chainId,
-    evmOnX402Network,
-    hasSvmSignFn,
-    preferSolanaPayment,
-    solanaWallet.address,
-    solanaWallet.signTransaction,
-    svmOnX402Network,
-    walletClient,
-    walletNetwork,
-  ])
+  }, [])
 
   const loadQueue = useCallback(
     async (signal?: AbortSignal, opts?: { silent?: boolean }) => {
       const silent = Boolean(opts?.silent)
+      if (queueFetchInFlightRef.current) {
+        await queueFetchInFlightRef.current
+        return
+      }
       if (!silent) {
         setQueueLoading(true)
         setQueueError('')
       }
-      try {
-        const params = new URLSearchParams({
-          limit: '1000',
-          sort_by: 'priority',
-          sort_order: 'desc',
-        })
-        const response = await fetch(`${backtestApiOrigin}/queue?${params.toString()}`, { signal })
-        const raw = await response.text()
-        const payload = raw ? (JSON.parse(raw) as unknown) : []
-        if (!response.ok) {
-          throw new Error(`Queue request failed with status ${response.status}`)
-        }
-        if (!Array.isArray(payload)) {
-          throw new Error('Queue response is not an array')
-        }
-        const allMapped = payload.map((item) => mapApiQueueItem(item as ApiQueueItem))
-        const apiIds = new Set(allMapped.map((item) => item.id))
-        const mapped = allMapped
-          .filter((item) => isActiveQueueStatus(item.status))
-          // Keep currently executing job at #1; rest already match worker order from API.
-          .sort((a, b) => {
-            if (a.status === 'processing' && b.status !== 'processing') return -1
-            if (b.status === 'processing' && a.status !== 'processing') return 1
-            return 0
+      const run = (async () => {
+        try {
+          const params = new URLSearchParams({
+            limit: '1000',
+            sort_by: 'priority',
+            sort_order: 'desc',
           })
-        if (signal?.aborted) return
-        const scroller = queueScrollerRef.current
-        const scrollTop = scroller?.scrollTop ?? 0
-        const scrollLeft = scroller?.scrollLeft ?? 0
-        setQueueItems((prev) => {
-          // Keep only optimistic cards the API has not acknowledged yet.
-          // If previous "active" ids already appear as done/failed in the payload,
-          // drop them — otherwise finished jobs stuck as Executing forever.
-          if (silent && mapped.length === 0) {
-            const stillOptimistic = prev.filter(
-              (item) => isActiveQueueStatus(item.status) && !apiIds.has(item.id),
-            )
-            return queueItemsEqual(prev, stillOptimistic) ? prev : stillOptimistic
+          const response = await fetch(`${backtestApiOrigin}/queue?${params.toString()}`, { signal })
+          const raw = await response.text()
+          const payload = raw ? (JSON.parse(raw) as unknown) : []
+          if (!response.ok) {
+            throw new Error(`Queue request failed with status ${response.status}`)
           }
-          return queueItemsEqual(prev, mapped) ? prev : mapped
-        })
-        if (scroller && (scrollTop > 0 || scrollLeft > 0)) {
-          requestAnimationFrame(() => {
-            const el = queueScrollerRef.current
-            if (!el) return
-            el.scrollTop = scrollTop
-            el.scrollLeft = scrollLeft
-          })
+          if (!Array.isArray(payload)) {
+            throw new Error('Queue response is not an array')
+          }
+          const mapped = activeQueueFromApiItems(payload)
+          const apiIds = new Set(payload.map((item) => String((item as ApiQueueItem).id)))
+          if (signal?.aborted) return
+          applyQueueMapped(mapped, apiIds, silent)
+          if (!silent) setQueueError('')
+        } catch (err) {
+          if (err instanceof DOMException && err.name === 'AbortError') return
+          if (signal?.aborted) return
+          const message = err instanceof Error ? err.message : 'Failed to load queue'
+          if (silent) {
+            // Keep current cards on background poll failure — avoid empty flash / jump.
+            return
+          }
+          setQueueError(message)
+          setQueueItems([])
+        } finally {
+          if (!silent) setQueueLoading(false)
         }
-        if (!silent) setQueueError('')
-      } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return
-        if (signal?.aborted) return
-        const message = err instanceof Error ? err.message : 'Failed to load queue'
-        if (silent) {
-          // Keep current cards on background poll failure — avoid empty flash / jump.
-          return
-        }
-        setQueueError(message)
-        setQueueItems([])
+      })()
+      queueFetchInFlightRef.current = run
+      try {
+        await run
       } finally {
-        if (!silent) setQueueLoading(false)
+        if (queueFetchInFlightRef.current === run) queueFetchInFlightRef.current = null
       }
     },
-    [backtestApiOrigin]
+    [applyQueueMapped, backtestApiOrigin]
   )
 
   const loadHistory = useCallback(
@@ -4761,10 +4059,23 @@ function BacktestPage() {
     [backtestApiOrigin]
   )
 
-  useEffect(() => {
-    void loadQueue()
-    void loadPriority()
-  }, [backtestApiOrigin, loadQueue, loadPriority])
+  const queueRefreshTimerRef = useRef<number | null>(null)
+  const scheduleQueueRefresh = useCallback(
+    (opts?: { history?: boolean }) => {
+      // Coalesce status-change bursts into one /queue + /priority.
+      if (queueRefreshTimerRef.current != null) {
+        window.clearTimeout(queueRefreshTimerRef.current)
+      }
+      const withHistory = Boolean(opts?.history)
+      queueRefreshTimerRef.current = window.setTimeout(() => {
+        queueRefreshTimerRef.current = null
+        void loadQueue(undefined, { silent: true })
+        void loadPriority()
+        if (withHistory) void loadHistory()
+      }, 50)
+    },
+    [loadHistory, loadPriority, loadQueue],
+  )
 
   useEffect(() => {
     // Slow safety net only — live updates come from `/queue/stream` SSE.
@@ -4776,54 +4087,25 @@ function BacktestPage() {
   }, [loadQueue, loadPriority])
 
   useEffect(() => {
-    const refreshQueue = () => {
-      void loadQueue(undefined, { silent: true })
-      void loadPriority()
-    }
-    window.addEventListener('backtest-queue-finished', refreshQueue)
-    window.addEventListener('backtest-queue-changed', refreshQueue)
-    return () => {
-      window.removeEventListener('backtest-queue-finished', refreshQueue)
-      window.removeEventListener('backtest-queue-changed', refreshQueue)
-    }
-  }, [loadQueue, loadPriority])
-
-  useEffect(() => {
-    const ac = new AbortController()
-    let buffer = ''
-    const run = async () => {
-      while (!ac.signal.aborted) {
-        try {
-          const response = await fetch(`${backtestApiOrigin}/queue/stream`, {
-            signal: ac.signal,
-            headers: { Accept: 'text/event-stream' },
-          })
-          if (!response.ok || !response.body) {
-            await new Promise((r) => setTimeout(r, 1000))
-            continue
-          }
-          const reader = response.body.getReader()
-          const decoder = new TextDecoder()
-          buffer = ''
-          while (!ac.signal.aborted) {
-            const { done, value } = await reader.read()
-            if (done) break
-            buffer += decoder.decode(value, { stream: true })
-            buffer = consumeCompleteSseEvents(buffer, () => {
-              void loadQueue(undefined, { silent: true })
-              void loadPriority()
-            })
-          }
-        } catch (err) {
-          if ((err as DOMException)?.name === 'AbortError') return
+    return backtestQueueStream.subscribe((payload) => {
+      if (payload && typeof payload === 'object') {
+        const o = payload as Record<string, unknown>
+        // Snapshot already carries the full queue — apply it, do not re-GET /queue.
+        if (o.event === 'snapshot' && Array.isArray(o.items)) {
+          const mapped = activeQueueFromApiItems(o.items)
+          const apiIds = new Set(
+            o.items.map((item) => String((item as ApiQueueItem).id ?? '')),
+          )
+          applyQueueMapped(mapped, apiIds, true)
+          setQueueLoading(false)
+          setQueueError('')
+          void loadPriority()
+          return
         }
-        if (ac.signal.aborted) return
-        await new Promise((r) => setTimeout(r, 1000))
       }
-    }
-    void run()
-    return () => ac.abort()
-  }, [backtestApiOrigin, loadQueue, loadPriority])
+      scheduleQueueRefresh({ history: true })
+    })
+  }, [applyQueueMapped, loadPriority, scheduleQueueRefresh])
 
   useEffect(() => {
     if (queueView !== 'history') return
@@ -4831,170 +4113,14 @@ function BacktestPage() {
   }, [loadHistory, queueView])
 
   useEffect(() => {
-    const loadHealth = async () => {
-      try {
-        const response = await fetch(`${backtestApiOrigin}/health`)
-        if (!response.ok) return
-        const payload = (await response.json()) as ApiHealth
-        setDefaultBidPrice(normalizeUsdcAmount(payload.backtest_price, '1'))
-      } catch {
-        // Keep defaults if health endpoint unavailable.
-      }
+    let cancelled = false
+    void fetchDefaultBidPriceUsdc().then((price) => {
+      if (!cancelled) setDefaultBidPrice(price)
+    })
+    return () => {
+      cancelled = true
     }
-    void loadHealth()
-  }, [backtestApiOrigin])
-
-  useEffect(() => {
-    const ac = new AbortController()
-    let buffer = ''
-    let sawGrinding = false
-
-    const clearLiveCharts = () => {
-      setLiveInventoryHistory([])
-      setLiveYieldHistory([])
-      setUseLiveCharts(true)
-      sawGrinding = false
-    }
-
-    const appendLivePoint = <T extends { t: number }>(prev: T[], point: T, replace: boolean): T[] => {
-      if (replace) return [point]
-      const last = prev[prev.length - 1]
-      if (
-        last &&
-        last.t === point.t &&
-        JSON.stringify(last) === JSON.stringify(point)
-      ) {
-        return prev
-      }
-      return [...prev.slice(-4999), point]
-    }
-
-    const applyLogPayload = (parsed: unknown) => {
-      if (!parsed || typeof parsed !== 'object') return
-      const o = parsed as Record<string, unknown>
-      const status = typeof o.status === 'string' ? o.status : ''
-
-      // Protocol: grind ends GRINDING → INITIALIZED; deconstruct → NOT_INITIALIZED / {}.
-      if (sawGrinding && (status === 'INITIALIZED' || status === 'NOT_INITIALIZED')) {
-        clearLiveCharts()
-        return
-      }
-      if (Object.keys(o).length === 0) {
-        if (sawGrinding) clearLiveCharts()
-        return
-      }
-
-      const startingRun = status === 'GRINDING' && !sawGrinding
-      if (status === 'GRINDING') sawGrinding = true
-
-      const { inventory, yieldPoint } = logEventToChartPoints(parsed)
-      if (!inventory && !yieldPoint) return
-
-      setUseLiveCharts(true)
-      if (inventory) {
-        setLiveInventoryHistory((prev) => appendLivePoint(prev, inventory, startingRun))
-      } else if (startingRun) {
-        setLiveInventoryHistory([])
-      }
-      if (yieldPoint) {
-        setLiveYieldHistory((prev) => appendLivePoint(prev, yieldPoint, startingRun))
-      } else if (startingRun) {
-        setLiveYieldHistory([])
-      }
-    }
-
-    const run = async () => {
-      while (!ac.signal.aborted) {
-        try {
-          const latest = await fetch(`${backtestApiOrigin}/logs`, {
-            signal: ac.signal,
-            headers: { Accept: 'application/json' },
-          })
-          if (latest.ok) {
-            try {
-              applyLogPayload(await latest.json())
-            } catch {
-              // Ignore malformed latest snapshot.
-            }
-          }
-
-          const response = await fetch(`${backtestApiOrigin}/logs/stream?interval=1`, {
-            signal: ac.signal,
-            headers: { Accept: 'text/event-stream' },
-          })
-          if (!response.ok || !response.body) {
-            await new Promise((r) => setTimeout(r, 1000))
-            continue
-          }
-          const reader = response.body.getReader()
-          const decoder = new TextDecoder()
-          buffer = ''
-          while (!ac.signal.aborted) {
-            const { done, value } = await reader.read()
-            if (done) break
-            buffer += decoder.decode(value, { stream: true })
-            buffer = consumeCompleteSseEvents(buffer, (raw) => {
-              try {
-                applyLogPayload(JSON.parse(raw) as unknown)
-              } catch {
-                // Ignore malformed SSE frames.
-              }
-            })
-          }
-        } catch (err) {
-          if ((err as DOMException)?.name === 'AbortError') return
-        }
-        if (ac.signal.aborted) return
-        await new Promise((r) => setTimeout(r, 1000))
-      }
-    }
-
-    void run()
-    return () => ac.abort()
-  }, [backtestApiOrigin])
-
-  useEffect(() => {
-    const loadSymbols = async () => {
-      try {
-        const response = await fetch(`${backtestApiOrigin}/symbols`)
-        if (!response.ok) return
-        const payload = (await response.json()) as ApiSymbols
-
-        const normalizeSymbols = (value: unknown): string[] =>
-          Array.isArray(value)
-            ? Array.from(
-                new Set(
-                  value
-                    .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-                    .map((item) => item.trim().toUpperCase())
-                )
-              )
-            : []
-
-        const nextBaseAssets = normalizeSymbols(payload.base_assets)
-        const nextQuoteAssets = normalizeSymbols(payload.quote_assets)
-        if (nextBaseAssets.length > 0) setBaseAssets(nextBaseAssets)
-        if (nextQuoteAssets.length > 0) setQuoteAssets(nextQuoteAssets)
-
-        const rawIcons = payload.icons
-        if (rawIcons && typeof rawIcons === 'object' && !Array.isArray(rawIcons)) {
-          const nextIcons: Record<string, string> = {}
-          for (const [key, value] of Object.entries(rawIcons as Record<string, unknown>)) {
-            const symbol = normalizeAssetQuery(key)
-            const url = typeof value === 'string' ? value.trim() : ''
-            if (!symbol || !url) continue
-            nextIcons[symbol] = url.startsWith('http')
-              ? url
-              : `${backtestApiOrigin}${url.startsWith('/') ? url : `/${url}`}`
-          }
-          if (Object.keys(nextIcons).length > 0) setAssetIcons(nextIcons)
-        }
-      } catch {
-        // Keep default symbol lists when symbols endpoint is unavailable.
-      }
-    }
-    void loadSymbols()
-  }, [backtestApiOrigin])
+  }, [])
 
   useEffect(() => {
     const scrollToSection = () => {
@@ -5008,58 +4134,6 @@ function BacktestPage() {
     window.setTimeout(scrollToSection, 80)
     return () => window.removeEventListener('hashchange', scrollToSection)
   }, [])
-
-  useEffect(() => {
-    if (!payMenuOpen) return
-    const onPointerDown = (e: PointerEvent) => {
-      const el = payMethodWrapRef.current
-      if (el && !el.contains(e.target as Node)) {
-        setPayMenuOpen(false)
-      }
-    }
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPayMenuOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown, true)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [payMenuOpen])
-
-  useEffect(() => {
-    if (!baseAssetMenuOpen && !quoteAssetMenuOpen) return
-    const onPointerDown = (e: PointerEvent) => {
-      const target = e.target as Node
-      if (
-        baseAssetMenuOpen &&
-        baseAssetMenuRef.current &&
-        !baseAssetMenuRef.current.contains(target)
-      ) {
-        setBaseAssetMenuOpen(false)
-      }
-      if (
-        quoteAssetMenuOpen &&
-        quoteAssetMenuRef.current &&
-        !quoteAssetMenuRef.current.contains(target)
-      ) {
-        setQuoteAssetMenuOpen(false)
-      }
-    }
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setBaseAssetMenuOpen(false)
-        setQuoteAssetMenuOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown, true)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [baseAssetMenuOpen, quoteAssetMenuOpen])
 
   useEffect(() => {
     if (queueView !== 'queue') return
@@ -5220,75 +4294,6 @@ function BacktestPage() {
       el.removeEventListener('transitionend', onEnd)
     }
   }, [queueView])
-
-  const runningBacktest = useMemo(
-    () => queueItems.find((item) => item.status === 'processing') ?? null,
-    [queueItems]
-  )
-  const featuredBacktest = runningBacktest ?? visibleQueue[0] ?? DEMO_BACKTEST_QUEUE[0]
-  const featuredRangeDays = useMemo(
-    () => daysInclusive(featuredBacktest.dateFrom, featuredBacktest.dateTo),
-    [featuredBacktest.dateFrom, featuredBacktest.dateTo]
-  )
-  const fallbackChartHistory = useMemo(
-    () =>
-      buildBacktestChartHistory(
-        featuredBacktest.dateFrom,
-        featuredBacktest.dateTo,
-        featuredRangeDays,
-        featuredBacktest.baseAmount,
-        featuredBacktest.quoteAmount
-      ),
-    [
-      featuredBacktest.baseAmount,
-      featuredBacktest.dateFrom,
-      featuredBacktest.dateTo,
-      featuredBacktest.quoteAmount,
-      featuredRangeDays,
-    ]
-  )
-  const backtestChartHistory = useMemo(
-    () =>
-      useLiveCharts
-        ? { inventoryHistory: liveInventoryHistory, yieldHistory: liveYieldHistory }
-        : fallbackChartHistory,
-    [fallbackChartHistory, liveInventoryHistory, liveYieldHistory, useLiveCharts]
-  )
-
-
-  // Create UI: BacktestCreate; keep payment/queue helpers referenced
-  // until that logic is fully extracted so noUnusedLocals stays green.
-  if (false as boolean) {
-    void openChainSelector
-    void isHowItWorksOpen
-    void setIsHowItWorksOpen
-    void assetIcons
-    void setBaseAsset
-    void setQuoteAsset
-    void setBaseAssetListAll
-    void setQuoteAssetListAll
-    void visibleBaseAssets
-    void visibleQuoteAssets
-    void onFromChange
-    void onToChange
-    void handlePay
-    void handleSwitchEvmNetwork
-    void handleSwitchSolana
-    void isBaseUnmatched
-    void isQuoteUnmatched
-    void showNetworkSwitchUi
-    void usdcShortfallLabel
-    void amountsMissing
-    void payNetworkHint
-    void payButtonLabel
-    void payButtonAriaLabel
-    void backtestChartHistory
-    void BacktestAssetIcon
-    void PAY_METHOD_ICON
-    void DATE_FIELD_ICONS
-    void PAY_METHOD_CAPTION_ICON
-    void randomBacktestAmount
-  }
 
   return (
     <div className="backtest-page">
@@ -5474,7 +4479,7 @@ function BacktestPage() {
                               >
                                 #{originalIdx + 1}
                               </span>
-                              <span className="backtest-queue-pair">
+                              <span className="backtest-queue-pair" title={item.id}>
                                 ID: {shortenCreatorAddress(item.id, 6, 4)}
                               </span>
                               <div className="backtest-queue-grid">
@@ -5702,16 +4707,16 @@ function BacktestPage() {
                           <span>
                             <span className="backtest-history-period-label">BASE</span>
                             <span className="backtest-history-pair-value">
-                              <span className="backtest-history-pair-amount">{item.baseStart}</span>
-                              <span className="backtest-history-pair-asset">{item.baseAsset}</span>
+                            <span className="backtest-history-pair-amount">{item.baseStart}</span>
+                            <span className="backtest-history-pair-asset">{item.baseAsset}</span>
                             </span>
                           </span>
                           <span>
                             <span className="backtest-history-period-label">QUOTE</span>
                             <span className="backtest-history-pair-value">
-                              <span className="backtest-history-pair-amount">{item.quoteStart}</span>
-                              <span className="backtest-history-pair-asset">{item.quoteAsset}</span>
-                            </span>
+                            <span className="backtest-history-pair-amount">{item.quoteStart}</span>
+                            <span className="backtest-history-pair-asset">{item.quoteAsset}</span>
+                          </span>
                           </span>
                           <div className="backtest-history-risk">
                             <span className="backtest-history-period-label">RISK</span>
@@ -5722,39 +4727,39 @@ function BacktestPage() {
                       <div className="backtest-history-meta">
                         <div className="backtest-history-bidder">
                           <span className="backtest-history-period-label">BIDDER</span>
-                          <button
-                            type="button"
-                            className="backtest-history-creator"
-                            title={
-                              copiedCreatorKey === item.id
-                                ? 'Copied'
-                                : `Copy ${item.creatorAddress}`
-                            }
-                            aria-label={
-                              copiedCreatorKey === item.id
-                                ? 'Copied creator address'
-                                : `Copy creator address ${item.creatorAddress}`
-                            }
-                            onClick={() => {
-                              void navigator.clipboard.writeText(item.creatorAddress).then(() => {
-                                setCopiedCreatorKey(item.id)
-                                window.setTimeout(() => {
-                                  setCopiedCreatorKey((cur) => (cur === item.id ? '' : cur))
-                                }, 1500)
-                              })
-                            }}
-                          >
-                            {copiedCreatorKey === item.id
+                        <button
+                          type="button"
+                          className="backtest-history-creator"
+                          title={
+                            copiedCreatorKey === item.id
                               ? 'Copied'
-                              : shortenCreatorAddress(item.creatorAddress)}
-                          </button>
+                              : `Copy ${item.creatorAddress}`
+                          }
+                          aria-label={
+                            copiedCreatorKey === item.id
+                              ? 'Copied creator address'
+                              : `Copy creator address ${item.creatorAddress}`
+                          }
+                          onClick={() => {
+                            void navigator.clipboard.writeText(item.creatorAddress).then(() => {
+                              setCopiedCreatorKey(item.id)
+                              window.setTimeout(() => {
+                                setCopiedCreatorKey((cur) => (cur === item.id ? '' : cur))
+                              }, 1500)
+                            })
+                          }}
+                        >
+                          {copiedCreatorKey === item.id
+                            ? 'Copied'
+                            : shortenCreatorAddress(item.creatorAddress)}
+                        </button>
                         </div>
                         <div className="backtest-history-priority" title="Priority paid">
                           <span className="backtest-history-period-label">BID</span>
                           <span className="backtest-history-priority-value-row">
-                            <span className="backtest-history-priority-value">{item.priorityUsdc}</span>
-                            <BacktestUsdcTickerIcon size={11} />
-                            <span className="backtest-history-priority-unit">USDC</span>
+                          <span className="backtest-history-priority-value">{item.priorityUsdc}</span>
+                          <BacktestUsdcTickerIcon size={11} />
+                          <span className="backtest-history-priority-unit">USDC</span>
                           </span>
                         </div>
                       </div>
