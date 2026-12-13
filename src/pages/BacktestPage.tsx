@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { x402Client, wrapFetchWithPayment } from '@x402/fetch'
 import { registerExactEvmScheme } from '@x402/evm/exact/client'
@@ -452,7 +453,7 @@ const BacktestCreate = (() => {
     const abs = Math.abs(n)
     if (abs < 1e-8) return (0).toFixed(d)
     if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`
-    if (abs >= 10_000) return `${(n / 1_000).toFixed(2)}K`
+    if (abs >= 10_000) return `${Math.round(n / 1_000)}K`
     if (abs >= 100) return n.toFixed(Math.min(d, 2))
     if (abs >= 1) return n.toFixed(d)
     if (abs >= 0.0001) return n.toFixed(Math.max(d, 4))
@@ -917,7 +918,12 @@ const BacktestCreate = (() => {
           >
             <div className="backtest-create-reel-value-stack">
               {valueLines.map((line, i) => (
-                <span key={i} className="backtest-create-reel-value-line">
+                <span
+                  key={i}
+                  className={`backtest-create-reel-value-line${
+                    line.label?.startsWith('Mark') ? ' is-usd' : ''
+                  }`}
+                >
                   {line.text}
                   {line.unit ? <span className="backtest-create-reel-value-unit">{line.unit}</span> : null}
                 </span>
@@ -980,7 +986,16 @@ const BacktestCreate = (() => {
         {valueLines && valueLines.length > 0 ? (
           <div className={`backtest-create-pro-metrics backtest-create-pro-metrics--${kind}`} aria-live="polite">
             {valueLines.map((line, i) => (
-              <div key={i} className={`backtest-create-pro-metric is-${i === 0 ? 'quote' : 'base'}`}>
+              <div
+                key={i}
+                className={`backtest-create-pro-metric ${
+                  line.label?.startsWith('Mark')
+                    ? 'is-usd'
+                    : i === 0
+                      ? 'is-quote'
+                      : 'is-base'
+                }`}
+              >
                 <span className="backtest-create-pro-metric-label">
                   {line.label || metricLabels[i] || 'Value'}
                 </span>
@@ -1006,46 +1021,96 @@ const BacktestCreate = (() => {
 
   type ArcadeRisk = 'low' | 'med' | 'high'
 
-  const ARCADE_RISK_LEVELS: readonly { id: ArcadeRisk; label: string; top: string }[] = [
-    { id: 'high', label: 'high', top: 'calc(0.78rem + 2px)' },
-    { id: 'med', label: 'half', top: '50%' },
-    { id: 'low', label: 'low', top: 'calc(100% - 0.78rem - 2px)' },
+  const ARCADE_RISK_LEVELS: readonly {
+    id: ArcadeRisk
+    label: string
+    top: string
+    left: string
+  }[] = [
+    {
+      id: 'high',
+      label: 'high',
+      top: 'calc(0.78rem + 2px)',
+      left: 'calc(0.78rem + 2px)',
+    },
+    { id: 'med', label: 'half', top: '50%', left: '50%' },
+    {
+      id: 'low',
+      label: 'low',
+      top: 'calc(100% - 0.78rem - 2px)',
+      left: 'calc(100% - 0.78rem - 2px)',
+    },
   ]
 
-  function riskFromPointerY(clientY: number, track: HTMLElement): ArcadeRisk {
+  function riskFromPointer(
+    clientX: number,
+    clientY: number,
+    track: HTMLElement,
+    horizontal: boolean,
+  ): ArcadeRisk {
     const rect = track.getBoundingClientRect()
-    const t = rect.height > 0 ? (clientY - rect.top) / rect.height : 0.5
+    const t = horizontal
+      ? rect.width > 0
+        ? (clientX - rect.left) / rect.width
+        : 0.5
+      : rect.height > 0
+        ? (clientY - rect.top) / rect.height
+        : 0.5
     if (t < 0.33) return 'high'
     if (t < 0.66) return 'med'
     return 'low'
   }
 
-  function ArcadeRiskFader({
+  function ArcadeScrollFader({
+    label,
     value,
+    min,
+    max,
+    step,
+    format,
     onChange,
     disabled,
+    wellTone,
+    tickEveryStep,
   }: {
-    value: ArcadeRisk
-    onChange: (next: ArcadeRisk) => void
+    label: string
+    value: number
+    min: number
+    max: number
+    step: number
+    format: (n: number) => string
+    onChange: (next: number) => void
     disabled?: boolean
+    /** Green→red track for grind-probability mapping (ROI). */
+    wellTone?: 'probability'
+    /** One tick mark per step (e.g. every second on Loop). */
+    tickEveryStep?: boolean
   }) {
     const trackRef = useRef<HTMLDivElement | null>(null)
     const draggingRef = useRef(false)
+    const span = Math.max(step, max - min)
+    const t = span > 0 ? Math.min(1, Math.max(0, (value - min) / span)) : 0
+    const stepCount = Math.max(1, Math.round(span / step))
+    const tickCount = tickEveryStep ? stepCount + 1 : 11
 
     const applyFromEvent = useCallback(
-      (clientY: number) => {
+      (clientX: number) => {
         const track = trackRef.current
         if (!track) return
-        onChange(riskFromPointerY(clientY, track))
+        const rect = track.getBoundingClientRect()
+        const raw = rect.width > 0 ? (clientX - rect.left) / rect.width : 0
+        const clamped = Math.min(1, Math.max(0, raw))
+        const stepped = Math.round((min + clamped * span) / step) * step
+        onChange(Number(Math.min(max, Math.max(min, stepped)).toFixed(6)))
       },
-      [onChange],
+      [max, min, onChange, span, step],
     )
 
     useEffect(() => {
       if (disabled) return
       const onMove = (e: PointerEvent) => {
         if (!draggingRef.current) return
-        applyFromEvent(e.clientY)
+        applyFromEvent(e.clientX)
       }
       const onUp = () => {
         draggingRef.current = false
@@ -1060,13 +1125,152 @@ const BacktestCreate = (() => {
       }
     }, [applyFromEvent, disabled])
 
-    const knobTop = ARCADE_RISK_LEVELS.find((l) => l.id === value)?.top ?? '50%'
+    return (
+      <div
+        className={`backtest-create-scroll-fader${disabled ? ' is-disabled' : ''}`}
+        role="slider"
+        aria-label={label}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        aria-valuetext={format(value)}
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : 0}
+        onKeyDown={(e) => {
+          if (disabled) return
+          if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+            e.preventDefault()
+            onChange(Number(Math.min(max, value + step).toFixed(6)))
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+            e.preventDefault()
+            onChange(Number(Math.max(min, value - step).toFixed(6)))
+          } else if (e.key === 'Home') {
+            e.preventDefault()
+            onChange(min)
+          } else if (e.key === 'End') {
+            e.preventDefault()
+            onChange(max)
+          }
+        }}
+      >
+        <div className="backtest-create-scroll-fader-head">
+          <span className="backtest-create-scroll-fader-title">{label}</span>
+          <span className="backtest-create-scroll-fader-value">{format(value)}</span>
+        </div>
+        <div
+          ref={trackRef}
+          className={`backtest-create-scroll-fader-well${
+            wellTone === 'probability' ? ' is-probability' : ''
+          }${tickEveryStep ? ' is-per-step' : ''}`}
+          style={
+            tickEveryStep
+              ? ({ ['--fader-tick-intervals' as string]: stepCount } as CSSProperties)
+              : undefined
+          }
+          onPointerDown={(e) => {
+            if (disabled) return
+            e.preventDefault()
+            draggingRef.current = true
+            ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+            applyFromEvent(e.clientX)
+          }}
+        >
+          <span
+            className={`backtest-create-scroll-fader-ticks${tickEveryStep ? ' is-per-step' : ''}`}
+            aria-hidden
+          >
+            {tickEveryStep
+              ? null
+              : Array.from({ length: tickCount }, (_, i) => (
+                  <span key={i} className="backtest-create-scroll-fader-tick" />
+                ))}
+          </span>
+          <span className="backtest-create-scroll-fader-slot" aria-hidden />
+          <span
+            className="backtest-create-scroll-fader-fill"
+            style={{ width: `${t * 100}%` }}
+            aria-hidden
+          />
+          <span
+            className="backtest-create-scroll-fader-knob"
+            style={{ left: `${t * 100}%` }}
+            aria-hidden
+          >
+            <span className="backtest-create-scroll-fader-knob-line" />
+          </span>
+        </div>
+      </div>
+    )
+  }
+
+  function ArcadeRiskFader({
+    value,
+    onChange,
+    disabled,
+  }: {
+    value: ArcadeRisk
+    onChange: (next: ArcadeRisk) => void
+    disabled?: boolean
+  }) {
+    const trackRef = useRef<HTMLDivElement | null>(null)
+    const draggingRef = useRef(false)
+    const horizontalRef = useRef(false)
+    const [horizontal, setHorizontal] = useState(() =>
+      typeof window !== 'undefined' ? window.matchMedia('(max-width: 640px)').matches : false,
+    )
+
+    useEffect(() => {
+      const mq = window.matchMedia('(max-width: 640px)')
+      const sync = () => {
+        horizontalRef.current = mq.matches
+        setHorizontal(mq.matches)
+      }
+      sync()
+      mq.addEventListener('change', sync)
+      return () => mq.removeEventListener('change', sync)
+    }, [])
+
+    const applyFromEvent = useCallback(
+      (clientX: number, clientY: number) => {
+        const track = trackRef.current
+        if (!track) return
+        onChange(riskFromPointer(clientX, clientY, track, horizontalRef.current))
+      },
+      [onChange],
+    )
+
+    useEffect(() => {
+      if (disabled) return
+      const onMove = (e: PointerEvent) => {
+        if (!draggingRef.current) return
+        applyFromEvent(e.clientX, e.clientY)
+      }
+      const onUp = () => {
+        draggingRef.current = false
+      }
+      window.addEventListener('pointermove', onMove)
+      window.addEventListener('pointerup', onUp)
+      window.addEventListener('pointercancel', onUp)
+      return () => {
+        window.removeEventListener('pointermove', onMove)
+        window.removeEventListener('pointerup', onUp)
+        window.removeEventListener('pointercancel', onUp)
+      }
+    }, [applyFromEvent, disabled])
+
+    const level = ARCADE_RISK_LEVELS.find((l) => l.id === value)
+    const knobStyle = horizontal
+      ? { left: level?.left ?? '50%', top: '50%' }
+      : { top: level?.top ?? '50%' }
 
     return (
       <div
-        className={`backtest-create-risk-fader${disabled ? ' is-disabled' : ''}`}
+        className={`backtest-create-risk-fader${horizontal ? ' is-horizontal' : ''}${
+          disabled ? ' is-disabled' : ''
+        }`}
         role="slider"
-        aria-label="Risk level"
+        aria-label="Inventory risk"
+        aria-orientation={horizontal ? 'horizontal' : 'vertical'}
         aria-valuemin={0}
         aria-valuemax={2}
         aria-valuenow={value === 'low' ? 0 : value === 'med' ? 1 : 2}
@@ -1077,10 +1281,16 @@ const BacktestCreate = (() => {
         tabIndex={disabled ? -1 : 0}
         onKeyDown={(e) => {
           if (disabled) return
-          if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+          const raise = horizontal
+            ? e.key === 'ArrowRight' || e.key === 'ArrowUp'
+            : e.key === 'ArrowUp' || e.key === 'ArrowRight'
+          const lower = horizontal
+            ? e.key === 'ArrowLeft' || e.key === 'ArrowDown'
+            : e.key === 'ArrowDown' || e.key === 'ArrowLeft'
+          if (raise) {
             e.preventDefault()
             onChange(value === 'low' ? 'med' : 'high')
-          } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+          } else if (lower) {
             e.preventDefault()
             onChange(value === 'high' ? 'med' : 'low')
           } else if (e.key === 'Home') {
@@ -1093,23 +1303,24 @@ const BacktestCreate = (() => {
         }}
       >
         <div className="backtest-create-risk-fader-title" aria-hidden>
-          RISK
+          <span>inventory</span>
+          <span>risk</span>
         </div>
         <div className="backtest-create-risk-fader-body">
           <div className="backtest-create-risk-fader-labels" aria-hidden>
-            {ARCADE_RISK_LEVELS.map((level) => (
+            {ARCADE_RISK_LEVELS.map((lvl) => (
               <button
-                key={level.id}
+                key={lvl.id}
                 type="button"
-                className={`backtest-create-risk-fader-label is-${level.id}${
-                  value === level.id ? ' is-active' : ''
+                className={`backtest-create-risk-fader-label is-${lvl.id}${
+                  value === lvl.id ? ' is-active' : ''
                 }`}
-                style={{ top: level.top }}
+                style={horizontal ? { left: lvl.left } : { top: lvl.top }}
                 disabled={disabled}
                 tabIndex={-1}
-                onClick={() => onChange(level.id)}
+                onClick={() => onChange(lvl.id)}
               >
-                {level.label}
+                {lvl.label}
               </button>
             ))}
           </div>
@@ -1121,7 +1332,7 @@ const BacktestCreate = (() => {
               e.preventDefault()
               draggingRef.current = true
               ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
-              applyFromEvent(e.clientY)
+              applyFromEvent(e.clientX, e.clientY)
             }}
           >
             <span className="backtest-create-risk-fader-ticks" aria-hidden>
@@ -1130,11 +1341,7 @@ const BacktestCreate = (() => {
               ))}
             </span>
             <span className="backtest-create-risk-fader-slot" aria-hidden />
-            <span
-              className="backtest-create-risk-fader-knob"
-              style={{ top: knobTop }}
-              aria-hidden
-            >
+            <span className="backtest-create-risk-fader-knob" style={knobStyle} aria-hidden>
               <span className="backtest-create-risk-fader-knob-line" />
             </span>
           </div>
@@ -1178,9 +1385,11 @@ const BacktestCreate = (() => {
     const [amountFocused, setAmountFocused] = useState(false)
     const [amountDraft, setAmountDraft] = useState(() => fmt(value, decimals))
     const [listStyle, setListStyle] = useState<CSSProperties | null>(null)
+    const [assetLabelMarquee, setAssetLabelMarquee] = useState(false)
     const menuRef = useRef<HTMLDivElement>(null)
     const listRef = useRef<HTMLDivElement>(null)
     const searchRef = useRef<HTMLInputElement>(null)
+    const assetLabelRef = useRef<HTMLSpanElement>(null)
 
     const filteredAssets = useMemo(() => {
       const q = normalizeAssetSym(assetQuery)
@@ -1191,6 +1400,20 @@ const BacktestCreate = (() => {
     useEffect(() => {
       if (!amountFocused) setAmountDraft(fmt(value, decimals))
     }, [amountFocused, value, decimals])
+
+    useLayoutEffect(() => {
+      const label = assetLabelRef.current
+      if (!label) return
+      const measure = () => {
+        const overflow = Math.max(0, label.scrollWidth - label.clientWidth)
+        label.style.setProperty('--marquee-shift', `${overflow}px`)
+        setAssetLabelMarquee(overflow > 1)
+      }
+      measure()
+      const ro = new ResizeObserver(measure)
+      ro.observe(label)
+      return () => ro.disconnect()
+    }, [asset, isProField, variant])
 
     useLayoutEffect(() => {
       if (!menuOpen) {
@@ -1371,7 +1594,12 @@ const BacktestCreate = (() => {
               }}
             >
               <AssetIcon symbol={asset} icons={assetIcons} />
-              <span className="backtest-create-asset-select-label">{asset}</span>
+              <span
+                ref={assetLabelRef}
+                className={`backtest-create-asset-select-label${assetLabelMarquee ? ' is-marquee' : ''}`}
+              >
+                <span className="backtest-create-asset-select-label-text">{asset}</span>
+              </span>
               <GraiUiCaret className="backtest-create-asset-select-caret" />
             </button>
             {menuOpen && listStyle
@@ -1490,9 +1718,32 @@ const BacktestCreate = (() => {
     const isPro = false
     /** Arcade belly: false = motto board, true = params face (default). */
     const [arcadeBellyFlipped, setArcadeBellyFlipped] = useState(true)
+    const [arcadeTuneOpen, setArcadeTuneOpen] = useState(false)
     const [arcadeRisk, setArcadeRisk] = useState<ArcadeRisk>('med')
+    /** Arcade TUNE defaults (loop_period in seconds of market time). ν is auto-set in fund(). */
+    const ARCADE_TUNE_DEFAULTS = {
+      returnPercent: 1.004,
+      loopPeriod: 30,
+      drawdown: 0.99,
+    } as const
+    const [arcadeReturnPercent, setArcadeReturnPercent] = useState(ARCADE_TUNE_DEFAULTS.returnPercent)
+    const [arcadeLoopPeriod, setArcadeLoopPeriod] = useState(ARCADE_TUNE_DEFAULTS.loopPeriod)
+    const [arcadeDrawdown, setArcadeDrawdown] = useState(ARCADE_TUNE_DEFAULTS.drawdown)
     const bellySwapRef = useRef<HTMLDivElement | null>(null)
     const prismFrontBodyRef = useRef<HTMLDivElement | null>(null)
+
+    const rollRandomPeriod = useCallback(() => {
+      const earliest = shiftInputDate(yesterday, -365)
+      const a = randomInputDate(earliest, yesterday)
+      const b = randomInputDate(earliest, yesterday)
+      if (a <= b) {
+        setFrom(a)
+        setTo(b)
+      } else {
+        setFrom(b)
+        setTo(a)
+      }
+    }, [yesterday])
 
     const [running, setRunning] = useState(false)
     const [spinning, setSpinning] = useState(false)
@@ -1502,9 +1753,23 @@ const BacktestCreate = (() => {
     const [reels, setReels] = useState<BacktestCreateReels>({})
     const [sessionId, setSessionId] = useState<string | null>(null)
     const [queueId, setQueueId] = useState<string | null>(null)
-    const [payMethod, setPayMethod] = useState<PayMethod>('x402')
+    const [searchParams] = useSearchParams()
+    const promoFromUrl = (searchParams.get('promo') || '').trim()
+    const [payMethod, setPayMethod] = useState<PayMethod>(() =>
+      (typeof window !== 'undefined' &&
+        (new URLSearchParams(window.location.search).get('promo') || '').trim())
+        ? 'promocode'
+        : 'x402',
+    )
     const [payMenuOpen, setPayMenuOpen] = useState(false)
-    const [promocode, setPromocode] = useState(import.meta.env.DEV ? 'BACKSLOT' : '')
+    const [promocode, setPromocode] = useState(() => {
+      const fromUrl =
+        typeof window !== 'undefined'
+          ? (new URLSearchParams(window.location.search).get('promo') || '').trim()
+          : ''
+      if (fromUrl) return fromUrl
+      return import.meta.env.DEV ? 'BACKSLOT' : ''
+    })
     const [promoMaxDays, setPromoMaxDays] = useState<number | null>(null)
     const [promoLookupError, setPromoLookupError] = useState('')
     const [showX402NetworkSwitch, setShowX402NetworkSwitch] = useState(false)
@@ -1529,7 +1794,7 @@ const BacktestCreate = (() => {
       const start = periodStartMs
       const end = periodEndMs
       if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
-        return { pct: 0, startLabel: '', endLabel: '' }
+        return { pct: 0, startLabel: '', nowLabel: '', endLabel: '' }
       }
       const now = liveSimTime != null && Number.isFinite(liveSimTime) ? liveSimTime : start
       const clamped = Math.min(end, Math.max(start, now))
@@ -1537,6 +1802,7 @@ const BacktestCreate = (() => {
       return {
         pct,
         startLabel: fmtAxisTime(start),
+        nowLabel: fmtAxisTime(clamped),
         endLabel: fmtAxisTime(end),
       }
     }, [periodStartMs, periodEndMs, liveSimTime])
@@ -1597,21 +1863,36 @@ const BacktestCreate = (() => {
     const displayQuote = liveQuote ?? quoteAmt
     const displayPnlQuote = livePnlQuote ?? 0
     const displayPnlBase = livePnlBase ?? 0
+    const displaySpot = liveSpot != null && liveSpot > 0 ? liveSpot : null
+    const spotStartBase = startBaseAmt ?? baseAmt
+    const spotStartQuote = startQuoteAmt ?? quoteAmt
+    const markQuote = (quote: number, base: number) =>
+      displaySpot == null ? null : quote + base * displaySpot
     const fmtSigned = (n: number, d: number) => {
       const v = Math.abs(n) < 1e-8 ? 0 : n
       return `${v >= 0 ? '+' : ''}${fmtCompact(v, d)}`
     }
+    const fmtMark = (n: number | null, signed = false) => {
+      if (n == null) return '—'
+      if (signed) {
+        const v = Math.abs(n) < 1e-8 ? 0 : n
+        return `${v >= 0 ? '+' : '-'}$${Math.abs(v).toFixed(2)}`
+      }
+      return `$${n.toFixed(2)}`
+    }
+    const inventoryMark = markQuote(displayQuote, displayBase)
+    const yieldMark = markQuote(displayPnlQuote, displayPnlBase)
+    const spotStartMark = markQuote(spotStartQuote, spotStartBase)
     const inventoryLines = [
       { text: fmtCompact(displayQuote, 2), unit: quoteAsset, label: 'Quote' },
       { text: fmtCompact(displayBase, 4), unit: baseAsset, label: 'Base' },
+      { text: fmtMark(inventoryMark), label: 'Mark' },
     ]
     const yieldLines = [
       { text: fmtSigned(displayPnlQuote, 2), unit: quoteAsset, label: 'Quote PnL' },
       { text: fmtSigned(displayPnlBase, 4), unit: baseAsset, label: 'Base PnL' },
+      { text: fmtMark(yieldMark, true), label: 'Mark PnL' },
     ]
-    const displaySpot = liveSpot != null && liveSpot > 0 ? liveSpot : null
-    const spotStartBase = startBaseAmt ?? baseAmt
-    const spotStartQuote = startQuoteAmt ?? quoteAmt
     const spotPriceHeader = {
       text: displaySpot == null ? '—' : fmtCompact(displaySpot, 2),
       unit: `${quoteAsset}/${baseAsset}`,
@@ -1619,7 +1900,14 @@ const BacktestCreate = (() => {
     const spotArcadeLines = [
       { text: fmtCompact(spotStartQuote, 2), unit: quoteAsset, label: 'Quote' },
       { text: fmtCompact(spotStartBase, 4), unit: baseAsset, label: 'Base' },
+      { text: fmtMark(spotStartMark), label: 'Mark' },
     ]
+
+    useEffect(() => {
+      if (!promoFromUrl) return
+      setPromocode(promoFromUrl)
+      setPayMethod('promocode')
+    }, [promoFromUrl])
 
     useEffect(() => {
       if (!payMenuOpen) return
@@ -2528,6 +2816,9 @@ const BacktestCreate = (() => {
             payment_method: payMethod,
             wallet_network: walletNetwork,
             risk: arcadeRisk,
+            return_percent: arcadeReturnPercent,
+            loop_period: arcadeLoopPeriod,
+            drawdown: arcadeDrawdown,
           }),
         })
         const raw = await res.text()
@@ -2605,6 +2896,9 @@ const BacktestCreate = (() => {
       baseAsset,
       quoteAsset,
       arcadeRisk,
+      arcadeReturnPercent,
+      arcadeLoopPeriod,
+      arcadeDrawdown,
       from,
       to,
       apiOrigin,
@@ -2647,6 +2941,10 @@ const BacktestCreate = (() => {
         ro.disconnect()
         window.removeEventListener('resize', syncPrismHeight)
       }
+    }, [arcadeBellyFlipped])
+
+    useEffect(() => {
+      if (!arcadeBellyFlipped) setArcadeTuneOpen(false)
     }, [arcadeBellyFlipped])
 
     return (
@@ -2767,9 +3065,11 @@ const BacktestCreate = (() => {
               <div className="backtest-create-timebar-ends">
                 <span>{timeBar.startLabel}</span>
                 <span className="backtest-create-timebar-mid">
-                  {running ? <span className="backtest-create-timebar-live">Live</span> : null}
-                  <span className="backtest-create-timebar-id" title={queueId || undefined}>
-                    {queueId ? queueId.slice(0, 10) : '—'}
+                  <span
+                    className="backtest-create-timebar-now"
+                    title={queueId ? `queue ${queueId}` : undefined}
+                  >
+                    {timeBar.nowLabel || '—'}
                   </span>
                 </span>
                 <span>{timeBar.endLabel}</span>
@@ -2846,11 +3146,24 @@ const BacktestCreate = (() => {
                   className="backtest-create-trust-prism-face is-front backtest-create-controls is-active"
                   aria-hidden={!isPro && !arcadeBellyFlipped}
                 >
-                  <div className="backtest-create-trust-prism-face-body has-risk" ref={prismFrontBodyRef}>
+                  <div
+                    className={`backtest-create-trust-prism-face-body${!isPro ? ' has-risk' : ''}`}
+                    ref={prismFrontBodyRef}
+                  >
                     <div className="backtest-create-controls-col backtest-create-controls-col--period">
-                      <label className="backtest-create-field">
+                      <div className="backtest-create-field">
                         <div className="backtest-create-field-label-row">
                           <span className="backtest-create-field-label">From</span>
+                          <button
+                            type="button"
+                            className="backtest-create-date-die"
+                            disabled={controlsLocked}
+                            aria-label="Pick random period"
+                            title="Random period"
+                            onClick={rollRandomPeriod}
+                          >
+                            <ArcadeDateDieIcon />
+                          </button>
                         </div>
                         <input
                           className="backtest-create-field-input backtest-create-date"
@@ -2861,10 +3174,20 @@ const BacktestCreate = (() => {
                           disabled={controlsLocked}
                           onChange={(e) => setFrom(e.target.value)}
                         />
-                      </label>
-                      <label className="backtest-create-field">
+                      </div>
+                      <div className="backtest-create-field">
                         <div className="backtest-create-field-label-row">
                           <span className="backtest-create-field-label">To</span>
+                          <button
+                            type="button"
+                            className="backtest-create-date-today"
+                            disabled={controlsLocked || to === yesterday}
+                            aria-label="Set end date to today"
+                            title="Today"
+                            onClick={() => setTo(yesterday)}
+                          >
+                            <span className="backtest-create-date-today-label">TODAY</span>
+                          </button>
                         </div>
                         <input
                           className="backtest-create-field-input backtest-create-date"
@@ -2876,7 +3199,7 @@ const BacktestCreate = (() => {
                           disabled={controlsLocked}
                           onChange={(e) => setTo(e.target.value)}
                         />
-                      </label>
+                      </div>
                     </div>
 
                     <div className="backtest-create-controls-col backtest-create-controls-col--balances">
@@ -2913,49 +3236,154 @@ const BacktestCreate = (() => {
                     </div>
 
                     {!isPro ? (
-                      <button
-                        type="button"
-                        className="backtest-create-trust-flip-die"
-                        onClick={() => setArcadeBellyFlipped(false)}
-                        disabled={!arcadeBellyFlipped}
-                        aria-label="Show motto board"
-                        title="Show motto board"
-                      >
-                        <svg
-                          className="backtest-create-trust-flip-die-icon"
-                          viewBox="0 0 32 32"
-                          width="22"
-                          height="22"
-                          aria-hidden="true"
-                        >
-                          <path className="die-face-top" d="M16 3.2 L27.2 9.2 L16 15.2 L4.8 9.2 Z" />
-                          <path className="die-face-left" d="M4.8 9.2 L16 15.2 L16 27.8 L4.8 21.8 Z" />
-                          <path className="die-face-right" d="M16 15.2 L27.2 9.2 L27.2 21.8 L16 27.8 Z" />
-                          <circle className="die-pip" cx="16" cy="9.2" r="1.15" />
-                          <circle className="die-pip" cx="9.6" cy="14.8" r="1.05" />
-                          <circle className="die-pip" cx="12.4" cy="18.6" r="1.05" />
-                          <circle className="die-pip" cx="15.2" cy="22.4" r="1.05" />
-                          <circle className="die-pip die-pip-bright" cx="20.8" cy="14.8" r="1.05" />
-                          <circle className="die-pip die-pip-bright" cx="23.6" cy="18.6" r="1.05" />
-                        </svg>
-                        <span className="backtest-create-trust-flip-die-label">RAND</span>
-                      </button>
+                      <div className="backtest-create-risk-stack">
+                        <div className="backtest-create-controls-col backtest-create-controls-col--risk">
+                          <ArcadeRiskFader
+                            value={arcadeRisk}
+                            onChange={setArcadeRisk}
+                            disabled={controlsLocked}
+                          />
+                        </div>
+                        <div className="backtest-create-tune-actions">
+                          {arcadeTuneOpen ? (
+                            <button
+                              type="button"
+                              className="backtest-create-trust-auto-btn"
+                              disabled={controlsLocked}
+                              aria-label="Reset tune parameters to defaults"
+                              title="Reset tune to defaults"
+                              onClick={() => {
+                                setArcadeReturnPercent(ARCADE_TUNE_DEFAULTS.returnPercent)
+                                setArcadeLoopPeriod(ARCADE_TUNE_DEFAULTS.loopPeriod)
+                                setArcadeDrawdown(ARCADE_TUNE_DEFAULTS.drawdown)
+                              }}
+                            >
+                              <span className="backtest-create-trust-auto-btn-label">AUTO</span>
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            className={`backtest-create-trust-tune-btn${arcadeTuneOpen ? ' is-open' : ''}`}
+                            onClick={() => setArcadeTuneOpen((o) => !o)}
+                            disabled={controlsLocked}
+                            aria-expanded={arcadeTuneOpen}
+                            aria-controls="backtest-create-tune-panel"
+                            aria-label={arcadeTuneOpen ? 'Hide tune panel' : 'Show tune panel'}
+                            title={arcadeTuneOpen ? 'Hide tune' : 'Tune'}
+                          >
+                            <span className="backtest-create-trust-tune-btn-label">TUNE</span>
+                            <GraiUiCaret className="backtest-create-trust-tune-btn-caret" />
+                          </button>
+                        </div>
+                      </div>
                     ) : null}
-
-                    <div className="backtest-create-controls-col backtest-create-controls-col--risk">
-                      <ArcadeRiskFader
-                        value={arcadeRisk}
-                        onChange={setArcadeRisk}
-                        disabled={controlsLocked}
-                      />
-                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className={`backtest-create-pay-block${isPro ? ' is-bare' : ''}`}>
+          {!isPro ? (
+            <div
+              id="backtest-create-tune-panel"
+              className={`backtest-create-tune-screen${arcadeTuneOpen && arcadeBellyFlipped ? ' is-open' : ''}`}
+              aria-hidden={!arcadeTuneOpen || !arcadeBellyFlipped}
+            >
+              <div className="backtest-create-tune-screen-inner">
+                <div className="backtest-create-controls-col backtest-create-controls-col--scrolls">
+                  <div className="backtest-create-scroll-fader-row">
+                    <ArcadeScrollFader
+                      label="ROI"
+                      value={arcadeReturnPercent}
+                      min={1.0}
+                      max={1.01}
+                      step={0.0001}
+                      format={(n) => `${((n - 1) * 100).toFixed(2)}%`}
+                      onChange={setArcadeReturnPercent}
+                      disabled={controlsLocked || !arcadeTuneOpen}
+                      wellTone="probability"
+                    />
+                    <div
+                      className="backtest-create-scroll-fader-aside"
+                      aria-live="polite"
+                      title="Higher ROI → lower grind probability"
+                    >
+                      <div className="backtest-create-scroll-fader-aside-copy">
+                        <span className="backtest-create-scroll-fader-aside-kicker">grind</span>
+                        <span className="backtest-create-scroll-fader-aside-line">probability</span>
+                      </div>
+                      <span className="backtest-create-scroll-fader-aside-value">
+                        {(() => {
+                          const lo = 1.0
+                          const hi = 1.01
+                          const t = Math.min(1, Math.max(0, (arcadeReturnPercent - lo) / (hi - lo)))
+                          // 95% @ min ROI → 5% @ max ROI, exponential decay
+                          const k = Math.log(95 / 5)
+                          return `${Math.round(95 * Math.exp(-k * t))}%`
+                        })()}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="backtest-create-scroll-fader-row">
+                    <ArcadeScrollFader
+                      label="Loop period"
+                      value={arcadeLoopPeriod}
+                      min={1}
+                      max={300}
+                      step={1}
+                      format={(n) =>
+                        `${Math.round(n)} ${Math.round(n) === 1 ? 'second' : 'seconds'}`
+                      }
+                      onChange={setArcadeLoopPeriod}
+                      disabled={controlsLocked || !arcadeTuneOpen}
+                      tickEveryStep
+                    />
+                    <div
+                      className="backtest-create-scroll-fader-aside backtest-create-scroll-fader-aside--rate"
+                      aria-live="polite"
+                      title="Faster loop → more grinds per hour"
+                    >
+                      <span className="backtest-create-scroll-fader-aside-value backtest-create-scroll-fader-aside-value--rate">
+                        {Math.round(3600 / Math.max(arcadeLoopPeriod, 1))}
+                      </span>
+                      <div className="backtest-create-scroll-fader-aside-copy backtest-create-scroll-fader-aside-copy--frac">
+                        <span className="backtest-create-scroll-fader-aside-kicker">grinds</span>
+                        <span className="backtest-create-scroll-fader-aside-frac" aria-hidden />
+                        <span className="backtest-create-scroll-fader-aside-line">hour</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="backtest-create-scroll-fader-row">
+                    <ArcadeScrollFader
+                      label="Drawdown"
+                      value={arcadeDrawdown}
+                      min={0.05}
+                      max={0.99}
+                      step={0.01}
+                      format={(n) => `${Math.round(n * 100)}%`}
+                      onChange={setArcadeDrawdown}
+                      disabled={controlsLocked || !arcadeTuneOpen}
+                    />
+                    <div
+                      className="backtest-create-scroll-fader-aside backtest-create-scroll-fader-aside--note"
+                      title="Drawdown applies only on half and low inventory risk"
+                    >
+                      <div className="backtest-create-scroll-fader-aside-copy">
+                        <span className="backtest-create-scroll-fader-aside-kicker">works only on</span>
+                        <span className="backtest-create-scroll-fader-aside-line">half & low risks</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          <div
+            className={`backtest-create-pay-block${isPro ? ' is-bare' : ''}${
+              !isPro && arcadeTuneOpen && arcadeBellyFlipped ? ' is-tune-open' : ''
+            }`}
+          >
             <div className="backtest-pay-actions-wrap" ref={payMethodWrapRef}>
               <div className="backtest-pay-actions-row">
                 <div className="backtest-pay-actions">
@@ -3322,6 +3750,10 @@ type ApiHistoryItem = {
   priority_usdc?: string | number
   creator_address: string
   risk?: string | null
+  return_percent?: string | number | null
+  loop_period?: string | number | null
+  notional?: string | number | null
+  drawdown?: string | number | null
 }
 
 type BacktestHistoryItem = {
@@ -3332,6 +3764,9 @@ type BacktestHistoryItem = {
   period: string
   periodDuration: string
   riskLabel: string
+  tuneRoi: string
+  tuneLoop: string
+  tuneDrawdown: string
   baseStart: string
   baseEnd: string
   quoteStart: string
@@ -3366,6 +3801,23 @@ function formatHistoryRiskLabel(raw: unknown): string {
   if (key === 'low' || key === 'low_risk') return 'low'
   if (key === 'med' || key === 'medium' || key === 'half' || key === 'half_risk') return 'half'
   return 'half'
+}
+
+function formatHistoryTune(h: ApiHistoryItem): Pick<
+  BacktestHistoryItem,
+  'tuneRoi' | 'tuneLoop' | 'tuneDrawdown'
+> {
+  const rp = Number(h.return_percent ?? 1.004)
+  const lp = Number(h.loop_period ?? 1)
+  const dd = Number(h.drawdown ?? 0.99)
+  const roiPct = Number.isFinite(rp) ? ((rp - 1) * 100).toFixed(2) : '—'
+  const loopSec = Number.isFinite(lp) ? `${Math.round(lp)}s` : '—'
+  const drawdownPct = Number.isFinite(dd) ? `${Math.round(dd * 100)}%` : '—'
+  return {
+    tuneRoi: roiPct === '—' ? '—' : `${roiPct}%`,
+    tuneLoop: loopSec,
+    tuneDrawdown: drawdownPct,
+  }
 }
 
 function mapApiQueueItem(q: ApiQueueItem): BacktestQueueItem {
@@ -3515,11 +3967,48 @@ function parseInputDate(s: string) {
   return new Date(Date.UTC(y, (m || 1) - 1, d || 1))
 }
 
+function formatInputDate(d: Date) {
+  return d.toISOString().slice(0, 10)
+}
+
+function shiftInputDate(iso: string, days: number) {
+  const d = parseInputDate(iso)
+  d.setUTCDate(d.getUTCDate() + days)
+  return formatInputDate(d)
+}
+
+/** Inclusive random YYYY-MM-DD between minIso and maxIso (UTC days). */
+function randomInputDate(minIso: string, maxIso: string) {
+  const lo = parseInputDate(minIso)
+  const hi = parseInputDate(maxIso)
+  if (hi.getTime() <= lo.getTime()) return formatInputDate(lo)
+  const span = Math.round((hi.getTime() - lo.getTime()) / 86400000)
+  const pick = Math.floor(Math.random() * (span + 1))
+  lo.setUTCDate(lo.getUTCDate() + pick)
+  return formatInputDate(lo)
+}
+
 function daysInclusive(from: string, to: string) {
   const a = parseInputDate(from)
   const b = parseInputDate(to)
   const diff = Math.round((b.getTime() - a.getTime()) / 86400000)
   return Math.max(1, diff + 1)
+}
+
+function ArcadeDateDieIcon() {
+  return (
+    <svg className="backtest-create-date-die-icon" viewBox="0 0 32 32" aria-hidden="true">
+      <path className="die-face-top" d="M16 3.2 L27.2 9.2 L16 15.2 L4.8 9.2 Z" />
+      <path className="die-face-left" d="M4.8 9.2 L16 15.2 L16 27.8 L4.8 21.8 Z" />
+      <path className="die-face-right" d="M16 15.2 L27.2 9.2 L27.2 21.8 L16 27.8 Z" />
+      <circle className="die-pip" cx="16" cy="9.2" r="1.15" />
+      <circle className="die-pip" cx="9.6" cy="14.8" r="1.05" />
+      <circle className="die-pip" cx="12.4" cy="18.6" r="1.05" />
+      <circle className="die-pip" cx="15.2" cy="22.4" r="1.05" />
+      <circle className="die-pip die-pip-bright" cx="20.8" cy="14.8" r="1.05" />
+      <circle className="die-pip die-pip-bright" cx="23.6" cy="18.6" r="1.05" />
+    </svg>
+  )
 }
 
 function sanitizeDecimalInput(raw: string) {
@@ -4009,6 +4498,7 @@ function BacktestPage() {
             period: `${periodStart} - ${periodEnd}`,
             periodDuration: days === 1 ? '1 day' : `${days} days`,
             riskLabel: formatHistoryRiskLabel(h.risk),
+            ...formatHistoryTune(h),
             baseStart: toCompactAmount(h.base_balance_start),
             baseEnd: toCompactAmount(h.base_balance_end),
             quoteStart: toCompactAmount(h.quote_balance_start),
@@ -4762,6 +5252,20 @@ function BacktestPage() {
                           <span className="backtest-history-priority-unit">USDC</span>
                           </span>
                         </div>
+                      </div>
+                      <div className="backtest-history-tune" aria-label="Tune parameters">
+                        <span className="backtest-history-tune-cell" title="Return percent (ROI)">
+                          <span className="backtest-history-period-label">ROI</span>
+                          <span>{item.tuneRoi}</span>
+                        </span>
+                        <span className="backtest-history-tune-cell" title="Loop period">
+                          <span className="backtest-history-period-label">LOOP</span>
+                          <span>{item.tuneLoop}</span>
+                        </span>
+                        <span className="backtest-history-tune-cell" title="Drawdown δ">
+                          <span className="backtest-history-period-label">δ</span>
+                          <span>{item.tuneDrawdown}</span>
+                        </span>
                       </div>
                     </div>
                     <div className="backtest-history-stats">
