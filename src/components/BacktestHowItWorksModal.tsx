@@ -1,88 +1,89 @@
-import { useCallback, useEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import stepInputs from '../assets/backtest-hiw/step-1-inputs.svg'
+import stepPay from '../assets/backtest-hiw/step-2-pay.svg'
+import stepResults from '../assets/backtest-hiw/step-3-results.svg'
 import './HowItWorksModal.css'
 import './BacktestHowItWorksModal.css'
 
-type MachineFocus = 'reels' | 'board' | 'pay' | 'live'
-
-function MiniMachine({ focus }: { focus: MachineFocus }) {
-  return (
-    <div className={`backtest-hiw-machine is-${focus}`} aria-hidden="true">
-      <div className="backtest-hiw-machine-reels">
-        <div className="backtest-hiw-machine-reel is-inv">
-          <span className="backtest-hiw-machine-tag">INV</span>
-          <span className="backtest-hiw-machine-val">3.6k</span>
-          <span className="backtest-hiw-machine-val is-dim">1.3</span>
-        </div>
-        <div className="backtest-hiw-machine-reel is-spot">
-          <span className="backtest-hiw-machine-tag">SPOT</span>
-          <span className="backtest-hiw-machine-val is-spot">1429</span>
-        </div>
-        <div className="backtest-hiw-machine-reel is-yield">
-          <span className="backtest-hiw-machine-tag">YIELD</span>
-          <span className="backtest-hiw-machine-val is-up">+11</span>
-          <span className="backtest-hiw-machine-val is-up is-dim">+0.01</span>
-        </div>
-      </div>
-      <div className="backtest-hiw-machine-bar">
-        <span>from</span>
-        <span className="backtest-hiw-machine-bar-mid">
-          {focus === 'live' ? <em>LIVE</em> : '—'}
-        </span>
-        <span>to</span>
-      </div>
-      <div className={`backtest-hiw-machine-board${focus === 'board' ? ' is-open' : ''}`}>
-        {focus === 'board' ? (
-          <>
-            <span className="backtest-hiw-chip">FROM</span>
-            <span className="backtest-hiw-chip">TO</span>
-            <span className="backtest-hiw-chip">BASE</span>
-            <span className="backtest-hiw-chip">QUOTE</span>
-            <span className="backtest-hiw-chip is-risk">RISK</span>
-          </>
-        ) : (
-          <span className="backtest-hiw-machine-motto">RANDOM FILL</span>
-        )}
-      </div>
-      <div className="backtest-hiw-machine-pay">
-        <span className="backtest-hiw-pay-method">x402</span>
-        <span className="backtest-hiw-pay-btn">PAY</span>
-      </div>
-    </div>
-  )
+type HiwHalf = {
+  view: string
+  alt: string
+  ratio: string
 }
 
-const STEPS: Array<{ title: string; hint: string; preview: ReactNode }> = [
-  {
-    title: 'Reels',
-    hint: 'Inventory · Spot · Yield',
-    preview: <MiniMachine focus="reels" />,
-  },
-  {
-    title: 'Board',
-    hint: 'Tap RANDOM FILL → edit dates, stake, risk',
-    preview: <MiniMachine focus="board" />,
-  },
-  {
-    title: 'Pay',
-    hint: 'x402 or promocode → joins Queue',
-    preview: <MiniMachine focus="pay" />,
-  },
-  {
-    title: 'Live',
-    hint: 'Bar fills · reels stream · then Results',
-    preview: <MiniMachine focus="live" />,
-  },
-]
+type HiwStep = {
+  title: string
+  caption: string
+  art: string
+  width: number
+  height: number
+  alt: string
+  halves: [HiwHalf, HiwHalf]
+}
 
-const METRICS: Array<{ mark: string; name: string; hint: string; tone?: string }> = [
-  { mark: 'INV', name: 'Inventory', hint: 'wallet balances', tone: 'inv' },
-  { mark: 'SPOT', name: 'Spot', hint: 'market price', tone: 'spot' },
-  { mark: 'YLD', name: 'Yield', hint: 'PnL vs start', tone: 'up' },
-  { mark: '⏱', name: 'Time bar', hint: 'from → to · queue id' },
-  { mark: '⚡', name: 'Risk', hint: 'low · half · high' },
-  { mark: '$', name: 'BID', hint: 'queue priority USDC', tone: 'bid' },
+const STEPS: HiwStep[] = [
+  {
+    title: 'INPUTS',
+    caption: 'Set board, then tune',
+    art: stepInputs,
+    width: 672,
+    height: 360,
+    alt: 'Step 1, inputs. Board: FROM and TO pick the history to replay; BASE and QUOTE are the starting ETH and USDT; inventory risk splits the bag into one tranche (high), weighted pieces (half) or equal pieces (low). Tune: ROI per grind 0.40% gives a 29% grind probability, and higher ROI means lower probability; a 30-second loop period means 120 grinds per hour; 99% allowed price drawdown keeps buying down to 1% of strike, on half and low risk only.',
+    halves: [
+      {
+        view: 'hiw1-board',
+        ratio: '336 / 360',
+        alt: 'Board: FROM and TO dates to replay, starting BASE and QUOTE amounts, and how inventory risk splits the bag.',
+      },
+      {
+        view: 'hiw1-tune',
+        ratio: '336 / 360',
+        alt: 'Tune: ROI per grind versus grind probability, loop period of 30 seconds equals 120 grinds per hour, and allowed price drawdown down to 1% of strike on half and low risk; high risk has one tranche and no ladder.',
+      },
+    ],
+  },
+  {
+    title: 'PAY',
+    caption: 'Pay, join the queue',
+    art: stepPay,
+    width: 672,
+    height: 272,
+    alt: 'Step 2, pay. Choose x402, connect your wallet, then pay with an onchain, gasless transaction. Your job joins the queue, ordered by bid, and its result card appears when it finishes.',
+    halves: [
+      {
+        view: 'hiw2-pay',
+        ratio: '336 / 272',
+        alt: 'Payment method x402, Connect wallet button, onchain gasless transaction.',
+      },
+      {
+        view: 'hiw2-queue',
+        ratio: '336 / 272',
+        alt: 'Queue ordered by bid; your job enters at its bid position; results appear when finished.',
+      },
+    ],
+  },
+  {
+    title: 'RESULTS',
+    caption: 'Read your history card',
+    art: stepResults,
+    width: 672,
+    height: 320,
+    alt: 'Step 3, results. A history card repeats your setup (dates, period, start bag, risk and tune) and shows the outcome: end balance of ETH and USDT with the dollar value underneath, and PnL per asset.',
+    halves: [
+      {
+        view: 'hiw3-card',
+        ratio: '336 / 320',
+        alt: 'History card with dates, period, start bag, risk, tune and the end balance and PnL table.',
+      },
+      {
+        view: 'hiw3-outcome',
+        ratio: '336 / 320',
+        alt: 'Zoomed outcome: end balance per asset with its dollar value underneath, and PnL per asset.',
+      },
+    ],
+  },
 ]
 
 type Props = {
@@ -150,35 +151,32 @@ export function BacktestHowItWorksModal({ isOpen, onClose }: Props) {
           <ol className="backtest-hiw-steps">
             {STEPS.map((step, index) => (
               <li key={step.title} className="backtest-hiw-step">
-                <div className="backtest-hiw-step-art">{step.preview}</div>
-                <div className="backtest-hiw-step-copy">
-                  <div className="backtest-hiw-step-heading">
-                    <span className="backtest-hiw-step-index">{index + 1}</span>
-                    <span className="backtest-hiw-step-title">{step.title}</span>
-                  </div>
-                  <span className="backtest-hiw-step-body">{step.hint}</span>
+                <div className="backtest-hiw-step-heading">
+                  <span className="backtest-hiw-step-index">{index + 1}</span>
+                  <span className="backtest-hiw-step-title">{step.title}</span>
+                  <span className="backtest-hiw-step-body">{step.caption}</span>
+                </div>
+                <img
+                  className="backtest-hiw-art"
+                  src={step.art}
+                  width={step.width}
+                  height={step.height}
+                  alt={step.alt}
+                />
+                <div className="backtest-hiw-halves">
+                  {step.halves.map((half) => (
+                    <img
+                      key={half.view}
+                      className="backtest-hiw-half"
+                      src={`${step.art}#${half.view}`}
+                      alt={half.alt}
+                      style={{ aspectRatio: half.ratio }}
+                    />
+                  ))}
                 </div>
               </li>
             ))}
           </ol>
-
-          <section className="backtest-hiw-metrics" aria-label="Metrics">
-            <div className="backtest-hiw-metrics-grid">
-              {METRICS.map((metric) => (
-                <div key={metric.name} className="backtest-hiw-metric">
-                  <span
-                    className={`backtest-hiw-metric-mark${metric.tone ? ` is-${metric.tone}` : ''}`}
-                  >
-                    {metric.mark}
-                  </span>
-                  <span className="backtest-hiw-metric-text">
-                    <strong>{metric.name}</strong>
-                    <span>{metric.hint}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
         </div>
       </div>
     </div>,

@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="672" height="320" viewBox="0 0 672 320" role="img" aria-labelledby="hiw3-title hiw3-desc" class="hiw3">
+  <title id="hiw3-title">Step 3 · Results: history card and outcome</title>
+  <desc id="hiw3-desc">A history card, stacked on earlier cards. The top repeats your setup: FROM 2026-12-17, TO 2026-12-18, PERIOD 2 days; start bag BASE 0.1 ETH and QUOTE 10,000 USDT; RISK high; tune ROI PER GRIND 0.40%, LOOP PERIOD 30s, MAX DRAWDOWN 99%. The bottom shows the outcome, zoomed on the right: END BALANCE per asset with its dollar value underneath, ETH 3.3324 worth $5,051.22 and USDT 5,652.56 worth $5,652.56, and PNL per asset, ETH 0.0122 (+0.37%) and USDT 454.0011 (+8.03%).</desc>
+  <defs>
+    <radialGradient id="hiw3-bg" cx="0.06" cy="0" r="0.8">
+      <stop offset="0" stop-color="#ff69b4" stop-opacity=".16"/>
+      <stop offset=".6" stop-color="#ff69b4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="hiw3-bg2" cx="1" cy="1" r="0.7">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hiw3-cardfill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#19151b"/>
+      <stop offset="1" stop-color="#121014"/>
+    </linearGradient>
+    <filter id="hiw3-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <style>
+      .hiw3 text{font-family:'Avenir Next','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif}
+      .hiw3 .mono{font-family:ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace}
+      .hiw3 .hd{font-size:12px;font-weight:800;letter-spacing:2px;fill:#ff69b4}
+      .hiw3 .k{font-size:11px;font-weight:800;letter-spacing:.8px;fill:#7f7886}
+      .hiw3 .kt{font-size:10.5px;font-weight:700;letter-spacing:.1px;fill:#7f7886}
+      .hiw3 .v{font-size:13px;font-weight:700;fill:#f3eff6}
+      .hiw3 .pk{fill:#ff69b4}
+      .hiw3 .cy{fill:#38bdf8}
+      .hiw3 .gd{fill:#fbbf24}
+      .hiw3 .gr{fill:#4ade80}
+      .hiw3 .usd{fill:#8f8896}
+      .hiw3 .zh{font-size:11px;font-weight:800;letter-spacing:1px;fill:#a7a0ae}
+      .hiw3 .cp{font-size:12px;font-weight:600;fill:#a7a0ae}
+    </style>
+  </defs>
+
+  <!-- Mobile crops -->
+  <view id="hiw3-card" viewBox="0 0 336 320"/>
+  <view id="hiw3-outcome" viewBox="336 0 336 320"/>
+
+  <!-- screen -->
+  <rect width="672" height="320" rx="16" fill="#0b090d"/>
+  <rect width="672" height="320" rx="16" fill="url(#hiw3-bg)"/>
+  <rect width="672" height="320" rx="16" fill="url(#hiw3-bg2)"/>
+  <rect x=".5" y=".5" width="671" height="319" rx="15.5" fill="none" stroke="#ff69b4" stroke-opacity=".14"/>
+
+  <!-- ============ HISTORY CARD ============ -->
+  <g id="hiw3-card-col">
+    <rect x="15.75" y="16.75" width="9.5" height="8" rx="1.8" fill="none" stroke="#ff69b4" stroke-width="1.3"/>
+    <rect x="12.75" y="19.75" width="9.5" height="8" rx="1.8" fill="#0b090d" stroke="#ff69b4" stroke-width="1.3"/>
+    <text x="31" y="27" class="hd">HISTORY CARD</text>
+    <line x1="172" y1="22.5" x2="324" y2="22.5" stroke="#ff69b4" stroke-opacity=".22"/>
+
+    <!-- earlier cards behind -->
+    <rect x="24.5" y="40.5" width="299" height="262" rx="12" fill="#121014" stroke="#ffffff" stroke-opacity=".05"/>
+    <rect x="18.5" y="45.5" width="299" height="262" rx="12" fill="#141216" stroke="#ffffff" stroke-opacity=".07"/>
+    <rect x="12.5" y="50.5" width="299" height="262" rx="12" fill="url(#hiw3-cardfill)" stroke="#ffffff" stroke-opacity=".13"/>
+
+    <text x="26" y="73" class="mono" font-size="12" font-weight="700" fill="#ebe6ef">ID: 7QX2B…H8XC</text>
+    <text x="298" y="74" text-anchor="end" font-size="15" font-weight="800" fill="#f3eff6">#1</text>
+
+    <text x="26" y="91" class="k">FROM</text>
+    <text x="26" y="104" class="v pk">2026-12-17</text>
+    <text x="26" y="118" class="k">TO</text>
+    <text x="26" y="131" class="v pk">2026-12-18</text>
+    <text x="26" y="145" class="k">PERIOD</text>
+    <text x="26" y="158" class="v pk">2 days</text>
+
+    <text x="298" y="91" text-anchor="end" class="k">BASE</text>
+    <text x="298" y="104" text-anchor="end" class="v cy">0.1 ETH</text>
+    <text x="298" y="118" text-anchor="end" class="k">QUOTE</text>
+    <text x="298" y="131" text-anchor="end" class="v cy">10,000 USDT</text>
+    <text x="298" y="145" text-anchor="end" class="k">RISK</text>
+    <text x="298" y="158" text-anchor="end" class="v gd">high</text>
+
+    <line x1="26" y1="168.5" x2="298" y2="168.5" stroke="#ffffff" stroke-opacity=".08"/>
+    <text x="26" y="183" class="kt">ROI PER GRIND</text>
+    <text x="116" y="183" class="kt">LOOP PERIOD</text>
+    <text x="206" y="183" class="kt">MAX DRAWDOWN</text>
+    <text x="26" y="197" font-size="13" font-weight="800" class="pk">0.40%</text>
+    <text x="116" y="197" font-size="13" font-weight="800" class="pk">30s</text>
+    <text x="206" y="197" font-size="13" font-weight="800" class="pk">99%</text>
+
+    <!-- outcome (zoomed on the right) -->
+    <rect x="24.5" y="207.5" width="275" height="97" rx="9" fill="#38bdf8" opacity=".18" filter="url(#hiw3-blur)"/>
+    <rect x="24.5" y="207.5" width="275" height="97" rx="9" fill="#0f0d11" stroke="#38bdf8" stroke-opacity=".55"/>
+    <line x1="72.5" y1="214" x2="72.5" y2="298" stroke="#ffffff" stroke-opacity=".06"/>
+    <line x1="212.5" y1="214" x2="212.5" y2="298" stroke="#ffffff" stroke-opacity=".06"/>
+    <text x="200" y="224" text-anchor="end" class="k">END BALANCE</text>
+    <text x="288" y="224" text-anchor="end" class="k">PNL</text>
+    <line x1="36" y1="266.5" x2="288" y2="266.5" stroke="#ffffff" stroke-opacity=".06"/>
+
+    <text x="36" y="250" font-size="12" font-weight="800" fill="#f3eff6">ETH</text>
+    <text x="200" y="243" text-anchor="end" class="mono cy" font-size="13" font-weight="700">3.3324</text>
+    <text x="200" y="256" text-anchor="end" class="mono usd" font-size="11">$5,051.22</text>
+    <text x="288" y="243" text-anchor="end" class="mono gr" font-size="13" font-weight="700">0.0122</text>
+    <text x="288" y="256" text-anchor="end" class="mono gr" font-size="11" font-weight="700">+0.37%</text>
+
+    <text x="36" y="290" font-size="12" font-weight="800" fill="#f3eff6">USDT</text>
+    <text x="200" y="283" text-anchor="end" class="mono cy" font-size="13" font-weight="700">5,652.56</text>
+    <text x="200" y="296" text-anchor="end" class="mono usd" font-size="11">$5,652.56</text>
+    <text x="288" y="283" text-anchor="end" class="mono gr" font-size="13" font-weight="700">454.0011</text>
+    <text x="288" y="296" text-anchor="end" class="mono gr" font-size="11" font-weight="700">+8.03%</text>
+  </g>
+
+  <!-- ============ OUTCOME (zoom) ============ -->
+  <g id="hiw3-outcome-col">
+    <circle cx="353.5" cy="21.5" r="4.6" fill="none" stroke="#ff69b4" stroke-width="1.5"/>
+    <path d="M356.9 24.9L360.5 28.5" stroke="#ff69b4" stroke-width="1.8" stroke-linecap="round"/>
+    <text x="367" y="27" class="hd">OUTCOME</text>
+    <line x1="452" y1="22.5" x2="660" y2="22.5" stroke="#ff69b4" stroke-opacity=".22"/>
+
+    <rect x="348.5" y="40.5" width="311" height="272" rx="14" fill="#0e0c10" stroke="#38bdf8" stroke-opacity=".45"/>
+
+    <text x="526" y="80" text-anchor="end" class="zh">END BALANCE</text>
+    <text x="642" y="80" text-anchor="end" class="zh">PNL</text>
+    <line x1="364" y1="94.5" x2="644" y2="94.5" stroke="#ffffff" stroke-opacity=".08"/>
+
+    <text x="366" y="142" font-size="15" font-weight="800" fill="#f3eff6">ETH</text>
+    <text x="526" y="134" text-anchor="end" class="mono cy" font-size="22" font-weight="700">3.3324</text>
+    <text x="526" y="156" text-anchor="end" class="mono usd" font-size="14">$5,051.22</text>
+    <text x="642" y="134" text-anchor="end" class="mono gr" font-size="18" font-weight="700">0.0122</text>
+    <text x="642" y="156" text-anchor="end" class="mono gr" font-size="13" font-weight="700">+0.37%</text>
+
+    <line x1="364" y1="178.5" x2="644" y2="178.5" stroke="#ffffff" stroke-opacity=".08"/>
+
+    <text x="366" y="226" font-size="15" font-weight="800" fill="#f3eff6">USDT</text>
+    <text x="526" y="218" text-anchor="end" class="mono cy" font-size="22" font-weight="700">5,652.56</text>
+    <text x="526" y="240" text-anchor="end" class="mono usd" font-size="14">$5,652.56</text>
+    <text x="642" y="218" text-anchor="end" class="mono gr" font-size="18" font-weight="700">454.0011</text>
+    <text x="642" y="240" text-anchor="end" class="mono gr" font-size="13" font-weight="700">+8.03%</text>
+
+    <path d="M488 247V262" stroke="#8f8896" stroke-opacity=".7" stroke-dasharray="2 2.5"/>
+    <rect x="442.5" y="264.5" width="91" height="22" rx="11" fill="#ffffff" fill-opacity=".04" stroke="#8f8896" stroke-opacity=".55" stroke-dasharray="3 3"/>
+    <text x="488" y="279.5" text-anchor="middle" class="cp">dollar value</text>
+  </g>
+</svg>

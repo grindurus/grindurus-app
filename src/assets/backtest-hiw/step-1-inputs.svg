@@ -1,0 +1,284 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="672" height="360" viewBox="0 0 672 360" role="img" aria-labelledby="hiw1-title hiw1-desc" class="hiw1">
+  <title id="hiw1-title">Step 1 · Inputs: Board and Tune</title>
+  <desc id="hiw1-desc">Board. FROM / TO: a calendar with 17 to 18 December 2026 highlighted, the history the grinder replays. BASE: a stack of ETH, starting 0.1 ETH. QUOTE: a stack of USDT, starting 10,000 USDT. INVENTORY RISK: the same bag split three ways. HIGH is one tranche, HALF is weighted pieces that get smaller, LOW is equal pieces. Tune. ROI PER GRIND: the profit step from buy to sell, +0.40 percent; a falling curve shows that higher ROI means lower grind probability, 29 percent at 0.40 percent. LOOP PERIOD: a clock at 30 seconds, how often the bot looks at the market, which equals 120 grinds per hour. ALLOWED PRICE DRAWDOWN 99 percent: a price ladder from the strike down to 1 percent of strike, where the bot keeps buying as price falls. It applies to HALF and LOW risk only; HIGH is a single tranche with no ladder.</desc>
+  <defs>
+    <radialGradient id="hiw1-bg" cx="0.06" cy="0" r="0.8">
+      <stop offset="0" stop-color="#ff69b4" stop-opacity=".16"/>
+      <stop offset=".6" stop-color="#ff69b4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="hiw1-bg2" cx="1" cy="1" r="0.7">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hiw1-tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".055"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".02"/>
+    </linearGradient>
+    <linearGradient id="hiw1-pink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff69b4"/>
+      <stop offset="1" stop-color="#ff1493"/>
+    </linearGradient>
+    <linearGradient id="hiw1-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fcd34d"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="hiw1-coin-side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#075985"/>
+      <stop offset=".42" stop-color="#0ea5e9"/>
+      <stop offset="1" stop-color="#0c4a6e"/>
+    </linearGradient>
+    <linearGradient id="hiw1-coin-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e0f2fe"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="hiw1-notch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4ade80" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#4ade80" stop-opacity=".02"/>
+    </linearGradient>
+    <linearGradient id="hiw1-area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff69b4" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#ff69b4" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="hiw1-glow" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="hiw1-blur" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="2.4"/>
+    </filter>
+    <style>
+      .hiw1 text{font-family:'Avenir Next','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif}
+      .hiw1 .hd{font-size:12px;font-weight:800;letter-spacing:2px;fill:#ff69b4}
+      .hiw1 .lb{font-size:11px;font-weight:800;letter-spacing:1px;fill:#f3eff6}
+      .hiw1 .lb2{font-size:11px;font-weight:800;letter-spacing:.8px;fill:#c9c2d0}
+      .hiw1 .cp{font-size:12px;font-weight:600;fill:#a7a0ae}
+      .hiw1 .sm{font-size:11px;font-weight:600;fill:#8f8896}
+      .hiw1 .gd{font-size:11px;font-weight:800;letter-spacing:1px;fill:#fbbf24}
+      .hiw1 .amt{font-size:14px;font-weight:800;fill:#38bdf8}
+      .hiw1 .unit{font-size:11px;font-weight:800;letter-spacing:.6px;fill:#38bdf8;fill-opacity:.75}
+      .hiw1 .tile{fill:url(#hiw1-tile);stroke:#ffffff;stroke-opacity:.085}
+      .hiw1 .coin-side{fill:url(#hiw1-coin-side);stroke:#0c4a6e;stroke-width:.8}
+      .hiw1 .coin-top{fill:url(#hiw1-coin-top);stroke:#e0f2fe;stroke-opacity:.6;stroke-width:.6}
+    </style>
+  </defs>
+
+  <!-- Mobile crops: show each half on its own (336 wide) -->
+  <view id="hiw1-board" viewBox="0 0 336 360"/>
+  <view id="hiw1-tune" viewBox="336 0 336 360"/>
+
+  <!-- screen -->
+  <rect width="672" height="360" rx="16" fill="#0b090d"/>
+  <rect width="672" height="360" rx="16" fill="url(#hiw1-bg)"/>
+  <rect width="672" height="360" rx="16" fill="url(#hiw1-bg2)"/>
+  <rect x=".5" y=".5" width="671" height="359" rx="15.5" fill="none" stroke="#ff69b4" stroke-opacity=".14"/>
+
+  <!-- ============ BOARD ============ -->
+  <g id="hiw1-board-col">
+    <g fill="#ff69b4">
+      <rect x="12" y="16" width="5" height="5" rx="1.2"/>
+      <rect x="19" y="16" width="5" height="5" rx="1.2"/>
+      <rect x="12" y="23" width="5" height="5" rx="1.2"/>
+      <rect x="19" y="23" width="5" height="5" rx="1.2" fill-opacity=".45"/>
+    </g>
+    <text x="31" y="27" class="hd">BOARD</text>
+    <line x1="98" y1="22.5" x2="324" y2="22.5" stroke="#ff69b4" stroke-opacity=".22"/>
+
+    <!-- FROM / TO -->
+    <rect x="12.5" y="40.5" width="311" height="91" rx="12" class="tile"/>
+    <text x="26" y="61" class="lb">FROM / TO</text>
+    <text x="26" y="78" class="cp">History to replay</text>
+    <circle cx="32" cy="108" r="6.5" fill="none" stroke="#ff69b4" stroke-width="1.4"/>
+    <path d="M30.2 104.8 L35.2 108 L30.2 111.2 Z" fill="#ff69b4"/>
+    <rect x="45" y="106" width="76" height="4" rx="2" fill="#ffffff" fill-opacity=".09"/>
+    <rect x="45" y="106" width="48" height="4" rx="2" fill="url(#hiw1-pink)"/>
+    <circle cx="93" cy="108" r="6" fill="#ff69b4" opacity=".45" filter="url(#hiw1-blur)"/>
+    <circle cx="93" cy="108" r="4" fill="#ffffff"/>
+
+    <path d="M140 70V60a8 8 0 0 1 8-8h154a8 8 0 0 1 8 8v10z" fill="url(#hiw1-pink)"/>
+    <path d="M140 70h170v46a8 8 0 0 1-8 8H148a8 8 0 0 1-8-8z" fill="#17121a" stroke="#ffffff" stroke-opacity=".1"/>
+    <rect x="170" y="47" width="4" height="10" rx="2" fill="#ece6ef"/>
+    <rect x="276" y="47" width="4" height="10" rx="2" fill="#ece6ef"/>
+    <text x="225" y="65.5" text-anchor="middle" font-size="11" font-weight="800" letter-spacing="1.5" fill="#2a0919">DEC 2026</text>
+    <g font-size="11" font-weight="800" text-anchor="middle" fill="#6c6573">
+      <text x="156" y="86">M</text>
+      <text x="179" y="86">T</text>
+      <text x="202" y="86">W</text>
+      <text x="225" y="86" fill="#ff69b4">T</text>
+      <text x="248" y="86" fill="#ff69b4">F</text>
+      <text x="271" y="86">S</text>
+      <text x="294" y="86">S</text>
+    </g>
+    <rect x="212.5" y="93.5" width="48" height="22" rx="11" fill="#ff69b4" fill-opacity=".2" stroke="#ff69b4" stroke-width="1.2"/>
+    <g font-size="12" font-weight="700" text-anchor="middle" fill="#9d96a4">
+      <text x="156" y="109">14</text>
+      <text x="179" y="109">15</text>
+      <text x="202" y="109">16</text>
+      <text x="225" y="109" fill="#ffffff" font-weight="800">17</text>
+      <text x="248" y="109" fill="#ffffff" font-weight="800">18</text>
+      <text x="271" y="109">19</text>
+      <text x="294" y="109">20</text>
+    </g>
+
+    <!-- BASE -->
+    <rect x="12.5" y="140.5" width="151" height="75" rx="12" class="tile"/>
+    <text x="26" y="161" class="lb">BASE</text>
+    <text x="26" y="178" class="cp">Starting ETH</text>
+    <text x="26" y="204"><tspan class="amt">0.1</tspan><tspan class="unit" dx="4">ETH</tspan></text>
+    <path class="coin-side" d="M122 196v6a13.5 4.6 0 0 0 27 0v-6a13.5 4.6 0 0 1-27 0z"/>
+    <path class="coin-side" d="M122 190v6a13.5 4.6 0 0 0 27 0v-6a13.5 4.6 0 0 1-27 0z"/>
+    <path class="coin-side" d="M122 184v6a13.5 4.6 0 0 0 27 0v-6a13.5 4.6 0 0 1-27 0z"/>
+    <ellipse class="coin-top" cx="135.5" cy="184" rx="13.5" ry="4.6"/>
+    <ellipse cx="135.5" cy="184" rx="8.5" ry="2.7" fill="none" stroke="#0c4a6e" stroke-opacity=".35"/>
+
+    <!-- QUOTE -->
+    <rect x="172.5" y="140.5" width="151" height="75" rx="12" class="tile"/>
+    <text x="186" y="161" class="lb">QUOTE</text>
+    <text x="186" y="178" class="cp">Starting USDT</text>
+    <text x="186" y="204"><tspan class="amt">10,000</tspan><tspan class="unit" dx="4">USDT</tspan></text>
+    <path class="coin-side" d="M282 196v6a13.5 4.6 0 0 0 27 0v-6a13.5 4.6 0 0 1-27 0z"/>
+    <path class="coin-side" d="M282 190v6a13.5 4.6 0 0 0 27 0v-6a13.5 4.6 0 0 1-27 0z"/>
+    <path class="coin-side" d="M282 184v6a13.5 4.6 0 0 0 27 0v-6a13.5 4.6 0 0 1-27 0z"/>
+    <path class="coin-side" d="M282 178v6a13.5 4.6 0 0 0 27 0v-6a13.5 4.6 0 0 1-27 0z"/>
+    <path class="coin-side" d="M282 172v6a13.5 4.6 0 0 0 27 0v-6a13.5 4.6 0 0 1-27 0z"/>
+    <ellipse class="coin-top" cx="295.5" cy="172" rx="13.5" ry="4.6"/>
+    <ellipse cx="295.5" cy="172" rx="8.5" ry="2.7" fill="none" stroke="#0c4a6e" stroke-opacity=".35"/>
+
+    <!-- INVENTORY RISK -->
+    <rect x="12.5" y="224.5" width="311" height="123" rx="12" class="tile"/>
+    <text x="26" y="245" class="lb">INVENTORY RISK</text>
+    <text x="26" y="262" class="cp">How the bag splits</text>
+    <text x="26" y="288" class="gd">HIGH</text>
+    <text x="26" y="311" class="gd">HALF</text>
+    <text x="26" y="334" class="gd">LOW</text>
+    <g fill="url(#hiw1-gold)">
+      <rect x="74" y="277" width="124" height="14" rx="3"/>
+      <rect x="74" y="300" width="60" height="14" rx="3"/>
+      <rect x="136" y="300" width="30" height="14" rx="3"/>
+      <rect x="168" y="300" width="15" height="14" rx="2.5"/>
+      <rect x="185" y="300" width="7.5" height="14" rx="2"/>
+      <rect x="194.5" y="300" width="3.5" height="14" rx="1.5"/>
+      <rect x="74" y="323" width="19" height="14" rx="3"/>
+      <rect x="95" y="323" width="19" height="14" rx="3"/>
+      <rect x="116" y="323" width="19" height="14" rx="3"/>
+      <rect x="137" y="323" width="19" height="14" rx="3"/>
+      <rect x="158" y="323" width="19" height="14" rx="3"/>
+      <rect x="179" y="323" width="19" height="14" rx="3"/>
+    </g>
+    <g fill="#ffffff" fill-opacity=".28">
+      <rect x="76" y="278.5" width="120" height="2" rx="1"/>
+    </g>
+    <text x="210" y="288" class="cp">one tranche</text>
+    <text x="210" y="311" class="cp">weighted pieces</text>
+    <text x="210" y="334" class="cp">equal pieces</text>
+  </g>
+
+  <!-- ============ TUNE ============ -->
+  <g id="hiw1-tune-col">
+    <g stroke="#ff69b4" stroke-width="1.5" stroke-linecap="round">
+      <line x1="348" y1="17.5" x2="360" y2="17.5"/>
+      <line x1="348" y1="22.5" x2="360" y2="22.5"/>
+      <line x1="348" y1="27.5" x2="360" y2="27.5"/>
+    </g>
+    <g fill="#0b090d" stroke="#ff69b4" stroke-width="1.3">
+      <circle cx="352" cy="17.5" r="1.9"/>
+      <circle cx="357" cy="22.5" r="1.9"/>
+      <circle cx="351" cy="27.5" r="1.9"/>
+    </g>
+    <text x="367" y="27" class="hd">TUNE</text>
+    <line x1="422" y1="22.5" x2="660" y2="22.5" stroke="#ff69b4" stroke-opacity=".22"/>
+
+    <!-- ROI PER GRIND -->
+    <rect x="348.5" y="40.5" width="311" height="91" rx="12" class="tile"/>
+    <text x="362" y="61" class="lb">ROI PER GRIND</text>
+    <text x="646" y="61" text-anchor="end" class="lb2">GRIND PROBABILITY</text>
+    <text x="362" y="78" class="cp">Profit per buy → sell</text>
+
+    <line x1="444" y1="116" x2="480" y2="116" stroke="#ffffff" stroke-opacity=".25" stroke-dasharray="2 3"/>
+    <rect x="444" y="101" width="32" height="15" fill="url(#hiw1-notch)"/>
+    <path d="M398 116H444" stroke="#ff69b4" stroke-width="2" stroke-linecap="round"/>
+    <path d="M444 101H476" stroke="#ff69b4" stroke-width="2" stroke-linecap="round"/>
+    <path d="M444 116V101" stroke="#4ade80" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="398" cy="116" r="4" fill="#0b090d" stroke="#ffffff" stroke-width="1.6"/>
+    <circle cx="476" cy="101" r="4" fill="#4ade80" stroke="#0b090d" stroke-width="1.5"/>
+    <text x="389" y="120" text-anchor="end" class="sm">buy</text>
+    <text x="485" y="105" class="sm">sell</text>
+    <text x="438" y="108" text-anchor="end" font-size="12" font-weight="800" fill="#4ade80">+0.40%</text>
+
+    <path d="M526 72V114H590" fill="none" stroke="#ffffff" stroke-opacity=".24"/>
+    <path d="M595 114l-5.5-3.2v6.4z" fill="#ffffff" fill-opacity=".4"/>
+    <path d="M526 74.1L532.6 84.3L539.2 91.9L545.8 97.5L552.4 101.7L559 104.8L565.6 107.2L572.2 108.9L578.8 110.2L585.4 111.2L590 111.7V114H526Z" fill="url(#hiw1-area)"/>
+    <polyline points="526,74.1 532.6,84.3 539.2,91.9 545.8,97.5 552.4,101.7 559,104.8 565.6,107.2 572.2,108.9 578.8,110.2 585.4,111.2 590,111.7" fill="none" stroke="#ff69b4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M552.4 101.7H600M552.4 101.7V114" stroke="#ff69b4" stroke-opacity=".6" stroke-dasharray="2 2.5"/>
+    <circle cx="552.4" cy="101.7" r="3.8" fill="#ff69b4" stroke="#0b090d" stroke-width="1.5"/>
+    <text x="646" y="110" text-anchor="end" font-size="24" font-weight="800" fill="#ff69b4">29%</text>
+    <text x="552" y="127" text-anchor="middle" class="sm">0.40%</text>
+    <text x="595" y="127" text-anchor="end" class="sm" font-weight="800" letter-spacing=".6">ROI</text>
+
+    <!-- LOOP PERIOD -->
+    <rect x="348.5" y="140.5" width="311" height="75" rx="12" class="tile"/>
+    <text x="362" y="161" class="lb">LOOP PERIOD</text>
+    <text x="362" y="178" class="cp">How often it looks</text>
+    <rect x="502.5" y="151" width="7" height="4.5" rx="1.5" fill="#ece6ef"/>
+    <circle cx="506" cy="178" r="22" fill="#17121a" stroke="#ffffff" stroke-opacity=".2" stroke-width="1.25"/>
+    <path d="M506 178V158A20 20 0 0 1 506 198Z" fill="#ff69b4" fill-opacity=".3"/>
+    <g stroke="#ffffff" stroke-opacity=".38" stroke-width="1.2" stroke-linecap="round">
+      <path d="M514.5 163.3L516 160.7"/>
+      <path d="M520.7 169.5L523.3 168"/>
+      <path d="M520.7 186.5L523.3 188"/>
+      <path d="M514.5 192.7L516 195.3"/>
+      <path d="M497.5 192.7L496 195.3"/>
+      <path d="M491.3 186.5L488.7 188"/>
+      <path d="M491.3 169.5L488.7 168"/>
+      <path d="M497.5 163.3L496 160.7"/>
+    </g>
+    <g stroke="#ffffff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round">
+      <path d="M506 163V159"/>
+      <path d="M521 178H525"/>
+      <path d="M506 193V197"/>
+      <path d="M491 178H487"/>
+    </g>
+    <path d="M506 178V195" stroke="#ff69b4" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="506" cy="178" r="2.4" fill="#ff69b4"/>
+    <text x="536" y="183" font-size="14" font-weight="800" fill="#ff69b4">30s</text>
+    <path d="M569 178H585" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M591 178l-6-3.4v6.8z" fill="#ffffff" fill-opacity=".45"/>
+    <text x="646" y="182" text-anchor="end" font-size="22" font-weight="800" fill="#ff69b4">120</text>
+    <text x="646" y="199" text-anchor="end" class="lb2">GRINDS / HOUR</text>
+
+    <!-- ALLOWED PRICE DRAWDOWN -->
+    <rect x="348.5" y="224.5" width="311" height="123" rx="12" class="tile"/>
+    <text x="362" y="245" class="lb">ALLOWED PRICE DRAWDOWN</text>
+    <text x="646" y="245" text-anchor="end" font-size="13" font-weight="800" fill="#ff69b4">99%</text>
+    <text x="362" y="262" class="cp">Max fall while buying</text>
+    <text x="486" y="280" text-anchor="middle" class="gd">HALF &amp; LOW</text>
+    <text x="616" y="280" text-anchor="middle" class="gd" fill-opacity=".8">HIGH</text>
+
+    <line x1="420" y1="285" x2="420" y2="342" stroke="#ffffff" stroke-opacity=".25"/>
+    <line x1="420" y1="290" x2="552" y2="290" stroke="#ff69b4" stroke-opacity=".55"/>
+    <g stroke="#ffffff" stroke-opacity=".17" stroke-dasharray="3 3">
+      <line x1="420" y1="302" x2="552" y2="302"/>
+      <line x1="420" y1="314" x2="552" y2="314"/>
+      <line x1="420" y1="326" x2="552" y2="326"/>
+      <line x1="420" y1="338" x2="552" y2="338"/>
+    </g>
+    <text x="412" y="294" text-anchor="end" font-size="11" font-weight="800" letter-spacing=".6" fill="#f3eff6">STRIKE</text>
+    <text x="412" y="342" text-anchor="end" font-size="11" font-weight="800" fill="#ff69b4">1%</text>
+    <polyline points="424,283 434,292 442,287 462,305 470,300 490,317 498,312 518,329 526,324 540,338" fill="none" stroke="#ff69b4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" filter="url(#hiw1-glow)"/>
+    <g fill="#fbbf24" stroke="#0b090d" stroke-width="1.5">
+      <circle cx="431.8" cy="290" r="3.8"/>
+      <circle cx="458.7" cy="302" r="3.8"/>
+      <circle cx="486.5" cy="314" r="3.8"/>
+      <circle cx="514.5" cy="326" r="3.8"/>
+      <circle cx="540" cy="338" r="3.8"/>
+    </g>
+    <path d="M558 290H566M562 290V335" stroke="#ff69b4" stroke-opacity=".75" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M562 341l-3.6-6h7.2z" fill="#ff69b4"/>
+
+    <line x1="576" y1="270" x2="576" y2="342" stroke="#ffffff" stroke-opacity=".1" stroke-dasharray="2 3"/>
+    <line x1="588" y1="290" x2="644" y2="290" stroke="#ff69b4" stroke-opacity=".3"/>
+    <rect x="592" y="284" width="48" height="12" rx="3" fill="url(#hiw1-gold)"/>
+    <rect x="594" y="285.5" width="44" height="2" rx="1" fill="#ffffff" fill-opacity=".28"/>
+    <line x1="616" y1="302" x2="616" y2="326" stroke="#ffffff" stroke-opacity=".2" stroke-dasharray="2 3"/>
+    <text x="616" y="342" text-anchor="middle" class="sm">no ladder</text>
+  </g>
+</svg>

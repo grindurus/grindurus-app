@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="672" height="272" viewBox="0 0 672 272" role="img" aria-labelledby="hiw2-title hiw2-desc" class="hiw2">
+  <title id="hiw2-title">Step 2 · Pay: x402, then the queue</title>
+  <desc id="hiw2-desc">Pay. PAYMENT METHOD is X402 with the USDC icon, then the pink CONNECT WALLET button, with the note "onchain, gasless tx": connect, then pay. Queue. Your paid job slides into the QUEUE, which is ordered by bid: number 1 bids 10 USDC, number 2 bids 5 USDC, your job is number 3 at 2 USDC, number 4 bids 1 USDC. When a job finishes, its result card appears under RESULTS.</desc>
+  <defs>
+    <radialGradient id="hiw2-bg" cx="0.06" cy="0" r="0.8">
+      <stop offset="0" stop-color="#ff69b4" stop-opacity=".16"/>
+      <stop offset=".6" stop-color="#ff69b4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="hiw2-bg2" cx="1" cy="1" r="0.7">
+      <stop offset="0" stop-color="#4ade80" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#4ade80" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hiw2-panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f121b"/>
+      <stop offset="1" stop-color="#130c11"/>
+    </linearGradient>
+    <linearGradient id="hiw2-pink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff69b4"/>
+      <stop offset="1" stop-color="#ff1493"/>
+    </linearGradient>
+    <linearGradient id="hiw2-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fcd34d"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <filter id="hiw2-blur" x="-50%" y="-100%" width="200%" height="300%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="hiw2-blur-sm" x="-50%" y="-100%" width="200%" height="300%">
+      <feGaussianBlur stdDeviation="3.5"/>
+    </filter>
+    <style>
+      .hiw2 text{font-family:'Avenir Next','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif}
+      .hiw2 .hd{font-size:12px;font-weight:800;letter-spacing:2px;fill:#ff69b4}
+      .hiw2 .lb{font-size:11px;font-weight:800;letter-spacing:1px;fill:#f3eff6}
+      .hiw2 .cp{font-size:12px;font-weight:600;fill:#a7a0ae}
+      .hiw2 .tk{fill:#151217;stroke:#ffffff;stroke-opacity:.09}
+      .hiw2 .rk{font-size:14px;font-weight:800;fill:#bdb6c4}
+      .hiw2 .bidl{font-size:11px;font-weight:800;letter-spacing:.8px;fill:#8f8896}
+      .hiw2 .bidv{font-size:14px;font-weight:800;fill:#f3eff6}
+      .hiw2 .bidu{font-size:11px;font-weight:800;letter-spacing:.4px;fill:#8f8896}
+      .hiw2 .sk{fill:#ffffff;fill-opacity:.16}
+    </style>
+  </defs>
+
+  <!-- Mobile crops -->
+  <view id="hiw2-pay" viewBox="0 0 336 272"/>
+  <view id="hiw2-queue" viewBox="336 0 336 272"/>
+
+  <!-- screen -->
+  <rect width="672" height="272" rx="16" fill="#0b090d"/>
+  <rect width="672" height="272" rx="16" fill="url(#hiw2-bg)"/>
+  <rect width="672" height="272" rx="16" fill="url(#hiw2-bg2)"/>
+  <rect x=".5" y=".5" width="671" height="271" rx="15.5" fill="none" stroke="#ff69b4" stroke-opacity=".14"/>
+
+  <!-- ============ PAY ============ -->
+  <g id="hiw2-pay-col">
+    <rect x="12.75" y="17.75" width="12.5" height="9.5" rx="2" fill="none" stroke="#ff69b4" stroke-width="1.5"/>
+    <line x1="12.75" y1="21.25" x2="25.25" y2="21.25" stroke="#ff69b4" stroke-width="1.5"/>
+    <text x="31" y="27" class="hd">PAY</text>
+    <line x1="78" y1="22.5" x2="324" y2="22.5" stroke="#ff69b4" stroke-opacity=".22"/>
+
+    <rect x="12.5" y="44.5" width="311" height="181" rx="14" fill="url(#hiw2-panel)" stroke="#ff69b4" stroke-opacity=".4"/>
+
+    <rect x="28.75" y="63.25" width="11.5" height="8.5" rx="1.8" fill="none" stroke="#ff69b4" stroke-width="1.3"/>
+    <line x1="28.75" y1="66.25" x2="40.25" y2="66.25" stroke="#ff69b4" stroke-width="1.3"/>
+    <text x="46" y="72" class="lb">PAYMENT METHOD</text>
+
+    <rect x="28.5" y="86.5" width="279" height="38" rx="10" fill="#1b0e17" stroke="#ff69b4" stroke-opacity=".85" stroke-width="1.25"/>
+    <circle cx="48" cy="105.5" r="9" fill="#2775ca"/>
+    <path d="M43.99 99.77A7 7 0 0 0 43.99 111.23M52.01 99.77A7 7 0 0 1 52.01 111.23" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round"/>
+    <text x="48" y="109.2" text-anchor="middle" font-size="10" font-weight="800" fill="#ffffff">$</text>
+    <text x="64" y="110.5" font-size="15" font-weight="800" letter-spacing=".6" fill="#ff69b4">X402</text>
+    <path d="M287 103.5l4.5 4.5 4.5-4.5" fill="none" stroke="#ff69b4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <rect x="44" y="148" width="248" height="34" rx="12" fill="#ff1493" opacity=".45" filter="url(#hiw2-blur)"/>
+    <rect x="28" y="138" width="280" height="42" rx="12" fill="url(#hiw2-pink)"/>
+    <rect x="28.5" y="138.5" width="279" height="41" rx="11.5" fill="none" stroke="#ffffff" stroke-opacity=".22"/>
+    <rect x="89.75" y="152.75" width="15.5" height="12.5" rx="2.5" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+    <rect x="99.2" y="156.4" width="6.1" height="5.2" rx="1.6" fill="#ff3fa4" stroke="#ffffff" stroke-width="1.3"/>
+    <circle cx="101.9" cy="159" r=".9" fill="#ffffff"/>
+    <text x="112" y="164" font-size="13" font-weight="800" letter-spacing="1.2" fill="#ffffff">CONNECT WALLET</text>
+
+    <text x="168" y="208" text-anchor="middle" font-size="12"><tspan font-weight="800" fill="#f3eff6">onchain</tspan><tspan font-weight="600" fill="#a7a0ae">, gasless tx</tspan></text>
+
+    <path d="M313 159H339" stroke="#ff69b4" stroke-width="1.6" stroke-dasharray="3 4" stroke-linecap="round"/>
+
+    <text x="168" y="252" text-anchor="middle" class="cp">Connect, then pay</text>
+  </g>
+
+  <!-- ============ QUEUE ============ -->
+  <g id="hiw2-queue-col">
+    <g fill="#ff69b4">
+      <rect x="348" y="16.5" width="13" height="2.8" rx="1.4"/>
+      <rect x="348" y="21.2" width="9.5" height="2.8" rx="1.4"/>
+      <rect x="348" y="25.9" width="6" height="2.8" rx="1.4"/>
+    </g>
+    <text x="367" y="27" class="hd">QUEUE</text>
+    <line x1="432" y1="22.5" x2="660" y2="22.5" stroke="#ff69b4" stroke-opacity=".22"/>
+
+    <!-- your job slides in -->
+    <path d="M345 150h26l7 9-7 9h-26a4 4 0 0 1-4-4v-10a4 4 0 0 1 4-4z" fill="url(#hiw2-pink)"/>
+    <text x="356" y="163" text-anchor="middle" font-size="11" font-weight="800" letter-spacing=".5" fill="#22060f">YOU</text>
+
+    <!-- #1 leader -->
+    <rect x="384" y="50" width="154" height="28" rx="9" fill="#ff1493" opacity=".35" filter="url(#hiw2-blur-sm)"/>
+    <rect x="378.5" y="44.5" width="165" height="37" rx="9" fill="#1b1017" stroke="#ff69b4" stroke-opacity=".9" stroke-width="1.2"/>
+    <path d="M392 66V57.5l3.5 3 3.5-5.5 3.5 5.5 3.5-3V66z" fill="url(#hiw2-gold)"/>
+    <text x="411" y="68" class="rk" style="fill:#f3eff6">#1</text>
+    <text x="452" y="67.5" class="bidl">BID</text>
+    <text x="532" y="68" text-anchor="end"><tspan class="bidv">10</tspan><tspan class="bidu" dx="3">USDC</tspan></text>
+
+    <!-- #2 -->
+    <rect x="378.5" y="92.5" width="165" height="37" rx="9" class="tk"/>
+    <text x="392" y="116" class="rk">#2</text>
+    <text x="452" y="115.5" class="bidl">BID</text>
+    <text x="532" y="116" text-anchor="end"><tspan class="bidv">5</tspan><tspan class="bidu" dx="3">USDC</tspan></text>
+
+    <!-- #3 you -->
+    <rect x="378.5" y="140.5" width="165" height="37" rx="9" fill="#ff69b4" fill-opacity=".12" stroke="#ff69b4" stroke-width="1.3"/>
+    <text x="392" y="164" class="rk" style="fill:#ff69b4">#3</text>
+    <text x="452" y="163.5" class="bidl">BID</text>
+    <text x="532" y="164" text-anchor="end"><tspan class="bidv" style="fill:#ff69b4">2</tspan><tspan class="bidu" dx="3">USDC</tspan></text>
+
+    <!-- #4 -->
+    <rect x="378.5" y="188.5" width="165" height="37" rx="9" class="tk"/>
+    <text x="392" y="212" class="rk">#4</text>
+    <text x="452" y="211.5" class="bidl">BID</text>
+    <text x="532" y="212" text-anchor="end"><tspan class="bidv">1</tspan><tspan class="bidu" dx="3">USDC</tspan></text>
+
+    <!-- to results -->
+    <path d="M548 63H559" stroke="#ffffff" stroke-opacity=".4" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M565 63l-6-3.4v6.8z" fill="#ffffff" fill-opacity=".5"/>
+
+    <!-- result card -->
+    <rect x="568.5" y="44.5" width="91" height="181" rx="10" fill="#151217" stroke="#4ade80" stroke-opacity=".4"/>
+    <text x="614" y="66" text-anchor="middle" class="lb">RESULTS</text>
+    <circle cx="614" cy="91" r="11" fill="#4ade80" fill-opacity=".14" stroke="#4ade80" stroke-width="1.4"/>
+    <path d="M608.8 91.4l3.5 3.5 6.9-7" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="580" y="112" width="34" height="4" rx="2" class="sk"/>
+    <rect x="628" y="112" width="20" height="4" rx="2" class="sk"/>
+    <rect x="580" y="122" width="26" height="4" rx="2" class="sk"/>
+    <rect x="622" y="122" width="26" height="4" rx="2" fill="#38bdf8" fill-opacity=".55"/>
+    <g fill="#ffffff" fill-opacity=".04" stroke="#ffffff" stroke-opacity=".1">
+      <rect x="580.5" y="134.5" width="19" height="12" rx="3"/>
+      <rect x="604.5" y="134.5" width="19" height="12" rx="3"/>
+      <rect x="628.5" y="134.5" width="19" height="12" rx="3"/>
+    </g>
+    <g fill="#ff69b4" fill-opacity=".7">
+      <rect x="585" y="139" width="10" height="3" rx="1.5"/>
+      <rect x="609" y="139" width="10" height="3" rx="1.5"/>
+      <rect x="633" y="139" width="10" height="3" rx="1.5"/>
+    </g>
+    <rect x="578.5" y="156.5" width="71" height="57" rx="7" fill="#0f0d11" stroke="#38bdf8" stroke-opacity=".35"/>
+    <rect x="586" y="166" width="26" height="5" rx="2.5" fill="#38bdf8" fill-opacity=".8"/>
+    <rect x="620" y="166" width="22" height="5" rx="2.5" fill="#4ade80"/>
+    <rect x="590" y="175" width="22" height="3" rx="1.5" class="sk"/>
+    <rect x="628" y="175" width="14" height="3" rx="1.5" fill="#4ade80" fill-opacity=".6"/>
+    <rect x="586" y="190" width="26" height="5" rx="2.5" fill="#38bdf8" fill-opacity=".8"/>
+    <rect x="620" y="190" width="22" height="5" rx="2.5" fill="#4ade80"/>
+    <rect x="590" y="199" width="22" height="3" rx="1.5" class="sk"/>
+    <rect x="628" y="199" width="14" height="3" rx="1.5" fill="#4ade80" fill-opacity=".6"/>
+
+    <text x="461" y="252" text-anchor="middle" class="cp">Ordered by bid</text>
+    <text x="614" y="252" text-anchor="middle" class="cp">When finished</text>
+  </g>
+</svg>
