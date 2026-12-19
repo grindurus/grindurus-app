@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="672" height="320" viewBox="0 0 672 320" role="img" aria-labelledby="hiw3-title hiw3-desc" class="hiw3">
   <title id="hiw3-title">Step 3 · Results: history card and outcome</title>
-  <desc id="hiw3-desc">A history card, stacked on earlier cards. The top repeats your setup: FROM 2026-12-17, TO 2026-12-18, PERIOD 2 days; start bag BASE 0.1 ETH and QUOTE 10,000 USDT; RISK high; tune ROI PER GRIND 0.40%, LOOP PERIOD 30s, MAX DRAWDOWN 99%. The bottom shows the outcome, zoomed on the right: END BALANCE per asset with its dollar value underneath, ETH 3.3324 worth $5,051.22 and USDT 5,652.56 worth $5,652.56, and PNL per asset, ETH 0.0122 (+0.37%) and USDT 454.0011 (+8.03%).</desc>
+  <desc id="hiw3-desc">A history card, stacked on earlier cards. The top repeats your setup: FROM 2026-12-17, TO 2026-12-18, PERIOD 2 days; start bag BASE 0.1 ETH and QUOTE 10,000 USDT; RISK high; tune ROI PER GRIND 0.40%, LOOP PERIOD 30s, PRICE DRAWDOWN 99%. The bottom shows the outcome, zoomed on the right: END BALANCE per asset with its dollar value underneath, ETH 3.3324 worth $5,051.22 and USDT 5,652.56 worth $5,652.56, and PNL per asset, ETH 0.0122 (+0.37%) and USDT 454.0011 (+8.03%).</desc>
   <defs>
     <radialGradient id="hiw3-bg" cx="0.06" cy="0" r="0.8">
       <stop offset="0" stop-color="#ff69b4" stop-opacity=".16"/>
@@ -76,7 +76,7 @@
     <line x1="26" y1="168.5" x2="298" y2="168.5" stroke="#ffffff" stroke-opacity=".08"/>
     <text x="26" y="183" class="kt">ROI PER GRIND</text>
     <text x="116" y="183" class="kt">LOOP PERIOD</text>
-    <text x="206" y="183" class="kt">MAX DRAWDOWN</text>
+    <text x="206" y="183" class="kt">PRICE DRAWDOWN</text>
     <text x="26" y="197" font-size="13" font-weight="800" class="pk">0.40%</text>
     <text x="116" y="197" font-size="13" font-weight="800" class="pk">30s</text>
     <text x="206" y="197" font-size="13" font-weight="800" class="pk">99%</text>

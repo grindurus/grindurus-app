@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="672" height="360" viewBox="0 0 672 360" role="img" aria-labelledby="hiw1-title hiw1-desc" class="hiw1">
   <title id="hiw1-title">Step 1 · Inputs: Board and Tune</title>
-  <desc id="hiw1-desc">Board. FROM / TO: a calendar with 17 to 18 December 2026 highlighted, the history the grinder replays. BASE: a stack of ETH, starting 0.1 ETH. QUOTE: a stack of USDT, starting 10,000 USDT. INVENTORY RISK: the same bag split three ways. HIGH is one tranche, HALF is weighted pieces that get smaller, LOW is equal pieces. Tune. ROI PER GRIND: the profit step from buy to sell, +0.40 percent; a falling curve shows that higher ROI means lower grind probability, 29 percent at 0.40 percent. LOOP PERIOD: a clock at 30 seconds, how often the bot looks at the market, which equals 120 grinds per hour. ALLOWED PRICE DRAWDOWN 99 percent: a price ladder from the strike down to 1 percent of strike, where the bot keeps buying as price falls. It applies to HALF and LOW risk only; HIGH is a single tranche with no ladder.</desc>
+  <desc id="hiw1-desc">Board. FROM / TO: a calendar with 17 to 18 December 2026 highlighted, the history the grinder replays. BASE: a stack of ETH, starting 0.1 ETH. QUOTE: a stack of USDT, starting 10,000 USDT. INVENTORY RISK: the same bag split three ways. HIGH is one tranche, HALF is weighted pieces that get smaller, LOW is equal pieces. Tune. ROI PER GRIND: the profit step from buy to sell, +0.40 percent; a falling curve shows that higher ROI means lower grind probability, 29 percent at 0.40 percent. LOOP PERIOD: a clock at 30 seconds, how often the bot looks at the market, which equals 120 grinds per hour. PRICE DRAWDOWN 99 percent: a price ladder from the strike down to 1 percent of strike, where the bot keeps buying as price falls. It applies to HALF and LOW risk only; HIGH is a single tranche with no ladder.</desc>
   <defs>
     <radialGradient id="hiw1-bg" cx="0.06" cy="0" r="0.8">
       <stop offset="0" stop-color="#ff69b4" stop-opacity=".16"/>
@@ -245,9 +245,9 @@
     <text x="646" y="182" text-anchor="end" font-size="22" font-weight="800" fill="#ff69b4">120</text>
     <text x="646" y="199" text-anchor="end" class="lb2">GRINDS / HOUR</text>
 
-    <!-- ALLOWED PRICE DRAWDOWN -->
+    <!-- PRICE DRAWDOWN -->
     <rect x="348.5" y="224.5" width="311" height="123" rx="12" class="tile"/>
-    <text x="362" y="245" class="lb">ALLOWED PRICE DRAWDOWN</text>
+    <text x="362" y="245" class="lb">PRICE DRAWDOWN</text>
     <text x="646" y="245" text-anchor="end" font-size="13" font-weight="800" fill="#ff69b4">99%</text>
     <text x="362" y="262" class="cp">Max fall while buying</text>
     <text x="486" y="280" text-anchor="middle" class="gd">HALF &amp; LOW</text>

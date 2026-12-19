@@ -3590,7 +3590,7 @@ const BacktestCreate = (() => {
                   </div>
                   <div className="backtest-create-scroll-fader-row">
                     <ArcadeScrollFader
-                      label="Allowed price drawdown"
+                      label="Price drawdown"
                       value={arcadeDrawdown}
                       min={0.05}
                       max={0.99}
@@ -5614,8 +5614,8 @@ function BacktestPage() {
                           <span className="backtest-history-period-label">Loop period</span>
                           <span>{item.tuneLoop}</span>
                         </span>
-                        <span className="backtest-history-tune-cell" title="Max drawdown">
-                          <span className="backtest-history-period-label">Max drawdown</span>
+                        <span className="backtest-history-tune-cell" title="Price drawdown">
+                          <span className="backtest-history-period-label">Price drawdown</span>
                           <span>{item.tuneDrawdown}</span>
                         </span>
                       </div>

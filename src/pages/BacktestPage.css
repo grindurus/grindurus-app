@@ -3066,7 +3066,7 @@
 
 .backtest-history-tune {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) minmax(0, 1.25fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) minmax(0, 1.35fr);
   gap: 0.35rem 0.45rem;
   margin-top: 0.35rem;
   padding-top: 0.3rem;
@@ -3376,11 +3376,16 @@
 .backtest-history-end-amt {
   font-size: 0.84rem;
   font-weight: 700;
+  color: #7dd3fc;
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+[data-theme='light'] .backtest-history-end-amt {
+  color: #0284c7;
 }
 
 .backtest-history-end-usd {

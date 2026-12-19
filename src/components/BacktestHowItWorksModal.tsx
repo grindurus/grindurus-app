@@ -30,7 +30,7 @@ const STEPS: HiwStep[] = [
     art: stepInputs,
     width: 672,
     height: 360,
-    alt: 'Step 1, inputs. Board: FROM and TO pick the history to replay; BASE and QUOTE are the starting ETH and USDT; inventory risk splits the bag into one tranche (high), weighted pieces (half) or equal pieces (low). Tune: ROI per grind 0.40% gives a 29% grind probability, and higher ROI means lower probability; a 30-second loop period means 120 grinds per hour; 99% allowed price drawdown keeps buying down to 1% of strike, on half and low risk only.',
+    alt: 'Step 1, inputs. Board: FROM and TO pick the history to replay; BASE and QUOTE are the starting ETH and USDT; inventory risk splits the bag into one tranche (high), weighted pieces (half) or equal pieces (low). Tune: ROI per grind 0.40% gives a 29% grind probability, and higher ROI means lower probability; a 30-second loop period means 120 grinds per hour; 99% price drawdown keeps buying down to 1% of strike, on half and low risk only.',
     halves: [
       {
         view: 'hiw1-board',
@@ -40,7 +40,7 @@ const STEPS: HiwStep[] = [
       {
         view: 'hiw1-tune',
         ratio: '336 / 360',
-        alt: 'Tune: ROI per grind versus grind probability, loop period of 30 seconds equals 120 grinds per hour, and allowed price drawdown down to 1% of strike on half and low risk; high risk has one tranche and no ladder.',
+        alt: 'Tune: ROI per grind versus grind probability, loop period of 30 seconds equals 120 grinds per hour, and price drawdown down to 1% of strike on half and low risk; high risk has one tranche and no ladder.',
       },
     ],
   },
