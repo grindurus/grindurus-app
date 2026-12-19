@@ -673,7 +673,7 @@ const BacktestCreate = (() => {
       args.leftStroke ||
       (kind === 'inventory' ? '#38bdf8' : kind === 'yield' ? '#4ade80' : '#ff69b4')
     const rightColor =
-      args.rightStroke || (kind === 'inventory' ? '#a5b4fc' : kind === 'yield' ? '#fbbf24' : '#ff8ac8')
+      args.rightStroke || (kind === 'inventory' ? '#7dd3fc' : kind === 'yield' ? '#86efac' : '#ff8ac8')
     const leftFallback = series(
       args.seed * 31 + kind.length * 13,
       28,
@@ -879,7 +879,7 @@ const BacktestCreate = (() => {
         leftStroke ||
         (kind === 'inventory' ? '#38bdf8' : kind === 'yield' ? '#4ade80' : '#ff69b4')
       const rightStrokeFor = () =>
-        rightStroke || (kind === 'inventory' ? '#a5b4fc' : kind === 'yield' ? '#fbbf24' : '#ff8ac8')
+        rightStroke || (kind === 'inventory' ? '#7dd3fc' : kind === 'yield' ? '#86efac' : '#ff8ac8')
 
       const fallbackSeries = (offset: number) =>
         series(seed * 31 + offset + kind.length * 13, 28, kind === 'yield' ? 0.2 : 0.35, 3.4)
@@ -967,7 +967,7 @@ const BacktestCreate = (() => {
       <div
         className={`backtest-create-reel-body${compactSpot ? ' is-spot-compact' : ''}${
           hasValueHeader ? ' has-value-header' : ''
-        }`}
+        }${splitActive ? ' is-split-values' : ''}`}
       >
         <div
           className={`backtest-create-reel-window${spinning ? ' is-spinning' : ''}${
@@ -1142,7 +1142,7 @@ const BacktestCreate = (() => {
       kind === 'inventory' ? (['Quote', 'Base'] as const) : (['Quote PnL', 'Base PnL'] as const)
 
     return (
-      <div className="backtest-create-pro-chart">
+      <div className={`backtest-create-pro-chart backtest-create-pro-chart--${kind}`}>
         <DualAxisPlotView plot={plot} dual dashedRight={kind === 'yield'} />
         {valueLines && valueLines.length > 0 ? (
           <div className={`backtest-create-pro-metrics backtest-create-pro-metrics--${kind}`} aria-live="polite">
@@ -3238,7 +3238,7 @@ const BacktestCreate = (() => {
                     leftSeries={proInvQuoteSeries}
                     rightSeries={proInvBaseSeries}
                     leftStroke="#38bdf8"
-                    rightStroke="#a5b4fc"
+                    rightStroke="#7dd3fc"
                     valueLines={inventoryLines}
                   />
                 </div>
@@ -3256,7 +3256,7 @@ const BacktestCreate = (() => {
                     onSplitHover={setInvReelSplitHover}
                     onSplitToggle={() => setInvReelSplitPin((v) => !v)}
                     leftStroke="#38bdf8"
-                    rightStroke="#a5b4fc"
+                    rightStroke="#7dd3fc"
                     valueLines={inventoryLines}
                   />
                 </div>
@@ -3272,7 +3272,7 @@ const BacktestCreate = (() => {
                     leftSeries={proYieldQuoteSeries}
                     rightSeries={proYieldBaseSeries}
                     leftStroke="#4ade80"
-                    rightStroke="#fbbf24"
+                    rightStroke="#86efac"
                     valueLines={yieldLines}
                   />
                 </div>
@@ -3290,7 +3290,7 @@ const BacktestCreate = (() => {
                     onSplitHover={setYieldReelSplitHover}
                     onSplitToggle={() => setYieldReelSplitPin((v) => !v)}
                     leftStroke="#4ade80"
-                    rightStroke="#fbbf24"
+                    rightStroke="#86efac"
                     valueLines={yieldLines}
                   />
                 </div>

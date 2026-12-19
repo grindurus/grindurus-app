@@ -5455,20 +5455,24 @@
   color: #c4b5fd;
 }
 
+.backtest-create-pro-chart--yield .backtest-create-pro-chart-y-tick.is-quote,
 .backtest-create-pro-metrics--yield .backtest-create-pro-metric.is-quote .backtest-create-pro-metric-value {
+  color: #4ade80;
+}
+
+.backtest-create-pro-chart--yield .backtest-create-pro-chart-y-tick.is-base,
+.backtest-create-pro-metrics--yield .backtest-create-pro-metric.is-base .backtest-create-pro-metric-value {
   color: #86efac;
 }
 
-.backtest-create-pro-metrics--yield .backtest-create-pro-metric.is-base .backtest-create-pro-metric-value {
-  color: #fcd34d;
-}
-
+.backtest-create-pro-chart--inventory .backtest-create-pro-chart-y-tick.is-quote,
 .backtest-create-pro-metrics--inventory .backtest-create-pro-metric.is-quote .backtest-create-pro-metric-value {
-  color: #7dd3fc;
+  color: #38bdf8;
 }
 
+.backtest-create-pro-chart--inventory .backtest-create-pro-chart-y-tick.is-base,
 .backtest-create-pro-metrics--inventory .backtest-create-pro-metric.is-base .backtest-create-pro-metric-value {
-  color: #c4b5fd;
+  color: #7dd3fc;
 }
 
 .backtest-create-pro-chart-canvas {
@@ -6208,14 +6212,34 @@
 }
 
 .backtest-create-reel-window.is-axis-plot .backtest-create-pro-chart-y-tick.is-quote {
-  color: #7dd3fc;
+  color: #38bdf8;
 }
 
 .backtest-create-reel-window.is-axis-plot .backtest-create-pro-chart-y-tick.is-base {
-  color: #c4b5fd;
+  color: #7dd3fc;
+}
+
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--inventory .backtest-create-reel-value-line:nth-child(1),
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--inventory .backtest-create-reel-value-line:nth-child(1) .backtest-create-reel-value-unit {
+  color: #38bdf8;
+}
+
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--inventory .backtest-create-reel-value-line:nth-child(2),
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--inventory .backtest-create-reel-value-line:nth-child(2) .backtest-create-reel-value-unit {
+  color: #7dd3fc;
 }
 
 .backtest-create-page.is-arcade .backtest-create-reel.is-yield .backtest-create-pro-chart-y-tick.is-quote {
+  color: #4ade80;
+}
+
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--yield .backtest-create-reel-value-line:nth-child(1),
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--yield .backtest-create-reel-value-line:nth-child(1) .backtest-create-reel-value-unit {
+  color: #4ade80;
+}
+
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--yield .backtest-create-reel-value-line:nth-child(2),
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--yield .backtest-create-reel-value-line:nth-child(2) .backtest-create-reel-value-unit {
   color: #86efac;
 }
 

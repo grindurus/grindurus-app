@@ -21,8 +21,13 @@
 .backtest-hiw-step {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.55rem;
   min-width: 0;
+  padding: 0.7rem 0.7rem 0.75rem;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, #ff69b4 34%, var(--border-color));
+  background: transparent;
+  box-sizing: border-box;
 }
 
 .backtest-hiw-step-heading {
@@ -79,6 +84,11 @@
   width: 100%;
   height: auto;
   border-radius: 14px;
+}
+
+[data-theme='light'] .backtest-hiw-step {
+  border-color: color-mix(in srgb, #e91e8c 32%, var(--border-color));
+  background: transparent;
 }
 
 [data-theme='light'] .backtest-hiw-step-index {
