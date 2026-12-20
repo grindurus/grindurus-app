@@ -49,6 +49,8 @@ type Props = {
   afterFooter?: ReactNode
   /** Greys out amount + asset select and blocks interaction. */
   disabled?: boolean
+  /** Locks the amount field while the asset select stays usable. */
+  amountReadOnly?: boolean
   /** Custom dropdown options (e.g. bribe voters). Trigger still shows the selected asset. */
   selectMenuOptions?: GraiAssetSelectMenuOption[]
   selectedMenuId?: string | null
@@ -83,6 +85,7 @@ export function GraiAmountInput({
   showAssetDetail = true,
   afterFooter,
   disabled = false,
+  amountReadOnly = false,
   selectMenuOptions,
   selectedMenuId,
   onSelectMenuOption,
@@ -240,10 +243,13 @@ export function GraiAmountInput({
               className="grai-amount-input-control"
               placeholder="0.00"
               value={value}
-              onChange={(e) => onValueChange(normalizeDecimalInput(e.target.value, decimals ?? 9))}
+              onChange={(e) => {
+                if (amountReadOnly) return
+                onValueChange(normalizeDecimalInput(e.target.value, decimals ?? 9))
+              }}
               aria-label={label}
               disabled={disabled}
-              readOnly={disabled}
+              readOnly={disabled || amountReadOnly}
             />
           </div>
           {showPresetsInField ? (

@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { ArrowRight, Repeat } from 'lucide-react'
 import {
   Background,
   BaseEdge,
@@ -30,7 +31,10 @@ type GraiFlowNodeData = {
 type FlowDiagramConfig = {
   id: string
   title: string
-  description: string | string[]
+  kicker?: string
+  description: string[]
+  conditions?: string[]
+  group: 'core' | 'exit'
   height: number
   fitPadding?: number
   centerInPane?: boolean
@@ -38,6 +42,15 @@ type FlowDiagramConfig = {
   fullWidth?: boolean
   nodes: Node<GraiFlowNodeData>[]
   edges: Edge[]
+}
+
+type FlowRailStep = {
+  key: string
+  index: string | null
+  action: string
+  from: GraiFlowNodeData
+  to: GraiFlowNodeData
+  selfLoop: boolean
 }
 
 const edgeDefaults = {
@@ -67,6 +80,7 @@ const FLOW_DIAGRAMS: FlowDiagramConfig[] = [
   {
     id: 'mint',
     title: 'Mint',
+    group: 'core',
     description: [
       'Deposit assets to mint GRAI at book value.',
       'Deposited capital is held in Grinders custody.',
@@ -114,8 +128,8 @@ const FLOW_DIAGRAMS: FlowDiagramConfig[] = [
   {
     id: 'allocate',
     title: 'Allocate',
-    description:
-      'The protocol allocates from Grinders to grinder custodies.',
+    group: 'core',
+    description: ['The protocol allocates from Grinders to grinder custodies.'],
     height: FLOW_CANVAS_HEIGHT,
     nodes: [
       { id: 'grinders', type: 'graiFlow', position: { x: 0, y: 34 }, data: { label: 'Grinders', variant: 'custody' } },
@@ -137,8 +151,10 @@ const FLOW_DIAGRAMS: FlowDiagramConfig[] = [
   {
     id: 'decision',
     title: 'Strategy',
-    description:
+    group: 'core',
+    description: [
       'Each grinder independently decides whether to buy, sell or hold assets with aim to make yield on market price volatility.',
+    ],
     height: 190,
     fitPadding: 0.28,
     centerInPane: true,
@@ -162,6 +178,7 @@ const FLOW_DIAGRAMS: FlowDiagramConfig[] = [
   {
     id: 'swap',
     title: 'Swap',
+    group: 'core',
     description: [
       'Grinder Custodian X submits a swap intent to Swap Aggregator.',
       'Executed swaps are settled back into custody.',
@@ -204,6 +221,7 @@ const FLOW_DIAGRAMS: FlowDiagramConfig[] = [
   {
     id: 'distribute',
     title: 'Distribute',
+    group: 'core',
     description: [
       'Generated yield is sent back to GRAI.',
       'Treasury receives gross profit for distribution between protocol and affiliates.',
@@ -240,6 +258,7 @@ const FLOW_DIAGRAMS: FlowDiagramConfig[] = [
   {
     id: 'claim',
     title: 'Claim',
+    group: 'core',
     description: [
       'Claimable balances come from distributed yield to User.',
       'User or a third party can claim accrued yield dividends on behalf of User.',
@@ -264,7 +283,9 @@ const FLOW_DIAGRAMS: FlowDiagramConfig[] = [
   },
   {
     id: 'vote',
-    title: '(optional) Exit option 1: Vote',
+    title: 'Vote',
+    kicker: 'Exit option 1',
+    group: 'exit',
     description: [
       'If user wants to exit from GRAI, user votes and briber will pay user the fair amount of voted GRAI.',
     ],
@@ -309,12 +330,15 @@ const FLOW_DIAGRAMS: FlowDiagramConfig[] = [
   },
   {
     id: 'liquidate-redeem',
-    title: '(optional) Exit option 2: Liquidate & Redeem',
+    title: 'Liquidate & Redeem',
+    kicker: 'Exit option 2',
+    group: 'exit',
     description: [
-      'Liquidation needs two conditions: (1) vote quorum, and (2) Grinders health check fails.',
+      'Liquidation needs two conditions:',
       'Anyone can submit the liquidation transaction.',
       'After the liquidation period, users burn GRAI to redeem a pro-rata share of vault reserves.',
     ],
+    conditions: ['vote quorum', 'Grinders health check fails'],
     height: 190,
     fitPadding: 0.26,
     centerInPane: true,
@@ -495,6 +519,65 @@ function GraiFlowEdge({
 const nodeTypes: NodeTypes = { graiFlow: GraiFlowNode }
 const edgeTypes: EdgeTypes = { graiFlow: GraiFlowEdge }
 
+const FLOW_GROUPS: Array<{ id: 'core' | 'exit'; title: string; pill: string }> = [
+  { id: 'core', title: 'Core flow', pill: 'Steps 1–6' },
+  { id: 'exit', title: 'Exit options', pill: 'Optional' },
+]
+
+function buildFlowRail(diagram: FlowDiagramConfig): FlowRailStep[] {
+  const nodes = new Map(diagram.nodes.map((node) => [node.id, node.data]))
+  return diagram.edges.flatMap((edge) => {
+    const from = nodes.get(edge.source)
+    const to = nodes.get(edge.target)
+    if (!from || !to || typeof edge.label !== 'string') return []
+    const numbered = /^(\d+)\.\s*(.+)$/.exec(edge.label)
+    return [
+      {
+        key: edge.id,
+        index: numbered?.[1] ?? null,
+        action: numbered?.[2] ?? edge.label,
+        from,
+        to,
+        selfLoop: edge.source === edge.target,
+      },
+    ]
+  })
+}
+
+function FlowActor({ node }: { node: GraiFlowNodeData }) {
+  return <span className={`grai-token-flow-actor grai-token-flow-actor--${node.variant}`}>{node.label}</span>
+}
+
+function FlowRail({ steps }: { steps: FlowRailStep[] }) {
+  const numbered = steps.some((step) => step.index)
+  return (
+    <ol className={`grai-token-flow-rail${numbered ? ' grai-token-flow-rail--numbered' : ''}`}>
+      {steps.map((step) => (
+        <li className="grai-token-flow-rail-item" key={step.key}>
+          <span className={`grai-token-flow-rail-index${step.index ? '' : ' is-branch'}`} aria-hidden="true">
+            {step.index ?? ''}
+          </span>
+          <span className="grai-token-flow-rail-action">{step.action}</span>
+          <span
+            className="grai-token-flow-rail-route"
+            aria-label={step.selfLoop ? `${step.from.label} loops` : `${step.from.label} to ${step.to.label}`}
+          >
+            <FlowActor node={step.from} />
+            {step.selfLoop ? (
+              <Repeat className="grai-token-flow-rail-arrow" size={12} aria-hidden="true" />
+            ) : (
+              <>
+                <ArrowRight className="grai-token-flow-rail-arrow" size={12} aria-hidden="true" />
+                <FlowActor node={step.to} />
+              </>
+            )}
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 type FlowCanvasProps = {
   nodes: Node<GraiFlowNodeData>[]
   edges: Edge[]
@@ -618,38 +701,87 @@ export function GraiTokenFlowDiagram({
       role="region"
       aria-label="GRAI token flow"
     >
-      {diagrams.map((diagram, index) => {
-        const stepNumber = stepIds?.length
-          ? FLOW_DIAGRAMS.findIndex((item) => item.id === diagram.id) + 1
-          : index + 1
+      {FLOW_GROUPS.map((group) => {
+        const groupDiagrams = diagrams.filter((diagram) => diagram.group === group.id)
+        if (!groupDiagrams.length) return null
         return (
-          <article
-            className={`grai-token-flow-step${diagram.fullWidth ? ' grai-token-flow-step--full' : ''}`}
-            key={diagram.id}
-          >
-            <div className="grai-token-flow-step-head">
-              <span className="grai-token-flow-step-title">
-                {stepNumber}. {diagram.title}
+          <section className="grai-token-flow-group" key={group.id} aria-label={group.title}>
+            <div className="grai-token-flow-group-head">
+              <h3 className="grai-token-flow-group-title">{group.title}</h3>
+              <span className={`grai-token-flow-pill${group.id === 'exit' ? ' grai-token-flow-pill--muted' : ''}`}>
+                {group.pill}
               </span>
-              <p className="grai-token-flow-step-desc">
-                {(Array.isArray(diagram.description) ? diagram.description : [diagram.description]).map(
-                  (paragraph, paragraphIndex) => (
-                    <span className="grai-token-flow-step-desc-line" key={paragraphIndex}>
-                      {paragraph}
-                    </span>
-                  ),
-                )}
-              </p>
             </div>
-            <FlowCanvas
-              nodes={diagram.nodes}
-              edges={diagram.edges}
-              height={diagram.height}
-              fitPadding={diagram.fitPadding}
-              centerInPane={diagram.centerInPane}
-              paneOffsetY={diagram.paneOffsetY}
-            />
-          </article>
+            <div className={`grai-token-flow-grid grai-token-flow-grid--${group.id}`}>
+              {groupDiagrams.map((diagram) => {
+                const stepOrder = diagrams.indexOf(diagram)
+                const stepNumber = stepIds?.length
+                  ? FLOW_DIAGRAMS.findIndex((item) => item.id === diagram.id) + 1
+                  : stepOrder + 1
+                const [lead, ...facts] = diagram.description
+                const rail = buildFlowRail(diagram)
+                const headingId = `grai-token-flow-${diagram.id}`
+                return (
+                  <article
+                    className={[
+                      'grai-token-flow-step',
+                      diagram.fullWidth ? 'grai-token-flow-step--full' : '',
+                      diagram.group === 'exit' ? 'grai-token-flow-step--optional' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    key={diagram.id}
+                    aria-labelledby={headingId}
+                    style={{ '--grai-flow-step-order': stepOrder } as CSSProperties}
+                  >
+                    <div className="grai-token-flow-step-head">
+                      <span className="grai-token-flow-step-index">{stepNumber}</span>
+                      <h4 className="grai-token-flow-step-title" id={headingId}>
+                        {diagram.title}
+                      </h4>
+                      {diagram.kicker ? (
+                        <span className="grai-token-flow-pill grai-token-flow-pill--muted">{diagram.kicker}</span>
+                      ) : null}
+                    </div>
+                    <p className="grai-token-flow-step-lead">{lead}</p>
+                    {diagram.conditions?.length ? (
+                      <div className="grai-token-flow-conditions">
+                        {diagram.conditions.map((condition, conditionIndex) => (
+                          <Fragment key={condition}>
+                            {conditionIndex > 0 ? <span className="grai-token-flow-condition-and">and</span> : null}
+                            <span className="grai-token-flow-condition">
+                              <span className="grai-token-flow-condition-index">{conditionIndex + 1}</span>
+                              {condition}
+                            </span>
+                          </Fragment>
+                        ))}
+                      </div>
+                    ) : null}
+                    <div className="grai-token-flow-stage">
+                      <FlowCanvas
+                        nodes={diagram.nodes}
+                        edges={diagram.edges}
+                        height={diagram.height}
+                        fitPadding={diagram.fitPadding}
+                        centerInPane={diagram.centerInPane}
+                        paneOffsetY={diagram.paneOffsetY}
+                      />
+                    </div>
+                    {rail.length > 1 ? <FlowRail steps={rail} /> : null}
+                    {facts.length ? (
+                      <ul className="grai-token-flow-facts">
+                        {facts.map((fact) => (
+                          <li className="grai-token-flow-fact" key={fact}>
+                            {fact}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </article>
+                )
+              })}
+            </div>
+          </section>
         )
       })}
     </div>

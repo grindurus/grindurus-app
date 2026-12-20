@@ -32,7 +32,7 @@ function titleFromPath(pathname: string): string {
   if (pathname.startsWith('/backtest')) return 'Backtest'
   if (pathname.startsWith('/grinders')) return 'Grinders'
   if (pathname.startsWith('/grs')) return 'GRS'
-  if (pathname.startsWith('/affiliate')) return 'Affiliates'
+  if (pathname === '/aff' || pathname.startsWith('/aff/')) return 'Affiliates'
   if (pathname === '/privacy') return 'Privacy Policy'
   if (pathname === '/terms') return 'Terms of Service'
   if (pathname === '/risk') return 'Risk Disclosure'
@@ -105,6 +105,11 @@ function GrsRoute() {
       <GrsPage />
     </Suspense>
   )
+}
+
+function AffiliatesRedirect() {
+  const { hash, search } = useLocation()
+  return <Navigate to={`/aff${search}${hash}`} replace />
 }
 
 function AffiliatesRoute() {
@@ -212,8 +217,9 @@ function App() {
           <Route path="/grai" element={<GraiRoute />} />
           <Route path="/grinders" element={<GrindersRoute />} />
           <Route path="/grs" element={<GrsRoute />} />
-          <Route path="/affiliate" element={<AffiliatesRoute />} />
-          <Route path="/affiliates" element={<Navigate to="/affiliate" replace />} />
+          <Route path="/aff" element={<AffiliatesRoute />} />
+          <Route path="/affiliate" element={<AffiliatesRedirect />} />
+          <Route path="/affiliates" element={<AffiliatesRedirect />} />
           <Route path="/grai/manage" element={<GraiManageRedirect />} />
           <Route path="/backtest" element={<BacktestRoute />} />
           <Route path="/privacy" element={<LegalRoute />} />
@@ -229,3 +235,4 @@ function App() {
 }
 
 export default App
+

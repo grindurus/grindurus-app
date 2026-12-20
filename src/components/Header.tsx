@@ -16,12 +16,6 @@ import { assetUrl, stripBasePath, toAppPath } from '../utils/appPaths'
 import './Header.css'
 
 
-const PRIORITY_NAV_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7L12 16.8 5.7 20.6 8 13.6 2 9.2h7.6L12 2z" />
-  </svg>
-)
-
 const QUEUE_NAV_ICON = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="6" cy="7" r="2.25" />
@@ -51,7 +45,6 @@ type BacktestNavItem =
 
 const BACKTEST_NAV_ITEMS: BacktestNavItem[] = [
   { kind: 'section', section: 'create', label: 'Backtest', icon: BACKTEST_CREATE_NAV_ICON },
-  { kind: 'section', section: 'priority', label: 'Priority', icon: PRIORITY_NAV_ICON },
   { kind: 'section', section: 'queue', label: 'Queue', icon: QUEUE_NAV_ICON },
 ]
 
@@ -246,7 +239,7 @@ function Header() {
     switchToChain,
   } = useEvmWallet()
   const isBacktestActive = pathname.startsWith('/backtest')
-  const isAffiliatesActive = pathname.startsWith('/affiliate')
+  const isAffiliatesActive = pathname === '/aff' || pathname.startsWith('/aff/')
   const isGraiActive = pathname.startsWith('/grai')
   const isGrsActive = pathname.startsWith('/grs')
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
@@ -698,7 +691,7 @@ function Header() {
                 className={`header-nav-item header-nav-item--grai${isAffiliatesActive ? ' is-current-product' : ''}${isAffiliatesMenuOpen ? ' is-open' : ''}`}
               >
                 <HeaderNavPathButton
-                  path="/affiliate"
+                  path="/aff"
                   active={isAffiliatesActive}
                   onClick={closeMenus}
                 >
@@ -872,7 +865,7 @@ function Header() {
             <li className={`header-mobile-nav-item${mobileNavExpanded === 'affiliates' ? ' is-open' : ''}`}>
               <div className="header-mobile-nav-row">
                 <HeaderNavPathButton
-                  path="/affiliate"
+                  path="/aff"
                   active={isAffiliatesActive}
                   onClick={() => {
                     closeMenus()

@@ -8,12 +8,9 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('theme')
-          // Default dark; treat legacy "system" as dark.
-          var isLight = saved === 'light'
-          if (saved === 'system') localStorage.setItem('theme', 'dark')
-          document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark')
-          document.documentElement.classList.toggle('dark', !isLight)
+          localStorage.setItem('theme', 'dark')
+          document.documentElement.setAttribute('data-theme', 'dark')
+          document.documentElement.classList.add('dark')
         } catch (_) {}
       })()
     </script>

@@ -10634,6 +10634,10 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
   margin-top: 0.45rem;
 }
 
+.grai-swap-controls > .grai-liquidation-buyback-vote-note.is-error {
+  color: #ff8faa;
+}
+
 /* One block like .grai-liquidation-bribe-amount */
 .grai-action-card.grai-mint .grai-redeem-controls {
   display: flex;

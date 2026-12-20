@@ -124,6 +124,11 @@
   gap: 8px;
 }
 
+.header-settings-row:not(.header-settings-row--network) .header-settings-segmented {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
 .header-settings-row--network {
   width: 100%;
 }

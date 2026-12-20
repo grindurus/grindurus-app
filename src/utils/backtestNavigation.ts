@@ -5,7 +5,7 @@ export type BacktestSection = 'create' | 'priority' | 'queue' | 'results'
 
 export const BACKTEST_SECTION_IDS: Record<BacktestSection, string> = {
   create: 'backtest-create-section',
-  priority: 'backtest-priority-section',
+  priority: 'backtest-queue-section',
   queue: 'backtest-queue-section',
   results: 'backtest-results-section',
 }
@@ -14,6 +14,7 @@ export const BACKTEST_SECTIONS: BacktestSection[] = ['create', 'priority', 'queu
 
 export function readBacktestSectionFromHash(): BacktestSection | null {
   const hash = window.location.hash.slice(1)
+  if (hash === 'priority') return 'queue'
   if (BACKTEST_SECTIONS.includes(hash as BacktestSection)) return hash as BacktestSection
   return null
 }

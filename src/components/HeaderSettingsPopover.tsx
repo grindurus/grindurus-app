@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
-  Moon,
   Settings,
-  Sun,
   Volume2,
   VolumeX,
   X,
@@ -18,14 +16,6 @@ import {
   type NetworkEnv,
 } from '../wallets/networkEnv'
 import './HeaderSettingsPopover.css'
-
-type Theme = 'light' | 'dark'
-
-function readSavedTheme(): Theme {
-  const saved = localStorage.getItem('theme')
-  if (saved === 'light') return 'light'
-  return 'dark'
-}
 
 function SegmentedToggle<T extends string>({
   value,
@@ -71,7 +61,6 @@ function SegmentedToggle<T extends string>({
 
 export function HeaderSettingsPopover() {
   const [isOpen, setIsOpen] = useState(false)
-  const [theme, setTheme] = useState<Theme>(readSavedTheme)
   const [soundEnabled, setSoundEnabled] = useState(readSoundEnabled)
   const { pathname } = useLocation()
   const { networkEnv, setNetworkEnv, setSelectedChainType } = useWalletContext()
@@ -85,10 +74,10 @@ export function HeaderSettingsPopover() {
   const backtestLocksMainnet = onBacktestSurface
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-    localStorage.setItem('theme', theme)
-  }, [theme])
+    document.documentElement.setAttribute('data-theme', 'dark')
+    document.documentElement.classList.add('dark')
+    localStorage.setItem('theme', 'dark')
+  }, [])
 
   useEffect(() => {
     writeSoundEnabled(soundEnabled)
@@ -199,15 +188,6 @@ export function HeaderSettingsPopover() {
             ]}
             onChange={(value) => setSoundEnabled(value === 'on')}
             ariaLabel="Sound"
-          />
-          <SegmentedToggle
-            value={theme}
-            options={[
-              { value: 'light', icon: <Sun size={16} strokeWidth={2} aria-hidden="true" />, label: 'Light mode' },
-              { value: 'dark', icon: <Moon size={16} strokeWidth={2} aria-hidden="true" />, label: 'Dark mode' },
-            ]}
-            onChange={setTheme}
-            ariaLabel="Theme"
           />
         </div>
       </div>

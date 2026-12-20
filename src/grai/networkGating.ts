@@ -8,7 +8,7 @@ import {
 
 /** GRAI product routes that need a live protocol deployment for txs. */
 export function shouldGateGraiNetworks(pathname: string): boolean {
-  return pathname.startsWith('/grai') || pathname.startsWith('/affiliate')
+  return pathname.startsWith('/grai') || pathname === '/aff' || pathname.startsWith('/aff/')
 }
 
 export function isGraiEvmChainConfigured(chainId: number): boolean {

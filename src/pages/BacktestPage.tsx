@@ -4974,7 +4974,6 @@ function BacktestPage() {
           maximumFractionDigits: 2,
         })
       : '0'
-  const totalPaymentsUsdc = useMemo(() => formatUsdc(totalPriorityRaw), [totalPriorityRaw])
   const queuePriorityUsdc = useMemo(() => formatUsdc(queuePriorityRaw), [queuePriorityRaw])
   const stackPriorityUsdc = useMemo(() => formatUsdc(stackPriorityRaw), [stackPriorityRaw])
   const queuePriorityPct = useMemo(
@@ -5096,7 +5095,7 @@ function BacktestPage() {
             ref={queueWrapRef}
             className={`backtest-queue-wrap ${queueView === 'history' ? 'is-history' : ''}`}
             role="region"
-            aria-label={queueView === 'queue' ? 'Queue' : 'Results'}
+            aria-label={queueView === 'queue' ? 'Queue' : 'Fact Sheet'}
           >
             <div
               className="backtest-queue-head"
@@ -5125,7 +5124,7 @@ function BacktestPage() {
                           className={`backtest-queue-view-btn is-stack ${queueView === 'history' ? 'is-active' : ''}`}
                           onClick={() => setQueueViewAnimated('history')}
                         >
-                          Results
+                          Fact Sheet
                         </button>
                       </div>
                       <button
@@ -5134,7 +5133,7 @@ function BacktestPage() {
                         className="backtest-queue-search-toggle"
                         tabIndex={queueSearchOpen ? -1 : 0}
                         onClick={() => setQueueSearchOpen(true)}
-                        aria-label={queueView === 'queue' ? 'Search queue' : 'Search results'}
+                        aria-label={queueView === 'queue' ? 'Search queue' : 'Search fact sheet'}
                       >
                         <svg
                           className="backtest-queue-search-icon"
@@ -5174,7 +5173,7 @@ function BacktestPage() {
                             setQueueSearchOpen(false)
                           }}
                           placeholder="ID / Creator Address"
-                          aria-label={queueView === 'queue' ? 'Search in queue' : 'Search in results'}
+                          aria-label={queueView === 'queue' ? 'Search in queue' : 'Search in fact sheet'}
                         />
                         <svg
                           className="backtest-queue-search-icon backtest-queue-search-glyph"
@@ -5229,31 +5228,6 @@ function BacktestPage() {
                   </div>
                 </div>
               </div>
-              <section
-                className="backtest-payments-summary backtest-payments-summary--head"
-                id={BACKTEST_SECTION_IDS.priority}
-                aria-label="Payments summary"
-              >
-                <div className="backtest-payments-summary-head">
-                  <span className="backtest-payments-summary-title">Total bid</span>
-                  <span className="backtest-payments-summary-value">
-                    {totalPaymentsUsdc} <BacktestUsdcTickerIcon />
-                    USDC
-                  </span>
-                </div>
-                <div className="backtest-payments-infographic">
-                  <div className="backtest-payments-bar" aria-hidden="true">
-                    <span
-                      className="backtest-payments-bar-segment is-queue"
-                      style={{ width: `${queuePriorityPct}%` }}
-                    />
-                    <span
-                      className="backtest-payments-bar-segment is-stack"
-                      style={{ width: `${stackPriorityPct}%` }}
-                    />
-                  </div>
-                </div>
-              </section>
             </div>
             {queueView === 'queue' ? (
               <div
