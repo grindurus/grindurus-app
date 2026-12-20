@@ -435,10 +435,6 @@ const BacktestCreate = (() => {
     } | null
   }
 
-  function stripTrailingSlash(url: string) {
-    return url.replace(/\/+$/, '')
-  }
-
   function clampNum(n: number, min: number, max: number) {
     if (!Number.isFinite(n)) return min
     return Math.min(max, Math.max(min, n))
@@ -758,7 +754,7 @@ const BacktestCreate = (() => {
     compactAxis?: boolean
     hideRightAxis?: boolean
   }) {
-    const { chartW, chartH, leftPath, rightPath, leftTicks, rightTicks, leftRange, rightRange } = plot
+    const { chartW, chartH, leftPath, rightPath, leftTicks, rightTicks, leftRange } = plot
     const showRightAxis = dual && !hideRightAxis
     return (
       <div
@@ -1515,7 +1511,6 @@ const BacktestCreate = (() => {
     label,
     value,
     onChange,
-    step,
     min = 0,
     max = 1e12,
     decimals = 2,
@@ -1529,7 +1524,6 @@ const BacktestCreate = (() => {
     label: string
     value: number
     onChange: (n: number) => void
-    step: number
     min?: number
     max?: number
     decimals?: number
@@ -1887,9 +1881,9 @@ const BacktestCreate = (() => {
       loopPeriod: 30,
       drawdown: 0.99,
     } as const
-    const [arcadeReturnPercent, setArcadeReturnPercent] = useState(ARCADE_TUNE_DEFAULTS.returnPercent)
-    const [arcadeLoopPeriod, setArcadeLoopPeriod] = useState(ARCADE_TUNE_DEFAULTS.loopPeriod)
-    const [arcadeDrawdown, setArcadeDrawdown] = useState(ARCADE_TUNE_DEFAULTS.drawdown)
+    const [arcadeReturnPercent, setArcadeReturnPercent] = useState<number>(ARCADE_TUNE_DEFAULTS.returnPercent)
+    const [arcadeLoopPeriod, setArcadeLoopPeriod] = useState<number>(ARCADE_TUNE_DEFAULTS.loopPeriod)
+    const [arcadeDrawdown, setArcadeDrawdown] = useState<number>(ARCADE_TUNE_DEFAULTS.drawdown)
     const bellySwapRef = useRef<HTMLDivElement | null>(null)
     const prismFrontBodyRef = useRef<HTMLDivElement | null>(null)
 
@@ -3458,7 +3452,6 @@ const BacktestCreate = (() => {
                         label="Base"
                         value={baseAmt}
                         onChange={setBaseAmt}
-                        step={0.01}
                         decimals={4}
                         min={0}
                         max={1e6}
@@ -3473,7 +3466,6 @@ const BacktestCreate = (() => {
                         label="Quote"
                         value={quoteAmt}
                         onChange={setQuoteAmt}
-                        step={1}
                         decimals={2}
                         min={0}
                         max={1e9}
