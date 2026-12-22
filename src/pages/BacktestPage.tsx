@@ -5106,7 +5106,14 @@ function BacktestPage() {
                           className={`backtest-queue-view-btn is-queue ${queueView === 'queue' ? 'is-active' : ''}`}
                           onClick={() => setQueueViewAnimated('queue')}
                         >
-                          Queue
+                          <span className="backtest-queue-view-btn-copy">
+                            <span className="backtest-queue-view-btn-title">
+                              <span className="backtest-queue-view-btn-label">Queue</span>
+                            </span>
+                            <span className="backtest-queue-view-stat is-queue" aria-hidden="true">
+                              {queuePriorityUsdc} USDC ({queuePriorityPct.toFixed(1)}%)
+                            </span>
+                          </span>
                         </button>
                         <button
                           type="button"
@@ -5116,7 +5123,14 @@ function BacktestPage() {
                           className={`backtest-queue-view-btn is-stack ${queueView === 'history' ? 'is-active' : ''}`}
                           onClick={() => setQueueViewAnimated('history')}
                         >
-                          Fact Sheet
+                          <span className="backtest-queue-view-btn-copy">
+                            <span className="backtest-queue-view-btn-title">
+                              <span className="backtest-queue-view-btn-label">Fact Sheet</span>
+                            </span>
+                            <span className="backtest-queue-view-stat is-stack" aria-hidden="true">
+                              {stackPriorityUsdc} USDC ({stackPriorityPct.toFixed(1)}%)
+                            </span>
+                          </span>
                         </button>
                       </div>
                       <button
@@ -5207,16 +5221,6 @@ function BacktestPage() {
                         </svg>
                       </button>
                     </div>
-                  </div>
-                  <div className="backtest-queue-view-stats" aria-hidden="true">
-                    <span className="backtest-queue-view-stat is-queue">
-                      <span className="backtest-payments-dot is-queue" />
-                      {queuePriorityUsdc} USDC ({queuePriorityPct.toFixed(1)}%)
-                    </span>
-                    <span className="backtest-queue-view-stat is-stack">
-                      <span className="backtest-payments-dot is-stack" />
-                      {stackPriorityUsdc} USDC ({stackPriorityPct.toFixed(1)}%)
-                    </span>
                   </div>
                 </div>
               </div>

@@ -32,9 +32,6 @@ import '@xyflow/react/dist/style.css'
 import {
   Bar,
   BarChart,
-  Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -173,89 +170,7 @@ const COLORS = {
   edge: 'rgba(255, 45, 140, 0.55)',
 }
 
-type ReferralPieRow = { name: string; value: number; fill: string }
-
 const PIE_ANIMATION_MS = 520
-
-function formatUsd(value: number): string {
-  return `$${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`
-}
-
-const pieTooltipStyle = {
-  background: 'var(--bg-secondary, #141414)',
-  border: '1px solid var(--border-color)',
-  borderRadius: 0,
-  fontSize: 12,
-  color: 'var(--text-primary)',
-} as const
-
-function ReferralPieInfographic({ data }: { data: ReferralPieRow[] }) {
-  const slices = data.filter((row) => row.value > 0)
-  const total = data.reduce((sum, row) => sum + row.value, 0)
-  const [valuesPulse, setValuesPulse] = useState(false)
-  const dataSignature = data.map((row) => `${row.name}:${row.value}`).join('|')
-
-  useEffect(() => {
-    setValuesPulse(true)
-    const timer = window.setTimeout(() => setValuesPulse(false), PIE_ANIMATION_MS)
-    return () => window.clearTimeout(timer)
-  }, [dataSignature])
-
-  if (slices.length === 0) return null
-
-  return (
-    <div className={`grai-referral-dash-pie${valuesPulse ? ' is-values-updating' : ''}`}>
-      <div className="grai-referral-dash-pie-plot">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={slices}
-              dataKey="value"
-              nameKey="name"
-              cx="50%"
-              cy="50%"
-              innerRadius="46%"
-              outerRadius="78%"
-              paddingAngle={2}
-              stroke="none"
-              isAnimationActive
-              animationBegin={0}
-              animationDuration={PIE_ANIMATION_MS}
-              animationEasing="ease-in-out"
-            >
-              {data.map((row) => (
-                <Cell key={row.name} fill={row.fill} />
-              ))}
-            </Pie>
-            <Tooltip
-              formatter={(value) => formatUsd(Number(value))}
-              contentStyle={pieTooltipStyle}
-              labelStyle={{ color: 'var(--text-secondary)' }}
-              itemStyle={{ color: 'var(--text-primary)' }}
-            />
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="grai-referral-dash-pie-center" aria-hidden="true">
-          <span>Total</span>
-          <strong>{formatUsd(total)}</strong>
-        </div>
-      </div>
-      <ul className="grai-referral-dash-legend">
-        {data.map((row) => {
-          const pct = total > 0 ? Math.round((row.value / total) * 100) : 0
-          return (
-            <li key={row.name}>
-              <i style={{ background: row.fill }} aria-hidden="true" />
-              <span>{row.name}</span>
-              <em>{pct}%</em>
-              <strong>{formatUsd(row.value)}</strong>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
-  )
-}
 
 function shortAddress(address: string): string {
   if (address.length < 12) return address
@@ -599,27 +514,6 @@ function CopyableAddressLink({
   )
 }
 
-function PanelLockerTitle({
-  address,
-  explorerHref,
-}: {
-  address: string
-  explorerHref: string | null
-}) {
-  return (
-    <h4 className="grai-referral-dash-panel-title">
-      Locker:{' '}
-      <CopyableAddressLink
-        address={address}
-        className="grai-referral-dash-panel-title-addr"
-        explorerClassName="grai-referral-dash-panel-title-explorer"
-        explorerHref={explorerHref}
-        explorerAriaLabel="View locker on block explorer"
-      />
-    </h4>
-  )
-}
-
 function GraphArrowSample({ dashed }: { dashed?: boolean }) {
   const stroke = dashed ? COLORS.own : COLORS.edge
   return (
@@ -650,14 +544,18 @@ function GraphArrowLegend({
   open,
   onToggle,
   mapTitle,
+  titleContent,
+  showTitle = true,
 }: {
   open: boolean
   onToggle: () => void
   mapTitle: string
+  titleContent?: ReactNode
+  showTitle?: boolean
 }) {
   return (
     <Panel position="top-left" className="grai-referral-dash-graph-legend-panel nodrag nopan">
-      <h3 className="grai-referral-dash-graph-map-title">{mapTitle}</h3>
+      {showTitle ? (titleContent ?? <h3 className="grai-referral-dash-graph-map-title">{mapTitle}</h3>) : null}
       <button
         type="button"
         className={`grai-referral-dash-graph-legend-btn${open ? ' is-open' : ''}`}
@@ -1031,7 +929,6 @@ export function GraiReferralTree({
     [isSelectionControlled, onSelectLocker],
   )
 
-  const [sideView, setSideView] = useState<'total' | 'top'>('total')
   const [topPage, setTopPage] = useState(0)
   const [minimapOpen, setMinimapOpen] = useState(false)
   const [finderOpen, setFinderOpen] = useState(false)
@@ -1172,7 +1069,7 @@ export function GraiReferralTree({
     })
     observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'role'] })
     return () => observer.disconnect()
-  }, [disarmChartFocus, selectedId, sideView, topPage])
+  }, [disarmChartFocus, selectedId, topPage])
 
   const reloadForest = useCallback(async (opts?: { fresh?: boolean }) => {
     const hasSolana = Boolean(connection && solana)
@@ -1257,18 +1154,6 @@ export function GraiReferralTree({
   }, [forest, highlightAddress, isSelectionControlled, updateSelectedId])
 
   const flat = useMemo(() => flattenForest(forest), [forest])
-
-  const totals = useMemo(() => {
-    let own = 0n
-    let l1 = 0n
-    let l2 = 0n
-    for (const node of flat) {
-      own += node.value
-      l1 += node.l1Value
-      l2 += node.l2Value
-    }
-    return { own, l1, l2, lockers: flat.length, roots: forest.length }
-  }, [flat, forest.length])
 
   const layouted = useMemo(
     () => layoutForest(forest, highlightAddress, graiDecimals, selectedId, claimUsdByLocker),
@@ -1413,28 +1298,6 @@ export function GraiReferralTree({
     runSolanaTx,
   ])
 
-  const selectedBars = useMemo(() => {
-    if (!selected) return []
-    return [
-      { name: 'Own', value: toNumber(selected.value, graiDecimals), fill: COLORS.own },
-      { name: 'L1', value: toNumber(selected.l1Value, graiDecimals), fill: COLORS.l1 },
-      { name: 'L2', value: toNumber(selected.l2Value, graiDecimals), fill: COLORS.l2 },
-    ]
-  }, [selected, graiDecimals])
-
-  const mixPie = useMemo(() => {
-    const own = toNumber(totals.own, graiDecimals)
-    const l1 = toNumber(totals.l1, graiDecimals)
-    const l2 = toNumber(totals.l2, graiDecimals)
-    return [
-      { name: 'Own', value: own, fill: COLORS.own },
-      { name: 'L1', value: l1, fill: COLORS.l1 },
-      { name: 'L2', value: l2, fill: COLORS.l2 },
-    ]
-  }, [totals, graiDecimals])
-
-  const chartStageKey = selected ? 'pie' : sideView === 'top' ? 'top-bars' : 'pie'
-
   const TOP_PAGE_SIZE = 6
 
   const topLockersAll = useMemo(() => {
@@ -1453,7 +1316,7 @@ export function GraiReferralTree({
 
   useEffect(() => {
     setTopPage(0)
-  }, [topLockersAll.length, sideView])
+  }, [topLockersAll.length])
 
   useEffect(() => {
     if (topPage >= topPageCount) setTopPage(Math.max(0, topPageCount - 1))
@@ -1607,6 +1470,48 @@ export function GraiReferralTree({
   // Poach sits under the selected graph node (same as expanded / claim toolbar).
   const nodeToolbarPanel = claimPanel ?? (selectedId ? poachPanel : null)
 
+  const dashboardMapTitle = (
+    <h3 className="grai-referral-dash-title grai-referral-dash-graph-map-heading">
+      <button
+        type="button"
+        className="grai-referral-dash-collapse"
+        onClick={() => setIsDashCollapsed(true)}
+        aria-expanded="true"
+        aria-controls="grai-referral-dash-grid"
+        aria-label="Hide affiliates map"
+      >
+        <svg
+          className="grai-donut-legend-toggle-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="grai-referral-dash-title-action"
+        onClick={startMapLoad}
+        aria-label="Reload affiliates map"
+      >
+        Affiliates Map
+      </button>
+      <span className="grai-referral-dash-network">
+        <GraiCaNetworkSelect
+          chainKind={chainKind}
+          chainId={networkChainId}
+          solanaCluster={networkSolanaCluster}
+          ariaLabel="Select referrers map network"
+        />
+      </span>
+    </h3>
+  )
+
   const graphPanel = (
     <div className="grai-referral-dash-graph" aria-label="Referral graph">
       {showLoadOverlay ? (
@@ -1642,6 +1547,7 @@ export function GraiReferralTree({
           open={legendOpen}
           onToggle={() => setLegendOpen((open) => !open)}
           mapTitle={layout === 'graph-only' ? 'Claim Map' : 'Affiliates Map'}
+          titleContent={layout === 'graph-only' ? undefined : dashboardMapTitle}
         />
         <GraphExpandControl
           expanded={graphExpanded}
@@ -1752,16 +1658,17 @@ export function GraiReferralTree({
 
   return (
     <section className="grai-referral-dash" aria-label="Affiliates map">
+      {isDashCollapsed ? (
       <header className="grai-referral-dash-header">
         <div className="grai-referral-dash-header-copy">
           <h3 className="grai-referral-dash-title">
             <button
               type="button"
-              className={`grai-referral-dash-collapse${isDashCollapsed ? ' is-collapsed' : ''}`}
-              onClick={() => setIsDashCollapsed((collapsed) => !collapsed)}
-              aria-expanded={!isDashCollapsed}
+              className="grai-referral-dash-collapse is-collapsed"
+              onClick={() => setIsDashCollapsed(false)}
+              aria-expanded="false"
               aria-controls="grai-referral-dash-grid"
-              aria-label={isDashCollapsed ? 'Show affiliates map' : 'Hide affiliates map'}
+              aria-label="Show affiliates map"
             >
               <svg
                 className="grai-donut-legend-toggle-icon"
@@ -1795,6 +1702,7 @@ export function GraiReferralTree({
           </h3>
         </div>
       </header>
+      ) : null}
 
       {error ? (
         <p className="grai-referral-dash-error" role="status">
@@ -1826,61 +1734,26 @@ export function GraiReferralTree({
         ) : (
           graphPanel
         )}
+      </div>
+        </div>
+      </div>
 
         <aside className="grai-referral-dash-side">
           <div className="grai-referral-dash-panel">
             <div className="grai-referral-dash-panel-toolbar">
-              {selected ? (
-                <PanelLockerTitle
-                  address={selected.locker}
-                  explorerHref={accountExplorerHref(selected.locker)}
-                />
-              ) : (
-                <>
-                  <h4 className="grai-referral-dash-panel-title">
-                    {sideView === 'total' ? 'Total' : 'Top lockers'}
-                  </h4>
-                  <div className="grai-referral-dash-view-switch" role="tablist" aria-label="Chart view">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={sideView === 'total'}
-                      className={`grai-referral-dash-view-btn${sideView === 'total' ? ' is-active' : ''}`}
-                      onClick={() => setSideView('total')}
-                    >
-                      Total
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={sideView === 'top'}
-                      className={`grai-referral-dash-view-btn${sideView === 'top' ? ' is-active' : ''}`}
-                      onClick={() => setSideView('top')}
-                    >
-                      Top
-                    </button>
-                  </div>
-                </>
-              )}
+              <h4 className="grai-referral-dash-panel-title">Top lockers</h4>
             </div>
             <p className="grai-referral-dash-panel-sub">
-              {selected
-                ? 'Own vs L1 vs L2 book for this locker'
-                : sideView === 'total'
-                  ? 'Own vs L1 vs L2 book across the visible tree'
-                  : 'Ranked by own book, with L1 / L2 stacked'}
+              Ranked by own book, with L1 / L2 stacked
             </p>
             <div
               ref={chartHostRef}
-              className={`grai-referral-dash-chart${!selected && sideView === 'top' ? ' is-fill' : ''}`}
+              className="grai-referral-dash-chart is-fill"
               onFocusCapture={() => {
                 disarmChartFocus()
               }}
             >
-              <div key={chartStageKey} className="grai-referral-dash-chart-stage">
-              {selected ? (
-                <ReferralPieInfographic data={selectedBars} />
-              ) : sideView === 'top' ? (
+              <div className="grai-referral-dash-chart-stage">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={topLockers}
@@ -1969,12 +1842,9 @@ export function GraiReferralTree({
                       />
                     </BarChart>
                   </ResponsiveContainer>
-              ) : (
-                <ReferralPieInfographic data={mixPie} />
-              )}
               </div>
             </div>
-            {!selected && sideView === 'top' && topLockersAll.length > TOP_PAGE_SIZE ? (
+            {topLockersAll.length > TOP_PAGE_SIZE ? (
               <div className="grai-referral-dash-panel-footer">
                 <div className="grai-referral-dash-pager" aria-label="Top lockers pages">
                   <button
@@ -2005,16 +1875,11 @@ export function GraiReferralTree({
               />
             )}
             <div
-              className={`grai-referral-dash-poach${
-                sideView === 'top' ? ' is-collapsed' : ' is-placeholder'
-              }`}
+              className="grai-referral-dash-poach is-collapsed"
               aria-hidden="true"
             />
           </div>
         </aside>
-      </div>
-        </div>
-      </div>
     </section>
   )
 }

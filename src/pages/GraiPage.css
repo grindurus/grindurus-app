@@ -14319,6 +14319,113 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
   display: none;
 }
 
+@media (min-width: 901px) {
+  .grai-page .grai-liquidation-ops-layout {
+    grid-template-columns: 1fr;
+    row-gap: 0.85rem;
+  }
+
+  .grai-page .grai-liquidation-ops-tabs {
+    min-height: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    border-right: 0;
+  }
+
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops {
+    --grai-ops-switch-row: auto;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: auto;
+    align-items: stretch;
+    align-self: stretch;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops::after {
+    top: var(--grai-ops-switch-pad);
+    bottom: var(--grai-ops-switch-pad);
+    left: var(--grai-ops-switch-pad);
+    right: auto;
+    width: calc(
+      (100% - (2 * var(--grai-ops-switch-pad)) - (var(--grai-ops-switch-gap) * (var(--grai-ops-switch-count) - 1)))
+        / var(--grai-ops-switch-count)
+    );
+    height: auto;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops.is-claim-active::after {
+    transform: translate3d(0, 0, 0);
+  }
+
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops.is-distribute-active::after {
+    transform: translate3d(calc(100% + var(--grai-ops-switch-gap)), 0, 0);
+  }
+
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops.is-market-active::after {
+    transform: translate3d(calc(2 * (100% + var(--grai-ops-switch-gap))), 0, 0);
+  }
+
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops.is-liquidate-active::after {
+    transform: translate3d(calc(3 * (100% + var(--grai-ops-switch-gap))), 0, 0);
+  }
+
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops.is-swap-active::after {
+    transform: translate3d(calc(4 * (100% + var(--grai-ops-switch-gap))), 0, 0);
+  }
+
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops > .grai-action-switch-btn,
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops > .grai-action-switch-btn.is-active,
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops > .grai-action-switch-liquidate-slot {
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.22rem;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 4.7rem;
+    padding: 0.42rem 0.35rem 0.46rem;
+    font-size: 0.9rem;
+    text-align: center;
+  }
+
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops .grai-action-switch-btn,
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops .grai-action-switch-label {
+    font-size: 0.9rem;
+  }
+
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops > .grai-action-switch-btn .grai-action-switch-label,
+  .grai-page .grai-action-switch-liquidate-slot .grai-action-switch-label {
+    width: 100%;
+    text-align: center;
+  }
+
+  .grai-page .grai-action-switch-liquidate-slot > .grai-action-switch-btn.is-liquidate,
+  .grai-page .grai-action-switch-liquidate-slot > .grai-action-switch-btn.is-liquidate.is-active {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.22rem;
+    padding: 0.42rem 0.35rem 0.46rem;
+    font-size: 0.9rem;
+    text-align: center;
+  }
+
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops > .grai-action-switch-btn:not(:last-child)::after,
+  .grai-page .grai-liquidation-ops-tabs .grai-action-switch--ops > .grai-action-switch-liquidate-slot:not(:last-child)::after {
+    top: 0.7rem;
+    bottom: 0.7rem;
+    left: auto;
+    right: calc((var(--grai-ops-switch-gap) / -2) - 0.5px);
+    width: 1px;
+    height: auto;
+  }
+}
+
 @media (max-width: 900px) {
   .grai-liquidation-ops-layout {
     grid-template-columns: 1fr;
@@ -15714,6 +15821,14 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
   color: #fff;
   line-height: 1.2;
   pointer-events: none;
+}
+
+.grai-referral-dash-graph-map-heading {
+  pointer-events: auto;
+}
+
+.grai-referral-dash-graph-legend-panel .grai-referral-dash-title {
+  font-size: 0.82rem;
 }
 
 [data-theme='light'] .grai-referral-dash-graph-map-title {

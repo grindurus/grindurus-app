@@ -345,15 +345,8 @@ function Header() {
   }, [isNavMobile])
 
   useEffect(() => {
-    if (!isMobileNavOpen) {
-      setMobileNavExpanded(null)
-      return
-    }
-    if (isGraiActive) setMobileNavExpanded('grai')
-    else if (isBacktestActive) setMobileNavExpanded('backtest')
-    else if (isAffiliatesActive) setMobileNavExpanded('affiliates')
-    else setMobileNavExpanded(null)
-  }, [isMobileNavOpen, isGraiActive, isBacktestActive, isAffiliatesActive])
+    if (!isMobileNavOpen) setMobileNavExpanded(null)
+  }, [isMobileNavOpen])
 
   useLayoutEffect(() => {
     const track = desktopNavTrackRef.current

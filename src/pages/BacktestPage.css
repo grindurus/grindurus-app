@@ -1814,21 +1814,6 @@
   object-fit: contain;
 }
 
-.backtest-payments-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.backtest-payments-dot.is-queue {
-  background: rgba(255, 105, 180, 0.9);
-}
-
-.backtest-payments-dot.is-stack {
-  background: rgba(125, 255, 178, 0.9);
-}
-
 .backtest-queue-wrap {
   --queue-gap: 2.6rem;
   margin-bottom: 0;
@@ -1865,17 +1850,51 @@
   flex: 0 0 auto;
 }
 
+.backtest-queue-wrap.is-history .backtest-queue-head {
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.75rem;
+}
+
+.backtest-queue-wrap.is-history .backtest-queue-head::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(
+    100%,
+    max(
+      calc(
+        (100% - (var(--queue-cols, 3) - 1) * var(--queue-gap, 2.6rem)) / var(--queue-cols, 3)
+      ),
+      23.25rem
+    )
+  );
+  height: 1px;
+  transform: translateX(-50%);
+  background: var(--border-color);
+  pointer-events: none;
+}
+
+@media (min-width: 769px) {
+  .backtest-queue-wrap.is-history .backtest-queue-head::after {
+    width: min(100%, 44rem);
+  }
+}
+
 .backtest-queue-view-block {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 0.35rem;
   min-width: 0;
-  width: max(
-    calc(
-      (100% - (var(--queue-cols, 3) - 1) * var(--queue-gap, 2.6rem)) / var(--queue-cols, 3)
-    ),
-    min(100%, 21.25rem)
+  width: min(
+    100%,
+    max(
+      calc(
+        (100% - (var(--queue-cols, 3) - 1) * var(--queue-gap, 2.6rem)) / var(--queue-cols, 3)
+      ),
+      23.25rem
+    )
   );
   max-width: 100%;
 }
@@ -1920,8 +1939,10 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
+  align-self: stretch;
   width: 2.75rem;
-  height: 2.75rem;
+  min-height: 2.75rem;
+  height: auto;
   margin: 0;
   padding: 0;
   border: 1px solid var(--border-color);
@@ -1942,8 +1963,9 @@
 .backtest-queue-view-switch {
   position: relative;
   z-index: 3;
-  display: inline-flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
   align-self: stretch;
   flex: 1 1 auto;
   min-width: 0;
@@ -1954,28 +1976,41 @@
   background: transparent;
 }
 
-.backtest-queue-view-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 0.35rem;
-  width: 100%;
+.backtest-queue-view-btn-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
   min-width: 0;
+}
+
+.backtest-queue-view-btn-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--queue-view-icon-gap, 0.4rem);
+}
+
+.backtest-queue-view-btn-label {
+  line-height: 1.1;
 }
 
 .backtest-queue-view-stat {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.28rem;
+  box-sizing: border-box;
+  padding-left: calc(0.9rem + var(--queue-view-icon-gap, 0.4rem));
   min-width: 0;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.02em;
+  line-height: 1.15;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-transform: none;
 }
 
 .backtest-queue-view-stat.is-queue {
@@ -1987,18 +2022,21 @@
 }
 
 .backtest-queue-view-btn {
+  --queue-view-icon-gap: 0.4rem;
   position: relative;
   z-index: 1;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
   flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
   border: 0;
   background: transparent;
   color: var(--text-secondary);
   min-height: 2.75rem;
-  padding: 0.7rem 0.55rem;
+  padding: 0.46rem 0.55rem 0.4rem;
   font-size: 0.92rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -2022,7 +2060,7 @@
   border-radius: 0 11px 11px 0;
 }
 
-.backtest-queue-view-btn::before {
+.backtest-queue-view-btn-title::before {
   content: '';
   width: 0.9rem;
   height: 0.9rem;
@@ -2037,19 +2075,19 @@
     background 0.22s ease;
 }
 
-.backtest-queue-view-btn.is-queue::before {
+.backtest-queue-view-btn.is-queue .backtest-queue-view-btn-title::before {
   background:
     radial-gradient(circle at center, rgba(255, 105, 180, 0.75) 0 1.2px, transparent 1.3px),
     radial-gradient(circle at center, rgba(255, 105, 180, 0.22) 0 3.8px, transparent 4.1px);
 }
 
-.backtest-queue-view-btn.is-stack::before {
+.backtest-queue-view-btn.is-stack .backtest-queue-view-btn-title::before {
   background:
     linear-gradient(45deg, transparent 43%, rgba(255, 105, 180, 0.72) 43% 57%, transparent 57%),
     linear-gradient(-45deg, transparent 43%, rgba(255, 105, 180, 0.72) 43% 57%, transparent 57%);
 }
 
-.backtest-queue-view-btn:hover::before {
+.backtest-queue-view-btn:hover .backtest-queue-view-btn-title::before {
   opacity: 0.95;
   border-color: rgba(255, 105, 180, 0.65);
 }
@@ -2087,19 +2125,19 @@
   border-radius: 11px;
 }
 
-.backtest-queue-view-btn.is-active::before {
+.backtest-queue-view-btn.is-active .backtest-queue-view-btn-title::before {
   opacity: 1;
   border-color: rgba(255, 105, 180, 0.85);
   box-shadow: 0 0 7px rgba(255, 105, 180, 0.3);
 }
 
-.backtest-queue-view-btn.is-active.is-queue::before {
+.backtest-queue-view-btn.is-active.is-queue .backtest-queue-view-btn-title::before {
   background:
     radial-gradient(circle at center, rgba(255, 105, 180, 0.9) 0 1.2px, transparent 1.3px),
     radial-gradient(circle at center, rgba(255, 105, 180, 0.32) 0 3.8px, transparent 4.1px);
 }
 
-.backtest-queue-view-btn.is-active.is-stack::before {
+.backtest-queue-view-btn.is-active.is-stack .backtest-queue-view-btn-title::before {
   background:
     linear-gradient(45deg, transparent 43%, rgba(255, 105, 180, 0.95) 43% 57%, transparent 57%),
     linear-gradient(-45deg, transparent 43%, rgba(255, 105, 180, 0.95) 43% 57%, transparent 57%);
@@ -4521,11 +4559,22 @@
   }
 
   .backtest-queue-view-switch {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     flex: 1 1 auto;
     width: auto;
     min-width: 0;
     align-self: stretch;
+  }
+
+  .backtest-queue-view-btn {
+    --queue-view-icon-gap: 0.28rem;
+    padding-inline: 0.32rem;
+  }
+
+  .backtest-queue-view-stat {
+    max-width: 100%;
+    font-size: 0.58rem;
   }
 
   .backtest-queue-view-row.is-search-open .backtest-queue-search-cluster {

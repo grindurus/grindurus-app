@@ -30,6 +30,15 @@
   padding: 0 0.25rem;
 }
 
+.affiliates-intro-head {
+  overflow: visible;
+}
+
+.affiliates-page .affiliates-intro-head > .grai-page-how-it-works-hint {
+  white-space: normal;
+  max-width: 100%;
+}
+
 .affiliates-copy {
   margin: 0;
   max-width: 100%;
@@ -128,6 +137,7 @@
   min-width: 0;
   justify-content: center;
   box-sizing: border-box;
+  padding-bottom: 1rem;
 }
 
 @media (max-width: 980px) {
@@ -144,7 +154,7 @@
   max-width: 100%;
   min-width: 0;
   align-self: stretch;
-  margin-top: 0.5rem;
+  margin-top: 0;
 }
 
 .affiliates-page #affiliates-dashboard .grai-referral-dash,
@@ -157,43 +167,96 @@
 }
 
 .affiliates-page #affiliates-dashboard .grai-referral-dash {
-  margin-top: 1.25rem;
-  padding: 1rem 1.1rem 1.05rem;
-  border: 1px dashed #ff69b4;
+  margin-top: 0;
+  gap: 0;
+  padding: 0 0 1.05rem;
+  border: 0;
   border-radius: 12px;
   background: transparent;
 }
 
-[data-theme='light'] .affiliates-page #affiliates-dashboard .grai-referral-dash {
-  border-color: #e91e8c;
+.affiliates-page #affiliates-dashboard .grai-referral-dash:has(.grai-referral-dash-body.is-open) {
+  gap: 0;
+  padding-top: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 
-.affiliates-terms {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  margin: 1.25rem 0 0;
+.affiliates-page #affiliates-dashboard .grai-referral-dash:has(.grai-referral-dash-body:not(.is-open)) {
+  padding: 0;
+}
+
+.affiliates-page #affiliates-dashboard .grai-referral-dash-graph-legend-panel {
+  margin: 0 !important;
+  padding: 1rem 1.1rem 0;
+}
+
+.affiliates-page #affiliates-dashboard .grai-referral-dash:has(.grai-referral-dash-body:not(.is-open)) .grai-referral-dash-header {
   padding: 1rem 1.1rem 1.05rem;
   border: 1px dashed #ff69b4;
   border-radius: 12px;
-  background: transparent;
   box-sizing: border-box;
 }
 
-[data-theme='light'] .affiliates-terms {
+.affiliates-page #affiliates-dashboard .grai-referral-dash-side {
+  width: 100%;
+  margin-top: 0.85rem;
+}
+
+.affiliates-page #affiliates-dashboard .grai-referral-dash-graph-legend-panel .grai-referral-dash-title {
+  font-size: 0.95rem;
+}
+
+@media (max-width: 768px) {
+  .affiliates-page #affiliates-dashboard .grai-referral-dash-graph-map-heading .wallet-network-select-btn,
+  .affiliates-page #affiliates-dashboard .grai-referral-dash-header .wallet-network-select-btn {
+    min-height: 0;
+    height: auto;
+    padding: 0;
+  }
+}
+
+.affiliates-page #affiliates-dashboard .grai-referral-dash-chart.is-fill {
+  flex: 0 0 12.5rem;
+  height: 12.5rem;
+  min-height: 12.5rem;
+  max-height: 12.5rem;
+}
+
+.affiliates-page #affiliates-dashboard .grai-referral-dash-panel {
+  border: 1px dashed #ff69b4;
+  border-radius: 12px;
+}
+
+[data-theme='light'] .affiliates-page #affiliates-dashboard .grai-referral-dash-panel {
   border-color: #e91e8c;
 }
 
-.affiliates-terms-title {
-  margin: 0 0 0.45rem;
+[data-theme='light'] .affiliates-page #affiliates-dashboard .grai-referral-dash:has(.grai-referral-dash-body:not(.is-open)) .grai-referral-dash-header {
+  border-color: #e91e8c;
 }
 
-.affiliates-terms.is-collapsed .affiliates-terms-title {
-  margin-bottom: 0;
+@media (min-width: 981px) {
+  .affiliates-page #affiliates-dashboard .grai-referral-dash-grid {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 0;
+  }
+
+  .affiliates-page #affiliates-dashboard .grai-referral-dash-graph {
+    height: 32rem;
+  }
+
+  .affiliates-page #affiliates-dashboard .grai-referral-dash-side,
+  .affiliates-page #affiliates-dashboard .grai-referral-dash-panel {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
 }
 
-.affiliates-terms .grai-referral-dash-collapse.is-collapsed .grai-donut-legend-toggle-icon {
-  transform: rotate(-90deg);
+.affiliates-program-modal .hiw-modal-body {
+  min-width: 0;
 }
 
 .affiliates-terms-body {
@@ -201,10 +264,6 @@
   flex-direction: column;
   gap: 0.9rem;
   min-width: 0;
-}
-
-.affiliates-terms-body[hidden] {
-  display: none;
 }
 
 .affiliates-terms-pills {

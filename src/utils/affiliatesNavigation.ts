@@ -30,6 +30,8 @@ export function navigateToAffiliatesSection(section: AffiliatesSection): void {
 
   window.dispatchEvent(new CustomEvent<AffiliatesSection>('affiliates-section-nav', { detail: section }))
 
+  if (section === 'program') return
+
   window.setTimeout(() => {
     document.getElementById(AFFILIATES_SECTION_IDS[section])?.scrollIntoView({
       behavior: 'smooth',
