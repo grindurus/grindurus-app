@@ -1470,6 +1470,20 @@ export function GraiReferralTree({
   // Poach sits under the selected graph node (same as expanded / claim toolbar).
   const nodeToolbarPanel = claimPanel ?? (selectedId ? poachPanel : null)
 
+  const claimMapTitle = (
+    <h3 className="grai-referral-dash-title grai-referral-dash-graph-map-heading">
+      Claim Map
+      <span className="grai-referral-dash-network">
+        <GraiCaNetworkSelect
+          chainKind={chainKind}
+          chainId={networkChainId}
+          solanaCluster={networkSolanaCluster}
+          ariaLabel="Select claim map network"
+        />
+      </span>
+    </h3>
+  )
+
   const dashboardMapTitle = (
     <h3 className="grai-referral-dash-title grai-referral-dash-graph-map-heading">
       <button
@@ -1547,7 +1561,7 @@ export function GraiReferralTree({
           open={legendOpen}
           onToggle={() => setLegendOpen((open) => !open)}
           mapTitle={layout === 'graph-only' ? 'Claim Map' : 'Affiliates Map'}
-          titleContent={layout === 'graph-only' ? undefined : dashboardMapTitle}
+          titleContent={layout === 'graph-only' ? claimMapTitle : dashboardMapTitle}
         />
         <GraphExpandControl
           expanded={graphExpanded}

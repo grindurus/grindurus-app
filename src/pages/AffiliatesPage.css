@@ -137,7 +137,6 @@
   min-width: 0;
   justify-content: center;
   box-sizing: border-box;
-  padding-bottom: 1rem;
 }
 
 @media (max-width: 980px) {
@@ -188,11 +187,11 @@
 
 .affiliates-page #affiliates-dashboard .grai-referral-dash-graph-legend-panel {
   margin: 0 !important;
-  padding: 1rem 1.1rem 0;
+  padding: 0.55rem 1.1rem 0 0.55rem;
 }
 
 .affiliates-page #affiliates-dashboard .grai-referral-dash:has(.grai-referral-dash-body:not(.is-open)) .grai-referral-dash-header {
-  padding: 1rem 1.1rem 1.05rem;
+  padding: 0.55rem 1.1rem 0.55rem 0.55rem;
   border: 1px dashed #ff69b4;
   border-radius: 12px;
   box-sizing: border-box;
@@ -207,12 +206,55 @@
   font-size: 0.95rem;
 }
 
+.affiliates-page #affiliates-dashboard .grai-referral-dash-graph-map-heading .grai-referral-dash-title-action,
+.affiliates-page #affiliates-dashboard .grai-referral-dash-header .grai-referral-dash-title-action {
+  margin-left: -0.2rem;
+}
+
+.affiliates-page #affiliates-dashboard .grai-referral-dash-graph-map-heading .wallet-network-select.is-grai-compact .grai-grinders-network-select-value,
+.affiliates-page #affiliates-dashboard .grai-referral-dash-header .wallet-network-select.is-grai-compact .grai-grinders-network-select-value {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+}
+
+.affiliates-page #affiliates-dashboard .grai-referral-dash-graph-map-heading .wallet-network-select.is-grai-compact .wallet-network-select-btn.grai-grinders-network-select-btn,
+.affiliates-page #affiliates-dashboard .grai-referral-dash-header .wallet-network-select.is-grai-compact .wallet-network-select-btn.grai-grinders-network-select-btn {
+  padding: 0.16rem 0.38rem;
+  border: 1px solid color-mix(in srgb, #ff69b4 55%, transparent);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--bg-primary, #0a0a0a) 88%, transparent);
+  box-sizing: border-box;
+}
+
+.affiliates-page #affiliates-dashboard .grai-referral-dash-graph-map-heading .wallet-network-select.is-grai-compact .wallet-network-select-btn.grai-grinders-network-select-btn:hover,
+.affiliates-page #affiliates-dashboard .grai-referral-dash-graph-map-heading .wallet-network-select.is-grai-compact .wallet-network-select-btn.grai-grinders-network-select-btn[aria-expanded='true'],
+.affiliates-page #affiliates-dashboard .grai-referral-dash-header .wallet-network-select.is-grai-compact .wallet-network-select-btn.grai-grinders-network-select-btn:hover,
+.affiliates-page #affiliates-dashboard .grai-referral-dash-header .wallet-network-select.is-grai-compact .wallet-network-select-btn.grai-grinders-network-select-btn[aria-expanded='true'] {
+  border-color: #ff69b4;
+  opacity: 1;
+}
+
+[data-theme='light'] .affiliates-page #affiliates-dashboard .grai-referral-dash-graph-map-heading .wallet-network-select.is-grai-compact .wallet-network-select-btn.grai-grinders-network-select-btn,
+[data-theme='light'] .affiliates-page #affiliates-dashboard .grai-referral-dash-header .wallet-network-select.is-grai-compact .wallet-network-select-btn.grai-grinders-network-select-btn {
+  border-color: color-mix(in srgb, #e91e8c 55%, transparent);
+  background: color-mix(in srgb, #fff 88%, transparent);
+}
+
+[data-theme='light'] .affiliates-page #affiliates-dashboard .grai-referral-dash-graph-map-heading .wallet-network-select.is-grai-compact .wallet-network-select-btn.grai-grinders-network-select-btn:hover,
+[data-theme='light'] .affiliates-page #affiliates-dashboard .grai-referral-dash-graph-map-heading .wallet-network-select.is-grai-compact .wallet-network-select-btn.grai-grinders-network-select-btn[aria-expanded='true'],
+[data-theme='light'] .affiliates-page #affiliates-dashboard .grai-referral-dash-header .wallet-network-select.is-grai-compact .wallet-network-select-btn.grai-grinders-network-select-btn:hover,
+[data-theme='light'] .affiliates-page #affiliates-dashboard .grai-referral-dash-header .wallet-network-select.is-grai-compact .wallet-network-select-btn.grai-grinders-network-select-btn[aria-expanded='true'] {
+  border-color: #e91e8c;
+}
+
 @media (max-width: 768px) {
   .affiliates-page #affiliates-dashboard .grai-referral-dash-graph-map-heading .wallet-network-select-btn,
   .affiliates-page #affiliates-dashboard .grai-referral-dash-header .wallet-network-select-btn {
     min-height: 0;
     height: auto;
-    padding: 0;
+    padding: 0.16rem 0.38rem;
   }
 }
 
