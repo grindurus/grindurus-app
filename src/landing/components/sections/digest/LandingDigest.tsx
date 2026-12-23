@@ -247,10 +247,6 @@ function formatTeaser(nums: TeaserNums): TeaserFrame {
   }
 }
 
-function idleTeaserFrame(): TeaserFrame {
-  return formatTeaser(idleTeaserNums())
-}
-
 let rememberedTeaser: TeaserNums | null = null
 
 function initialTeaserNums(): TeaserNums {
