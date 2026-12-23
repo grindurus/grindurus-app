@@ -952,6 +952,42 @@
   }
 }
 
+/* Compact digest landing: keep the footer inside the short page. */
+.landing-root.landing-root--digest footer {
+  padding-top: 0.65rem;
+  padding-bottom: 0.65rem;
+}
+
+@media (max-width: 759px) {
+  .landing-root.landing-root--digest footer {
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
+  }
+
+  .landing-root.landing-root--digest footer a[href^='http'],
+  .landing-root.landing-root--digest footer a[href^='mailto'] {
+    width: 1.85rem;
+    height: 1.85rem;
+  }
+}
+
+.landing-root.landing-root--digest footer > div[aria-hidden] {
+  display: none;
+}
+
+.landing-root.landing-root--digest footer > div.relative {
+  gap: 0.45rem;
+}
+
+.landing-root.landing-root--digest footer > div.relative > div {
+  gap: 0.4rem;
+}
+
+.landing-root.landing-root--digest footer span {
+  font-size: 1.05rem;
+  line-height: 1.15;
+}
+
 /* Footer legal links: beat UA / visited blue; keep underline */
 .landing-root footer nav[aria-label='Legal'] a,
 .landing-root footer nav[aria-label='Legal'] a:link,

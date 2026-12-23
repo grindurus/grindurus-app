@@ -17,7 +17,7 @@ Agent notes:
 - Prefer docs Markdown URLs (append `.md` to any docs page). Docs map: https://docs.grindurus.xyz/ (SUMMARY: Manifesto, Overview, Protocol, GRAI, Grinders, Developers, Links)
 - Pre-mainnet / TGE TBD — networks, listed assets, and tokenomics may change; verify against current docs before stating live deployment details
 - GRAI is not a directional prediction product. Yield comes from harvesting volatility (DIRECT + INVERSE), not from forecasting price
-- Unlocked wallet GRAI earns nothing. Only locked, unvoted GRAI earns asset dividends after `distribute`
+- Unlocked wallet GRAI earns nothing. Locked GRAI earns asset dividends after `distribute`, including locked GRAI voted toward liquidation
 - While the fund is live (GRINDING) there is no protocol redeem; exit is secondary market, unlock, bribe, or post-quorum liquidation → redeem
 - Architecturally two modules: **GRAI** holds and pays out on-chain; **Grinders** decide and trade (off-chain + thin on-chain custody)
 - Backtests on `/backtest` are paid (x402 USDC or promocode), not free public API scrapes

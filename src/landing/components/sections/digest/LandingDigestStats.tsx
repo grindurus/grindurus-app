@@ -1,0 +1,47 @@
+import { useToreadorGrinderTable } from '../../../../hooks/useToreadorGrinderTable'
+import { formatGrinderUsdTotal } from '../../../../grai/formatGrinderUsd'
+import { summarizeGrinderTableRows } from '../../../../toreador/grinderTable'
+
+/** Same modeled band as the GRAI deposit panel and the previous landing plaque. */
+const INDICATIVE_APR_RANGE = '5%–83%'
+
+export function LandingDigestStats() {
+  const { rows, summary, isBootstrapped, isLive, isToreadorUnavailable } = useToreadorGrinderTable()
+  const fromRows = summarizeGrinderTableRows(rows)
+  const active = fromRows.activeGrinders
+  const total = fromRows.totalGrinders
+  const tvl = summary.totalValueLocked || fromRows.totalValueLocked
+
+  const pending = !isBootstrapped
+  const missing = isToreadorUnavailable
+
+  const grindersValue = pending ? '…' : missing ? '—' : `${active}/${total}`
+  const tvlValue = pending ? '…' : missing ? '—' : formatGrinderUsdTotal(tvl)
+
+  return (
+    <dl className="landing-digest__stats" aria-label="Live fund stats">
+      <div>
+        <dt>
+          <span className={`landing-digest__live${isLive ? '' : ' is-off'}`} aria-hidden="true" />
+          Live
+        </dt>
+        <dd>{grindersValue}</dd>
+        <span className="landing-digest__stats-unit">Grinders</span>
+        <p>Active bots managing the fund assets</p>
+      </div>
+      <div>
+        <dt>Total value locked</dt>
+        <dd>{tvlValue}</dd>
+        <p>Custodians and Grinders</p>
+      </div>
+      <div>
+        <dt>Indexed yield</dt>
+        <dd className="is-yield">
+          {INDICATIVE_APR_RANGE}
+          <span>Indicative APR</span>
+        </dd>
+        <p>Modeled range, low vol to high vol</p>
+      </div>
+    </dl>
+  )
+}
