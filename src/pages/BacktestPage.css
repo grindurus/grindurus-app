@@ -8949,6 +8949,61 @@
     --reel-frame-h: 6.4rem;
   }
 
+  /* Phone: tag left, amounts top-right, chart full width under them. */
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "tag readout"
+      "chart chart";
+    align-items: start;
+    column-gap: 0.55rem;
+    row-gap: 0.35rem;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-tag {
+    grid-area: tag;
+    align-self: center;
+    text-align: left;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot > .backtest-create-reel-body,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory > .backtest-create-reel-swap,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield > .backtest-create-reel-swap,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-swap-pane.is-active,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-swap-pane.is-active,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-swap-pane.is-active > .backtest-create-reel-body,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-swap-pane.is-active > .backtest-create-reel-body {
+    display: contents;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-swap-pane:not(.is-active),
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-swap-pane:not(.is-active) {
+    display: none;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-window {
+    grid-area: chart;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines {
+    grid-area: readout;
+    width: auto;
+    padding: 0;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-stack {
+    align-items: flex-end;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-line {
+    white-space: nowrap;
+  }
+
   @keyframes backtest-create-spin {
     100% {
       transform: translateY(calc(var(--reel-frame-h, 6.4rem) * -5));

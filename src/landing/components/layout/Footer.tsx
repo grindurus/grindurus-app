@@ -96,29 +96,21 @@ export default function Footer() {
         </svg>
       </div>
 
-      <div className="relative z-10 mx-auto flex max-w-[1280px] flex-col items-center gap-6 px-4 text-center sm:flex-row sm:items-end sm:justify-between sm:gap-8 sm:px-8 sm:text-left">
-        <Link to="/" className="shrink-0 no-underline" aria-label="GrindURUS home">
-          <span
-            className="inline-block whitespace-nowrap font-mono text-[1.75rem] font-semibold uppercase tracking-wide text-transparent bg-shimmer-size bg-clip-text animate-shimmer sm:text-4xl md:text-5xl"
-            style={{ backgroundImage: 'linear-gradient(90deg, #ff69b4, #ffffff, #ff1493, #ffffff, #ff69b4)' }}
-          >
-            GrindURUS
+      <div className="relative z-10 mx-auto flex max-w-[1280px] flex-col items-center gap-6 px-4 text-center sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:px-8 sm:text-left">
+        <p className="m-0 font-mono text-xs leading-relaxed text-white/85 sm:text-sm">
+          © GrindURUS 2026. All rights reserved.
+          <span className="mx-1.5 text-white/35" aria-hidden>
+            ·
           </span>
-        </Link>
+          <a
+            href="/llms.txt"
+            rel="describedby"
+            className="underline decoration-white/30 underline-offset-2 transition-opacity hover:opacity-70"
+          >
+            llms.txt
+          </a>
+        </p>
         <div className="flex w-full max-w-md flex-col items-center gap-3 sm:w-auto sm:max-w-none sm:items-end">
-          <p className="m-0 font-mono text-xs leading-relaxed text-white/85 sm:text-sm">
-            © GrindURUS 2026. All rights reserved.
-            <span className="mx-1.5 text-white/35" aria-hidden>
-              ·
-            </span>
-            <a
-              href="/llms.txt"
-              rel="describedby"
-              className="underline decoration-white/30 underline-offset-2 transition-opacity hover:opacity-70"
-            >
-              llms.txt
-            </a>
-          </p>
           <nav
             className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 font-mono text-[0.7rem] sm:justify-end sm:gap-x-4 sm:text-xs"
             aria-label="Legal"

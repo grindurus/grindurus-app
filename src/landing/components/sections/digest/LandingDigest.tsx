@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   APP_AFFILIATE,
@@ -49,11 +49,298 @@ const YIELD_CORE = [
   { symbol: 'BTC', src: btcSvg },
 ] as const
 
-function Icon({ children }: { children: ReactNode }) {
+const TEASER_QUOTES = ['USDT', 'USDC'] as const
+const TEASER_PERIOD_MIN_DAYS = 3
+const TEASER_BASES = [
+  { symbol: 'ETH', min: 1800, max: 4200 },
+  { symbol: 'SOL', min: 80, max: 240 },
+  { symbol: 'BTC', min: 42000, max: 98000 },
+  { symbol: 'UNI', min: 4, max: 16 },
+  { symbol: 'AAVE', min: 80, max: 280 },
+  { symbol: 'POL', min: 0.2, max: 0.9 },
+  { symbol: 'HYPE', min: 12, max: 48 },
+] as const
+
+type TeaserFrame = {
+  quote: string
+  base: string
+  period: string
+  spot: string
+  startQuote: string
+  startBase: string
+  quoteAmt: string
+  baseAmt: string
+  pnlQuote: string
+  pnlBase: string
+  startMark: string
+  inventoryMark: string
+  yieldMark: string
+}
+
+function pick<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)]
+}
+
+function formatTeaserPeriod(days: number) {
+  if (days < 30) return `${days} days`
+  const months = Math.min(13, Math.max(1, Math.round(days / 30)))
+  return months === 1 ? '1 month' : `${months} months`
+}
+
+function drawTeaserPeriod() {
+  if (Math.random() < 0.4) {
+    const days = TEASER_PERIOD_MIN_DAYS + Math.floor(Math.random() * (30 - TEASER_PERIOD_MIN_DAYS))
+    return formatTeaserPeriod(days)
+  }
+  const months = 1 + Math.floor(Math.random() * 13)
+  return months === 1 ? '1 month' : `${months} months`
+}
+
+function nextTeaserPeriod(prev?: string | null) {
+  let label = drawTeaserPeriod()
+  let guard = 0
+  while (prev && label === prev && guard < 10) {
+    label = drawTeaserPeriod()
+    guard += 1
+  }
+  return label
+}
+
+function fmtCompact(n: number, d = 2) {
+  const abs = Math.abs(n)
+  if (abs < 1e-8) return (0).toFixed(d)
+  if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`
+  if (abs >= 10_000) return `${Math.round(n / 1_000)}K`
+  if (abs >= 100) return n.toFixed(Math.min(d, 2))
+  if (abs >= 1) return n.toFixed(d)
+  return n.toFixed(Math.max(d, 4))
+}
+
+function fmtSigned(n: number, d: number) {
+  const v = Math.abs(n) < 1e-8 ? 0 : n
+  return `${v >= 0 ? '+' : ''}${fmtCompact(v, d)}`
+}
+
+function fmtMark(n: number, signed = false) {
+  if (signed) {
+    const v = Math.abs(n) < 1e-8 ? 0 : n
+    return `${v >= 0 ? '+' : '-'}$${Math.abs(v).toFixed(2)}`
+  }
+  return `$${n.toFixed(2)}`
+}
+
+type TeaserCharts = {
+  price: number[]
+  inventory: number[]
+  yield: number[]
+}
+
+type TeaserNums = {
+  quote: string
+  base: string
+  period: string
+  spot: number | null
+  startQuote: number
+  startBase: number
+  quoteAmt: number
+  baseAmt: number
+  pnlQuote: number
+  pnlBase: number
+  charts: TeaserCharts | null
+}
+
+const PRICE_X = [0, 27.5, 55, 82.5, 110, 137.5, 165, 192.5, 220]
+const AREA_X = [0, 27.5, 55, 82.5, 110, 137.5, 165, 192.5, 220]
+
+function clamp(n: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, n))
+}
+
+function walkSeries(count: number, start: number, min: number, max: number, step: number, drift = 0) {
+  const ys = [clamp(start, min, max)]
+  for (let i = 1; i < count; i++) {
+    ys.push(clamp(ys[i - 1] + (Math.random() - 0.5) * step + drift, min, max))
+  }
+  return ys
+}
+
+function nextTeaserCharts(): TeaserCharts {
+  const yieldStart = 58 + Math.random() * 10
+  return {
+    price: walkSeries(PRICE_X.length, 24 + Math.random() * 40, 16, 70, 28),
+    inventory: walkSeries(AREA_X.length, 28 + Math.random() * 28, 20, 66, 22),
+    yield: walkSeries(AREA_X.length, yieldStart, 18, 70, 14, -3.4),
+  }
+}
+
+function lerpSeries(from: number[], to: number[], t: number) {
+  return to.map((y, i) => lerp(from[i] ?? y, y, t))
+}
+
+function smoothPath(xs: readonly number[], ys: number[]) {
+  let d = `M${xs[0]} ${ys[0].toFixed(1)}`
+  for (let i = 1; i < xs.length; i++) {
+    const cx = ((xs[i - 1] + xs[i]) / 2).toFixed(1)
+    d += `C${cx} ${ys[i - 1].toFixed(1)} ${cx} ${ys[i].toFixed(1)} ${xs[i]} ${ys[i].toFixed(1)}`
+  }
+  return d
+}
+
+function areaPath(xs: readonly number[], ys: number[], bottom = 78) {
+  return `${smoothPath(xs, ys)}L${xs[xs.length - 1]} ${bottom}L${xs[0]} ${bottom}Z`
+}
+
+const IDLE_PRICE = [28, 30, 46, 66, 52, 30, 16, 34, 64]
+
+function priceMarkers(ys: number[]) {
+  return ys.map((y, i) => ({ x: Math.min(214, Math.max(6, PRICE_X[i])), y }))
+}
+
+function idleTeaserNums(): TeaserNums {
+  return {
+    quote: 'USDT',
+    base: 'ETH',
+    period: nextTeaserPeriod(),
+    spot: null,
+    startQuote: 1_000_000,
+    startBase: 0,
+    quoteAmt: 1_000_000,
+    baseAmt: 0,
+    pnlQuote: 0,
+    pnlBase: 0,
+    charts: null,
+  }
+}
+
+function formatTeaser(nums: TeaserNums): TeaserFrame {
+  if (nums.spot == null) {
+    return {
+      quote: nums.quote,
+      base: nums.base,
+      period: nums.period,
+      spot: '—',
+      startQuote: '1.00M',
+      startBase: '0.0000',
+      quoteAmt: '1.00M',
+      baseAmt: '0.0000',
+      pnlQuote: '+0.00',
+      pnlBase: '+0.0000',
+      startMark: '—',
+      inventoryMark: '—',
+      yieldMark: '—',
+    }
+  }
+  return {
+    quote: nums.quote,
+    base: nums.base,
+    period: nums.period,
+    spot: fmtCompact(nums.spot, 2),
+    startQuote: fmtCompact(nums.startQuote, 2),
+    startBase: fmtCompact(nums.startBase, 4),
+    quoteAmt: fmtCompact(nums.quoteAmt, 2),
+    baseAmt: fmtCompact(nums.baseAmt, 4),
+    pnlQuote: fmtSigned(nums.pnlQuote, 2),
+    pnlBase: fmtSigned(nums.pnlBase, 4),
+    startMark: fmtMark(nums.startQuote + nums.startBase * nums.spot),
+    inventoryMark: fmtMark(nums.quoteAmt + nums.baseAmt * nums.spot),
+    yieldMark: fmtMark(nums.pnlQuote + nums.pnlBase * nums.spot, true),
+  }
+}
+
+function idleTeaserFrame(): TeaserFrame {
+  return formatTeaser(idleTeaserNums())
+}
+
+let rememberedTeaser: TeaserNums | null = null
+
+function initialTeaserNums(): TeaserNums {
+  if (!rememberedTeaser) rememberedTeaser = idleTeaserNums()
+  return rememberedTeaser
+}
+
+function nextTeaserNums(prev?: TeaserNums | null): TeaserNums {
+  let quote = pick(TEASER_QUOTES)
+  let base = pick(TEASER_BASES)
+  if (prev) {
+    let guard = 0
+    while (quote === prev.quote && base.symbol === prev.base && guard < 12) {
+      quote = pick(TEASER_QUOTES)
+      base = pick(TEASER_BASES)
+      guard += 1
+    }
+    if (quote === prev.quote && base.symbol === prev.base) {
+      const bases = TEASER_BASES.filter((item) => item.symbol !== prev.base)
+      base = pick(bases.length > 0 ? bases : TEASER_BASES)
+    }
+  }
+  const spot = base.min + Math.random() * (base.max - base.min)
+  const startQuote = 80_000 + Math.random() * 1_400_000
+  const startBase = Math.random() < 0.45 ? 0 : Math.random() * 18
+  const pnlQuote = Math.random() * startQuote * 0.18
+  const pnlBase = Math.random() * Math.max(startBase, 1) * 0.35
+  return {
+    quote,
+    base: base.symbol,
+    period: nextTeaserPeriod(prev?.period),
+    spot,
+    startQuote,
+    startBase,
+    quoteAmt: startQuote + pnlQuote,
+    baseAmt: startBase + pnlBase,
+    pnlQuote,
+    pnlBase,
+    charts: nextTeaserCharts(),
+  }
+}
+
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t
+}
+
+function lerpTeaser(from: TeaserNums, to: TeaserNums, t: number): TeaserNums {
+  return {
+    quote: to.quote,
+    base: to.base,
+    period: to.period,
+    spot: from.spot == null || to.spot == null ? to.spot : lerp(from.spot, to.spot, t),
+    startQuote: lerp(from.startQuote, to.startQuote, t),
+    startBase: lerp(from.startBase, to.startBase, t),
+    quoteAmt: lerp(from.quoteAmt, to.quoteAmt, t),
+    baseAmt: lerp(from.baseAmt, to.baseAmt, t),
+    pnlQuote: lerp(from.pnlQuote, to.pnlQuote, t),
+    pnlBase: lerp(from.pnlBase, to.pnlBase, t),
+    charts:
+      from.charts && to.charts
+        ? {
+            price: lerpSeries(from.charts.price, to.charts.price, t),
+            inventory: lerpSeries(from.charts.inventory, to.charts.inventory, t),
+            yield: lerpSeries(from.charts.yield, to.charts.yield, t),
+          }
+        : to.charts,
+  }
+}
+
+function TeaserReadout({
+  tone,
+  quoteAmt,
+  baseAmt,
+  quote,
+  base,
+  mark,
+}: {
+  tone: 'spot' | 'inventory' | 'yield'
+  quoteAmt: string
+  baseAmt: string
+  quote: string
+  base: string
+  mark: string
+}) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {children}
-    </svg>
+    <span className={`landing-digest__teaser-readout landing-digest__teaser-readout--${tone}`}>
+      <span>{quoteAmt} <i>{quote}</i></span>
+      <span>{baseAmt} <i>{base}</i></span>
+      <span className="landing-digest__teaser-readout-mark">{mark}</span>
+    </span>
   )
 }
 
@@ -108,6 +395,75 @@ const EXITS = [
 
 export function LandingDigest() {
   const founder = TEAM[0]
+  const [teaser, setTeaser] = useState(() => formatTeaser(initialTeaserNums()))
+  const [charts, setCharts] = useState<TeaserCharts | null>(() => rememberedTeaser?.charts ?? null)
+  const [teaserFading, setTeaserFading] = useState(false)
+  const [leverPulled, setLeverPulled] = useState(false)
+  const [leverDragging, setLeverDragging] = useState(false)
+  const [leverAngle, setLeverAngle] = useState(0)
+  const teaserNums = useRef<TeaserNums | null>(rememberedTeaser ?? initialTeaserNums())
+  const teaserBusy = useRef(false)
+  const teaserRaf = useRef(0)
+  const teaserFadeTimer = useRef(0)
+  const leverTimer = useRef(0)
+  const leverDrag = useRef<{ startY: number; angle: number } | null>(null)
+
+  useEffect(() => () => {
+    window.clearTimeout(teaserFadeTimer.current)
+    window.clearTimeout(leverTimer.current)
+    window.cancelAnimationFrame(teaserRaf.current)
+  }, [])
+
+  const pullTeaser = () => {
+    if (teaserBusy.current) return
+    teaserBusy.current = true
+    setLeverPulled(true)
+    setLeverAngle(46)
+    leverTimer.current = window.setTimeout(() => {
+      setLeverPulled(false)
+      setLeverAngle(0)
+    }, 520)
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const show = (nums: TeaserNums) => {
+      rememberedTeaser = nums
+      teaserNums.current = nums
+      setTeaser(formatTeaser(nums))
+      setCharts(nums.charts)
+    }
+    const finish = () => {
+      teaserBusy.current = false
+    }
+    const target = nextTeaserNums(teaserNums.current)
+    const from = teaserNums.current
+    const pairChanged = !from || from.quote !== target.quote || from.base !== target.base || from.spot == null
+    if (reduceMotion || pairChanged) {
+      if (reduceMotion) {
+        show(target)
+        finish()
+        return
+      }
+      setTeaserFading(true)
+      teaserFadeTimer.current = window.setTimeout(() => {
+        show(target)
+        setTeaserFading(false)
+        finish()
+      }, 320)
+      return
+    }
+    const started = performance.now()
+    const step = (now: number) => {
+      const t = Math.min(1, (now - started) / 900)
+      const eased = t * t * (3 - 2 * t)
+      show(lerpTeaser(from, target, eased))
+      if (t < 1) teaserRaf.current = window.requestAnimationFrame(step)
+      else {
+        show(target)
+        finish()
+      }
+    }
+    teaserRaf.current = window.requestAnimationFrame(step)
+  }
 
   return (
     <div className="landing-digest">
@@ -127,7 +483,6 @@ export function LandingDigest() {
         <h2>How it works</h2>
         <ol className="landing-digest__pipe" aria-label="Money flow">
           <li>
-            <span className="landing-digest__pipe-num" aria-hidden="true">1</span>
             <span className="landing-digest__pipe-slot">
               <span className="landing-digest__pipe-visual landing-digest__pipe-visual--tokens">
                 {TOKENS.map((token) => (
@@ -135,12 +490,14 @@ export function LandingDigest() {
                 ))}
               </span>
             </span>
-            <span>Assets</span>
+            <span className="landing-digest__pipe-label">
+              <span className="landing-digest__pipe-num" aria-hidden="true">1</span>
+              Assets
+            </span>
             <span className="landing-digest__pipe-caption">You deposit</span>
           </li>
           <li className="landing-digest__pipe-arrow" aria-hidden="true">→</li>
           <li>
-            <span className="landing-digest__pipe-num" aria-hidden="true">2</span>
             <span className="landing-digest__pipe-slot">
               <span className="landing-digest__pipe-visual landing-digest__pipe-visual--orbit">
                 <span className="landing-digest__orbit" aria-hidden="true">
@@ -157,12 +514,14 @@ export function LandingDigest() {
                 <img src={logo} alt="" />
               </span>
             </span>
-            <span>GRAI</span>
+            <span className="landing-digest__pipe-label">
+              <span className="landing-digest__pipe-num" aria-hidden="true">2</span>
+              GRAI
+            </span>
             <span className="landing-digest__pipe-caption">You Receive Fund Share</span>
           </li>
           <li className="landing-digest__pipe-arrow" aria-hidden="true">→</li>
           <li>
-            <span className="landing-digest__pipe-num" aria-hidden="true">3</span>
             <span className="landing-digest__pipe-slot">
               <span className="landing-digest__pipe-visual landing-digest__pipe-visual--orbit landing-digest__pipe-visual--swarm" aria-hidden="true">
                 <span
@@ -192,7 +551,10 @@ export function LandingDigest() {
                 </span>
               </span>
             </span>
-            <span>Indexed Yield</span>
+            <span className="landing-digest__pipe-label">
+              <span className="landing-digest__pipe-num" aria-hidden="true">3</span>
+              Indexed Yield
+            </span>
             <span className="landing-digest__pipe-caption">Claim Your Indexed Yield</span>
           </li>
         </ol>
@@ -214,22 +576,148 @@ export function LandingDigest() {
       </section>
 
       <section className="landing-digest__section landing-digest__check">
-        <span className="landing-digest__card-icon">
-          <Icon>
-            <path d="M4 19V5" />
-            <path d="M4 19h16" />
-            <path d="m7 14 4-4 3 3 5-6" />
-          </Icon>
-        </span>
-        <div>
-          <h2>Verifiable Yield</h2>
-          <p>
-            Check the performance on selected trading pair and virtual amounts. 1 day = 1{' '}
-            <img className="landing-digest__inline-logo" src={usdcSvg} alt="" />
-            {' '}USDC
-          </p>
+        <h2>Verifiable Yield</h2>
+        <div className="landing-digest__check-slot">
+        <div
+          className={`landing-digest__teaser${teaserFading ? ' is-fading' : ''}`}
+          role="img"
+          aria-label={`Example backtest slot for ${teaser.period}, showing past prices, inventory, and yield.`}
+        >
+          <span className="landing-digest__teaser-chrome" aria-hidden="true" />
+          <span className="landing-digest__teaser-reels">
+            <span className="landing-digest__teaser-step landing-digest__teaser-step--chart">
+              <small>Past prices<span className="landing-digest__teaser-period">{teaser.period}</span></small>
+              <span className="landing-digest__teaser-window">
+                <span className="landing-digest__teaser-spot">
+                  <b>{teaser.spot}</b>
+                  <em>{teaser.quote}/{teaser.base}</em>
+                </span>
+                <svg className="landing-digest__teaser-chart" viewBox="0 0 220 88" preserveAspectRatio="none">
+                  <path d={smoothPath(PRICE_X, charts?.price ?? IDLE_PRICE)} />
+                  {priceMarkers(charts?.price ?? IDLE_PRICE).map((point) => (
+                    <circle key={`${point.x}-${point.y.toFixed(1)}`} cx={point.x} cy={point.y} r="3.6" />
+                  ))}
+                </svg>
+              </span>
+              <TeaserReadout
+                tone="spot"
+                quoteAmt={teaser.startQuote}
+                baseAmt={teaser.startBase}
+                quote={teaser.quote}
+                base={teaser.base}
+                mark={teaser.startMark}
+              />
+            </span>
+            <span className="landing-digest__teaser-step landing-digest__teaser-step--inventory">
+              <small>Inventory</small>
+              <span className="landing-digest__teaser-window">
+                <svg className="landing-digest__teaser-chart landing-digest__teaser-chart--inventory" viewBox="0 0 220 88" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="landing-digest-inventory-fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.32" />
+                      <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    className="landing-digest__teaser-chart-area"
+                    d={charts ? areaPath(AREA_X, charts.inventory) : 'M0 52C30 50 45 24 78 28S120 66 155 60S195 30 220 36V78H0Z'}
+                  />
+                  <path d={charts ? smoothPath(AREA_X, charts.inventory) : 'M0 52C30 50 45 24 78 28S120 66 155 60S195 30 220 36'} />
+                </svg>
+              </span>
+              <TeaserReadout
+                tone="inventory"
+                quoteAmt={teaser.quoteAmt}
+                baseAmt={teaser.baseAmt}
+                quote={teaser.quote}
+                base={teaser.base}
+                mark={teaser.inventoryMark}
+              />
+            </span>
+            <span className="landing-digest__teaser-step landing-digest__teaser-step--yield">
+              <small>Yield</small>
+              <span className="landing-digest__teaser-window">
+                <svg className="landing-digest__teaser-chart landing-digest__teaser-chart--yield" viewBox="0 0 220 88" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="landing-digest-yield-fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#4ade80" stopOpacity="0.34" />
+                      <stop offset="100%" stopColor="#4ade80" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    className="landing-digest__teaser-chart-area"
+                    d={charts ? areaPath(AREA_X, charts.yield) : 'M0 60C30 58 48 34 80 38S125 22 155 30S195 50 220 32V78H0Z'}
+                  />
+                  <path d={charts ? smoothPath(AREA_X, charts.yield) : 'M0 60C30 58 48 34 80 38S125 22 155 30S195 50 220 32'} />
+                </svg>
+              </span>
+              <TeaserReadout
+                tone="yield"
+                quoteAmt={teaser.pnlQuote}
+                baseAmt={teaser.pnlBase}
+                quote={teaser.quote}
+                base={teaser.base}
+                mark={teaser.yieldMark}
+              />
+            </span>
+          </span>
         </div>
-        <Button href={APP_BACKTEST} size="md">
+        <button
+          type="button"
+          className={`landing-digest__teaser-lever${leverPulled ? ' is-pulled' : ''}${leverDragging ? ' is-dragging' : ''}`}
+          aria-label="Sample the slot"
+          style={{ ['--lever-angle' as string]: `${leverAngle}deg` }}
+          onPointerDown={(event) => {
+            if (teaserBusy.current) return
+            if (event.cancelable) event.preventDefault()
+            leverDrag.current = { startY: event.clientY, angle: 0 }
+            setLeverDragging(true)
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }}
+          onPointerMove={(event) => {
+            const drag = leverDrag.current
+            if (!drag) return
+            const angle = Math.max(0, Math.min(46, (event.clientY - drag.startY) * 0.62))
+            drag.angle = angle
+            setLeverAngle(angle)
+          }}
+          onPointerUp={() => {
+            const drag = leverDrag.current
+            leverDrag.current = null
+            setLeverDragging(false)
+            if (!drag) return
+            if (drag.angle >= 20 || drag.angle < 4) pullTeaser()
+            else setLeverAngle(0)
+          }}
+          onPointerCancel={() => {
+            leverDrag.current = null
+            setLeverDragging(false)
+            if (!teaserBusy.current) setLeverAngle(0)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              pullTeaser()
+            }
+          }}
+        >
+          <span className="landing-digest__teaser-lever-arm" aria-hidden="true">
+            <span className="landing-digest__teaser-lever-grip">
+              <span className="landing-digest__teaser-lever-grip-top" />
+            </span>
+            <span className="landing-digest__teaser-lever-collar" />
+            <span className="landing-digest__teaser-lever-shaft" />
+          </span>
+          <span className="landing-digest__teaser-lever-hub" aria-hidden="true">
+            <span className="landing-digest__teaser-lever-ball" />
+          </span>
+          <span className="landing-digest__teaser-lever-label" aria-hidden="true">sample</span>
+        </button>
+        </div>
+        <p className="landing-digest__check-note">
+          Backtest uses the grinder algorithm to verify Indicative APR.
+        </p>
+        <Button href={APP_BACKTEST} size="md" className="landing-digest__check-cta">
           Launch Backtest
         </Button>
       </section>
@@ -301,7 +789,7 @@ export function LandingDigest() {
           <span>
             Yield depends on market price volatility{' '}
             <span className="landing-digest__sigma" aria-label="sigma">σ</span>
-            {' '}and Grinders risks mitigation framework.
+            {' '}and Grinders' risk mitigation framework.
           </span>
           <span>
             <img className="landing-digest__inline-logo" src={logo} alt="" />
