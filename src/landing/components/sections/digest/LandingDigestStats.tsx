@@ -35,11 +35,9 @@ export function LandingDigestStats() {
         <p>Custodians and Grinders</p>
       </div>
       <div>
-        <dt>Indexed yield</dt>
-        <dd className="is-yield">
-          {INDICATIVE_APR_RANGE}
-          <span>Indicative APR</span>
-        </dd>
+        <dt>Yield</dt>
+        <dd className="is-yield">{INDICATIVE_APR_RANGE}</dd>
+        <span className="landing-digest__stats-unit">Indicative APR</span>
         <p>Modeled range, low vol to high vol</p>
       </div>
     </dl>

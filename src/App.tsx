@@ -13,6 +13,8 @@ import './App.css'
 function pathNeedsEvmStack(pathname: string): boolean {
   return (
     pathname !== '/' &&
+    pathname !== '/b2b' &&
+    pathname !== '/b2b2c' &&
     pathname !== '/privacy' &&
     pathname !== '/terms' &&
     pathname !== '/risk'
@@ -25,10 +27,12 @@ const GrsPage = lazy(() => import('./pages/GrsPage'))
 const AffiliatesPage = lazy(() => import('./pages/AffiliatesPage'))
 const BacktestPage = lazy(() => import('./pages/BacktestPage'))
 const LandingPage = lazy(() => import('./pages/LandingPage'))
+const B2b2cPage = lazy(() => import('./pages/B2b2cPage'))
 const LegalPage = lazy(() => import('./pages/LegalPage'))
 
 function titleFromPath(pathname: string): string {
   if (pathname === '/') return 'GrindURUS'
+  if (pathname === '/b2b' || pathname === '/b2b2c') return 'Private Infrastructure'
   if (pathname.startsWith('/backtest')) return 'Backtest'
   if (pathname.startsWith('/grinders')) return 'Grinders'
   if (pathname.startsWith('/grs')) return 'GRS'
@@ -183,7 +187,7 @@ function ScrollToTopOnNavigate() {
 function App() {
   const { pathname } = useLocation()
   const { warmEvmStack } = useWalletContext()
-  const isLanding = pathname === '/'
+  const isLanding = pathname === '/' || pathname === '/b2b' || pathname === '/b2b2c'
 
   useEffect(() => {
     document.title = titleFromPath(pathname)
@@ -214,6 +218,21 @@ function App() {
       <main className={isLanding ? 'App-main App-main--landing' : 'App-main'}>
         <Routes>
           <Route path="/" element={<LandingRoute />} />
+          <Route
+            path="/b2b"
+            element={
+              <Suspense
+                fallback={
+                  <div className="App-main-loading" role="status">
+                    Loading…
+                  </div>
+                }
+              >
+                <B2b2cPage />
+              </Suspense>
+            }
+          />
+          <Route path="/b2b2c" element={<Navigate to="/b2b" replace />} />
           <Route path="/grai" element={<GraiRoute />} />
           <Route path="/grinders" element={<GrindersRoute />} />
           <Route path="/grs" element={<GrsRoute />} />

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   APP_AFFILIATE,
+  APP_B2B,
   APP_BACKTEST,
   APP_EXIT_LIQUIDATION,
   APP_EXIT_SWAP,
@@ -51,6 +52,8 @@ const YIELD_CORE = [
 
 const TEASER_QUOTES = ['USDT', 'USDC'] as const
 const TEASER_PERIOD_MIN_DAYS = 3
+const INDICATIVE_APR_MIN = 0.05
+const INDICATIVE_APR_MAX = 0.83
 const TEASER_BASES = [
   { symbol: 'ETH', min: 1800, max: 4200 },
   { symbol: 'SOL', min: 80, max: 240 },
@@ -106,6 +109,29 @@ function nextTeaserPeriod(prev?: string | null) {
   return label
 }
 
+function teaserPeriodDays(period: string) {
+  const dayMatch = /^(\d+) days$/.exec(period)
+  if (dayMatch) return Number(dayMatch[1])
+  const monthMatch = /^(\d+) months?$/.exec(period)
+  if (monthMatch) return Number(monthMatch[1]) * 30
+  return TEASER_PERIOD_MIN_DAYS
+}
+
+function teaserYieldForPeriod(startMark: number, period: string) {
+  const days = Math.max(TEASER_PERIOD_MIN_DAYS, teaserPeriodDays(period))
+  const apr = INDICATIVE_APR_MIN + Math.random() * (INDICATIVE_APR_MAX - INDICATIVE_APR_MIN)
+  return startMark * apr * (days / 365)
+}
+
+function splitTeaserYield(startBase: number, spot: number, yieldUsd: number) {
+  if (startBase <= 0 || Math.random() < 0.45) {
+    return { pnlQuote: yieldUsd, pnlBase: 0 }
+  }
+  const baseShare = 0.25 + Math.random() * 0.5
+  const pnlBase = (yieldUsd * baseShare) / spot
+  return { pnlQuote: yieldUsd - pnlBase * spot, pnlBase }
+}
+
 function fmtCompact(n: number, d = 2) {
   const abs = Math.abs(n)
   if (abs < 1e-8) return (0).toFixed(d)
@@ -127,6 +153,17 @@ function fmtMark(n: number, signed = false) {
     return `${v >= 0 ? '+' : '-'}$${Math.abs(v).toFixed(2)}`
   }
   return `$${n.toFixed(2)}`
+}
+
+function fmtYieldMark(nums: TeaserNums) {
+  if (nums.spot == null) return '—'
+  const start = nums.startQuote + nums.startBase * nums.spot
+  const yieldUsd = nums.pnlQuote + nums.pnlBase * nums.spot
+  const mark = fmtMark(yieldUsd, true)
+  if (start <= 0) return mark
+  const pct = (yieldUsd / start) * 100
+  const signedPct = `${pct >= 0 ? '+' : '-'}${Math.abs(pct).toFixed(2)}%`
+  return `${mark} (${signedPct})`
 }
 
 type TeaserCharts = {
@@ -243,7 +280,7 @@ function formatTeaser(nums: TeaserNums): TeaserFrame {
     pnlBase: fmtSigned(nums.pnlBase, 4),
     startMark: fmtMark(nums.startQuote + nums.startBase * nums.spot),
     inventoryMark: fmtMark(nums.quoteAmt + nums.baseAmt * nums.spot),
-    yieldMark: fmtMark(nums.pnlQuote + nums.pnlBase * nums.spot, true),
+      yieldMark: fmtYieldMark(nums),
   }
 }
 
@@ -272,12 +309,13 @@ function nextTeaserNums(prev?: TeaserNums | null): TeaserNums {
   const spot = base.min + Math.random() * (base.max - base.min)
   const startQuote = 80_000 + Math.random() * 1_400_000
   const startBase = Math.random() < 0.45 ? 0 : Math.random() * 18
-  const pnlQuote = Math.random() * startQuote * 0.18
-  const pnlBase = Math.random() * Math.max(startBase, 1) * 0.35
+  const period = nextTeaserPeriod(prev?.period)
+  const startMark = startQuote + startBase * spot
+  const { pnlQuote, pnlBase } = splitTeaserYield(startBase, spot, teaserYieldForPeriod(startMark, period))
   return {
     quote,
     base: base.symbol,
-    period: nextTeaserPeriod(prev?.period),
+    period,
     spot,
     startQuote,
     startBase,
@@ -464,8 +502,23 @@ export function LandingDigest() {
   return (
     <div className="landing-digest">
       <section className="landing-digest__hero">
-        <h1>Onchain Hedge Fund</h1>
-        <p className="landing-digest__tagline">Turning Market Volatility into Indexed Yield</p>
+        <h1>
+          <img src={logo} alt="" />
+          <span>GRAI</span>
+        </h1>
+        <h2 className="landing-digest__hero-name" aria-label="GRinders Artificial Index">
+          <span aria-hidden="true">
+            {[...'GRinders Artificial Index'].map((ch, index) => (
+              <span
+                key={`${ch}-${index}`}
+                className={ch !== ' ' && ch === ch.toUpperCase() ? 'is-cap' : undefined}
+              >
+                {ch}
+              </span>
+            ))}
+          </span>
+        </h2>
+        <p className="landing-digest__tagline">Onchain Hedge Fund for turning Volatility into Yield</p>
 
         <LandingDigestStats />
 
@@ -473,6 +526,20 @@ export function LandingDigest() {
           <Button href={APP_HOME} size="md" viewTransition>
             Open App
           </Button>
+        </div>
+
+        <div className="landing-digest__integrated">
+          <h2>Integrated With</h2>
+          <ul className="landing-digest__partners">
+            {INTEGRATED_PARTNERS.map((partner) => (
+              <li key={partner.id}>
+                <a href={partner.href} target="_blank" rel="noopener noreferrer">
+                  <img src={partner.img} alt="" />
+                  <span>{partner.name}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div className="landing-digest__flow">
@@ -487,8 +554,8 @@ export function LandingDigest() {
               </span>
             </span>
             <span className="landing-digest__pipe-label">
-              <span className="landing-digest__pipe-num" aria-hidden="true">1</span>
-              Assets
+              <span className="landing-digest__pipe-num" aria-hidden="true">1.</span>
+              ASSETS
             </span>
             <span className="landing-digest__pipe-caption">You deposit</span>
           </li>
@@ -511,7 +578,7 @@ export function LandingDigest() {
               </span>
             </span>
             <span className="landing-digest__pipe-label">
-              <span className="landing-digest__pipe-num" aria-hidden="true">2</span>
+              <span className="landing-digest__pipe-num" aria-hidden="true">2.</span>
               GRAI
             </span>
             <span className="landing-digest__pipe-caption">You Receive Fund Share</span>
@@ -548,26 +615,12 @@ export function LandingDigest() {
               </span>
             </span>
             <span className="landing-digest__pipe-label">
-              <span className="landing-digest__pipe-num" aria-hidden="true">3</span>
-              Indexed Yield
+              <span className="landing-digest__pipe-num" aria-hidden="true">3.</span>
+              YIELD
             </span>
             <span className="landing-digest__pipe-caption">Claim Your Indexed Yield</span>
           </li>
         </ol>
-        </div>
-
-        <div className="landing-digest__integrated">
-          <h2>Integrated With</h2>
-          <ul className="landing-digest__partners">
-            {INTEGRATED_PARTNERS.map((partner) => (
-              <li key={partner.id}>
-                <a href={partner.href} target="_blank" rel="noopener noreferrer">
-                  <img src={partner.img} alt="" />
-                  <span>{partner.name}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
@@ -582,7 +635,7 @@ export function LandingDigest() {
           <span className="landing-digest__teaser-chrome" aria-hidden="true" />
           <span className="landing-digest__teaser-reels">
             <span className="landing-digest__teaser-step landing-digest__teaser-step--chart">
-              <small>Past prices<span className="landing-digest__teaser-period">{teaser.period}</span></small>
+              <small>Past prices</small>
               <span className="landing-digest__teaser-window">
                 <span className="landing-digest__teaser-spot">
                   <b>{teaser.spot}</b>
@@ -633,6 +686,7 @@ export function LandingDigest() {
             <span className="landing-digest__teaser-step landing-digest__teaser-step--yield">
               <small>Yield</small>
               <span className="landing-digest__teaser-window">
+                <span className="landing-digest__teaser-period">{teaser.period}</span>
                 <svg className="landing-digest__teaser-chart landing-digest__teaser-chart--yield" viewBox="0 0 220 88" preserveAspectRatio="none">
                   <defs>
                     <linearGradient id="landing-digest-yield-fill" x1="0" y1="0" x2="0" y2="1">
@@ -711,7 +765,7 @@ export function LandingDigest() {
         </button>
         </div>
         <p className="landing-digest__check-note">
-          Backtest uses the grinder algorithm to verify Indicative APR.
+          Backtest uses the grinder engine to verify Indicative APR.
         </p>
         <Button href={APP_BACKTEST} size="md" className="landing-digest__check-cta">
           Launch Backtest
@@ -742,7 +796,7 @@ export function LandingDigest() {
 
       <section className="landing-digest__section">
         <h2>Participation</h2>
-        <div className="landing-digest__cards">
+        <div className="landing-digest__cards landing-digest__cards--participation">
           <article>
             <span className="landing-digest__card-num" aria-hidden="true">1</span>
             <h3>Invest</h3>
@@ -763,13 +817,23 @@ export function LandingDigest() {
               <img className="landing-digest__inline-logo" src={logo} alt="" />
               {' '}GRAI directly from voters
             </p>
-            <Link to={APP_EXIT_VOTE}>Open Bribe</Link>
+            <Link to={APP_EXIT_VOTE}>Explore Bribe Map</Link>
           </article>
           <article>
             <span className="landing-digest__card-num" aria-hidden="true">3</span>
             <h3>Affiliate</h3>
             <p>Earn up to <span className="landing-digest__accent">5%</span> revenue share</p>
             <Link to={APP_AFFILIATE}>Become Affiliate</Link>
+          </article>
+          <article>
+            <span className="landing-digest__card-num" aria-hidden="true">4</span>
+            <h3>Poach</h3>
+            <p>
+              Buy affiliate seat in referral tree with{' '}
+              <img className="landing-digest__inline-logo" src={logo} alt="" />
+              {' '}GRAI
+            </p>
+            <Link to={APP_AFFILIATE}>Explore Affiliate Map</Link>
           </article>
         </div>
       </section>
@@ -789,10 +853,14 @@ export function LandingDigest() {
           </span>
           <span>
             <img className="landing-digest__inline-logo" src={logo} alt="" />
-            {' '}GRAI is part of Onchain Hedge Fund infrastructure.{' '}
-            <Link to="/risk">Risk Disclosure</Link>
+            {' '}GRAI is public part of Onchain Hedge Fund infrastructure.
           </span>
         </p>
+        <article className="landing-digest__offer">
+          <h3>Private Infrastructure</h3>
+          <p>Deploy a dedicated, non-custodial instance of the grinder engine for your fund, DAO treasury, or family office.</p>
+          <Link to={APP_B2B}>Request Access →</Link>
+        </article>
         {founder ? (
           <div className="landing-digest__team">
             <img src={founder.photo} alt={founder.fullname} />
