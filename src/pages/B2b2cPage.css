@@ -509,13 +509,15 @@
   }
 }
 
+@media (min-width: 640px) {
+  .b2b2c-page {
+    padding-top: calc(74px + 1.7rem);
+  }
+}
+
 @media (min-width: 900px) {
   .b2b-header__brand span {
     display: inline;
-  }
-
-  .b2b2c-page {
-    padding-top: calc(74px + 1.7rem);
   }
 }
 
