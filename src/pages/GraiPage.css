@@ -4479,23 +4479,43 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
   overflow: visible;
 }
 
-/* Match landing hero “Onchain Hedge Fund” treatment. */
+/* Match landing hero GR·A·I treatment. */
 .grai-action-card.grai-mint .grai-page-subtitle-head--brand {
   --grai-subtitle-head-height: clamp(2.75rem, 7vw, 3.5rem);
 }
 
 .grai-actions-block .grai-page-subtitle.grai-page-subtitle--brand,
 .grai-action-card.grai-mint .grai-page-subtitle.grai-page-subtitle--brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28em;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: clamp(1.85rem, 5.5vw, 2.7rem);
-  font-weight: 900;
-  line-height: 1.2;
+  font-weight: 800;
+  line-height: 1.08;
   letter-spacing: normal;
   text-transform: none;
   white-space: nowrap;
   overflow: visible;
   color: #ff69b4;
   text-shadow: 0 0 20px #000;
+}
+
+.grai-page-subtitle.grai-page-subtitle--brand img {
+  width: 0.92em;
+  height: 0.92em;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+.grai-page-subtitle.grai-page-subtitle--brand .grai-page-subtitle-dot {
+  display: inline-block;
+  margin: 0 0.08em;
+  font-size: 0.42em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 0.18em;
 }
 
 [data-theme='light'] .grai-actions-block .grai-page-subtitle.grai-page-subtitle--brand,
@@ -14006,6 +14026,11 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
   margin-bottom: 0;
 }
 
+.grai-page .grai-liquidation-ops-layout:has(.grai-liquidation-ops-body:not(.is-open)) {
+  /* The hidden panel is a 0-height grid row; drop the gap under the heading. */
+  row-gap: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .grai-liquidation-ops-body {
     transition: none;
@@ -14487,6 +14512,11 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
     box-sizing: border-box;
   }
 
+  .grai-liquidation-ops-block:has(.grai-liquidation-ops-body:not(.is-open)) .grai-liquidation-ops-tabs {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
   .grai-liquidation-ops-tabs .grai-action-switch--ops {
     --grai-ops-switch-pad: 0.12rem;
     --grai-ops-switch-row: auto;
@@ -14784,7 +14814,7 @@ html.grai-status-notices-hidden .grai-page-meta:not(:has(*:not(.grai-page-networ
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  margin: 0 0 1.25rem;
+  margin: 0;
   padding-top: 0.85rem;
   box-sizing: border-box;
 }

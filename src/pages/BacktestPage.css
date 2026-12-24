@@ -5974,6 +5974,55 @@
   opacity: 0.78;
 }
 
+/* Arcade: chart, then the reel tag, then the amounts. */
+.backtest-create-page.is-arcade .backtest-create-reel-body {
+  gap: 0.7rem;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield {
+  gap: 0.38rem;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot > .backtest-create-reel-body,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory > .backtest-create-reel-swap,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield > .backtest-create-reel-swap,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-swap-pane.is-active,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-swap-pane.is-active,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-swap-pane.is-active > .backtest-create-reel-body,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-swap-pane.is-active > .backtest-create-reel-body {
+  display: contents;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-swap-pane:not(.is-active),
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-swap-pane:not(.is-active) {
+  display: none;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-window {
+  order: 1;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-tag {
+  order: 2;
+  margin-top: 0.22rem;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-value.is-peer-lines {
+  order: 3;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .backtest-create-reel-window.is-axis-plot {
   height: var(--reel-frame-h);
   min-height: var(--reel-frame-h);
@@ -8949,24 +8998,25 @@
     --reel-frame-h: 6.4rem;
   }
 
-  /* Phone: tag left, amounts top-right, chart full width under them. */
+  /* Phone: chart, then tag, then amounts under the tag. */
   .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot,
   .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory,
   .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "tag readout"
-      "chart chart";
-    align-items: start;
-    column-gap: 0.55rem;
-    row-gap: 0.35rem;
+      "chart"
+      "tag"
+      "readout";
+    align-items: stretch;
+    row-gap: 0.28rem;
   }
 
   .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-tag {
     grid-area: tag;
     align-self: center;
-    text-align: left;
+    margin-top: 0.28rem;
+    text-align: center;
   }
 
   .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot > .backtest-create-reel-body,
@@ -8990,18 +9040,54 @@
 
   .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines {
     grid-area: readout;
-    width: auto;
+    width: 100%;
     padding: 0;
-    align-items: flex-end;
-    text-align: right;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    align-items: center;
+    text-align: center;
   }
 
   .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-stack {
-    align-items: flex-end;
+    align-items: center;
   }
 
   .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-line {
     white-space: nowrap;
+  }
+
+  /* Phone reels: tag on the left, amounts on the right. */
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "chart chart"
+      "tag readout";
+    column-gap: 0.7rem;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot > .backtest-create-reel-tag,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory > .backtest-create-reel-tag,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield > .backtest-create-reel-tag {
+    justify-self: start;
+    align-self: center;
+    text-align: left;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-stack,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-stack,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-stack {
+    align-items: flex-end;
   }
 
   @keyframes backtest-create-spin {
@@ -9215,15 +9301,18 @@
     font-size: 0.78rem;
   }
 
-  /* Tune panel: same width as belly, docked under face; stack fader rows */
-  .backtest-create-tune-screen {
-    width: calc(100% + 2rem);
-    margin-left: -1rem;
-    margin-right: -1rem;
+  /* Tune panel: rendered width of the tilted controls face, docked under it; stack fader rows */
+  .backtest-create-page.is-arcade .backtest-create-tune-screen,
+  .backtest-create-page.is-arcade .backtest-create-tune-screen.is-open {
+    --tune-face-width: calc((100% - 4px) * 1.0317);
+    width: var(--tune-face-width);
+    margin-left: calc((100% - var(--tune-face-width)) / 2);
+    margin-right: calc((100% - var(--tune-face-width)) / 2);
   }
 
   .backtest-create-tune-screen.is-open {
-    margin: 0.35rem -1rem 0.2rem;
+    margin-top: 0.35rem;
+    margin-bottom: 0.2rem;
   }
 
   .backtest-create-belly-swap.is-arcade-hatch.is-open + .backtest-create-tune-screen.is-open {

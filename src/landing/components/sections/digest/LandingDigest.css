@@ -35,6 +35,15 @@
   text-align: center;
 }
 
+.landing-digest h1 .landing-digest__hero-dot {
+  display: inline-block;
+  margin: 0 0.08em;
+  font-size: 0.42em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 0.18em;
+}
+
 .landing-digest h2.landing-digest__hero-name {
   display: flex;
   align-items: center;
@@ -545,6 +554,14 @@
   line-height: 1;
 }
 
+.landing-digest__card-note--medium {
+  color: #f5c542;
+}
+
+.landing-digest__card-note--hard {
+  color: #ff4d4d;
+}
+
 .landing-digest__card-points {
   margin: 0;
   padding: 0 0 0 1.05rem;
@@ -683,12 +700,17 @@
 }
 
 .landing-digest__teaser-step small {
+  margin-top: 0.15rem;
   color: #fff;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-align: center;
+}
+
+.landing-digest__teaser-step .landing-digest__teaser-readout {
+  margin-top: -0.18rem;
 }
 
 .landing-digest__teaser-period {
@@ -862,6 +884,7 @@
   stroke: none;
 }
 
+.landing-digest .landing-digest__check-risk,
 .landing-digest .landing-digest__check-note {
   margin: 0.35rem 0 0;
   max-width: none;
@@ -870,6 +893,15 @@
   line-height: 1.4;
   text-align: center;
   white-space: nowrap;
+}
+
+.landing-digest .landing-digest__check-risk {
+  margin-top: 0.55rem;
+  font-size: 0.75rem;
+}
+
+.landing-digest .landing-digest__check-note {
+  margin-top: 0.2rem;
 }
 
 .landing-digest__teaser-lever {
@@ -1435,20 +1467,16 @@
   }
 
   .landing-digest__teaser-step {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "label readout"
-      "window window";
-    align-items: start;
-    column-gap: 0.55rem;
-    row-gap: 0.35rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.28rem;
   }
 
   .landing-digest__teaser-step small {
-    grid-area: label;
+    grid-area: auto;
     align-self: center;
-    text-align: left;
+    text-align: center;
   }
 
   .landing-digest__teaser-period {
@@ -1458,20 +1486,22 @@
   }
 
   .landing-digest__teaser-step .landing-digest__teaser-window {
-    grid-area: window;
+    grid-area: auto;
+    width: 100%;
   }
 
   .landing-digest__teaser-step .landing-digest__teaser-readout {
-    grid-area: readout;
-    width: auto;
-    align-items: flex-end;
-    text-align: right;
+    grid-area: auto;
+    width: 100%;
+    align-items: center;
+    text-align: center;
   }
 
   .landing-digest__teaser-step .landing-digest__teaser-readout span {
-    justify-content: flex-end;
+    justify-content: center;
   }
 
+  .landing-digest .landing-digest__check-risk,
   .landing-digest .landing-digest__check-note {
     max-width: 100%;
     white-space: normal;

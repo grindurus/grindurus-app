@@ -14,6 +14,7 @@ import { useEvmWallet } from '../wallets/useEvmWallet'
 import { useSolanaWallet } from '../wallets/useSolanaWallet'
 import { requestSolanaWalletCluster } from '../wallets/requestSolanaWalletCluster'
 import { pinnedGraiSolanaCluster } from '../grai/solanaClusterPin'
+import logo from '@landing/assets/logo.png'
 import './GraiPage.css'
 
 const GRAI_MAINNET_CHAIN_ID = 42161
@@ -158,7 +159,18 @@ function GraiPage() {
         <div className="grai-actions-block" id="grai-actions-section">
           <GraiMintBurnPanel
             actionView="mint"
-            actionSubtitle="Onchain Hedge Fund"
+            actionSubtitle={
+              <>
+                <img src={logo} alt="" />
+                <span aria-label="GRAI">
+                  <span aria-hidden="true">
+                    GR<span className="grai-page-subtitle-dot">·</span>
+                    A<span className="grai-page-subtitle-dot">·</span>
+                    I
+                  </span>
+                </span>
+              </>
+            }
             onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
           />
         </div>

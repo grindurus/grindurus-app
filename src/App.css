@@ -16,6 +16,9 @@
 }
 
 .App-main--landing {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   max-width: none;
   margin: 0;
   padding: 0;

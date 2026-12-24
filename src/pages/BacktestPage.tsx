@@ -3210,7 +3210,7 @@ const BacktestCreate = (() => {
           <div className="backtest-create-xform-sparks" aria-hidden />
           <div className={`backtest-create-reels${isPro ? ' is-pro-charts' : ''}`}>
             <div className="backtest-create-reel is-spot" aria-hidden={isPro}>
-              <div className="backtest-create-reel-tag">Spot price</div>
+              <div className="backtest-create-reel-tag">HODL</div>
               <ReelChart
                 kind="spot"
                 seed={spinSeed + 7}

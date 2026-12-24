@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { APP_B2B } from '../../config'
 
 const SOCIAL_LINKS = [
   { href: 'https://x.com/grindurus', icon: 'x', label: 'X' },
@@ -113,8 +114,14 @@ export default function Footer() {
         <div className="flex w-full max-w-md flex-col items-center gap-3 sm:w-auto sm:max-w-none sm:items-end">
           <nav
             className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 font-mono text-[0.7rem] sm:justify-end sm:gap-x-4 sm:text-xs"
-            aria-label="Legal"
+            aria-label="Footer"
           >
+            <Link
+              to={APP_B2B}
+              className="underline decoration-white/30 underline-offset-2 text-white/80 visited:text-white/80 transition-opacity hover:text-white hover:decoration-white/70 hover:opacity-100"
+            >
+              B2B
+            </Link>
             <Link
               to="/privacy"
               className="underline decoration-white/30 underline-offset-2 text-white/80 visited:text-white/80 transition-opacity hover:text-white hover:decoration-white/70 hover:opacity-100"

@@ -108,7 +108,8 @@
   justify-content: flex-end;
   gap: 0.35rem 1rem;
   min-width: 0;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  max-width: 100%;
   margin: 0;
   padding: 0;
   border: 0;
@@ -197,6 +198,12 @@
 @media (max-width: 768px) {
   .app-footer-container {
     padding: 1.5rem 1rem 1rem;
+  }
+
+  .app-footer-legal {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: flex-start;
   }
 }
 

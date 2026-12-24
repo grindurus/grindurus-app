@@ -73,9 +73,12 @@ function Footer() {
         </div>
 
         <div className="app-footer-bottom">
-          <p className="app-footer-tagline">Turning Price Volatility into Indexed Yields</p>
+          <p className="app-footer-tagline">Turning Price Volatility into Yields</p>
 
           <nav className="app-footer-legal" aria-label="Legal">
+            <Link to="/b2b" className="app-footer-legal-link">
+              B2B
+            </Link>
             <Link to="/privacy" className="app-footer-legal-link">
               Privacy Policy
             </Link>

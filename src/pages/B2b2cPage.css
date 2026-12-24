@@ -231,14 +231,16 @@
   line-height: 1.45;
 }
 
-.b2b2c-page__steps span {
+.b2b2c-page__steps span,
+.b2b2c-page__card-num {
   color: rgba(255, 255, 255, 0.62);
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
 }
 
-.b2b2c-page__steps h3 {
+.b2b2c-page__steps h3,
+.b2b2c-page__card-num + h3 {
   margin-top: 0.28rem;
 }
 

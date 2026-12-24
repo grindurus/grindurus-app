@@ -412,6 +412,7 @@ const EXITS = [
     href: APP_EXIT_VOTE,
     cta: 'Open Vote',
     level: 'medium',
+    note: 'async p2p',
   },
   {
     title: 'Liquidation Ceremony',
@@ -504,7 +505,13 @@ export function LandingDigest() {
       <section className="landing-digest__hero">
         <h1>
           <img src={logo} alt="" />
-          <span>GRAI</span>
+          <span aria-label="GRAI">
+            <span aria-hidden="true">
+              GR<span className="landing-digest__hero-dot">·</span>
+              A<span className="landing-digest__hero-dot">·</span>
+              I
+            </span>
+          </span>
         </h1>
         <h2 className="landing-digest__hero-name" aria-label="GRinders Artificial Index">
           <span aria-hidden="true">
@@ -630,12 +637,11 @@ export function LandingDigest() {
         <div
           className={`landing-digest__teaser${teaserFading ? ' is-fading' : ''}`}
           role="img"
-          aria-label={`Example backtest slot for ${teaser.period}, showing past prices, inventory, and yield.`}
+          aria-label={`Example backtest slot for ${teaser.period}, showing HODL, inventory, and yield.`}
         >
           <span className="landing-digest__teaser-chrome" aria-hidden="true" />
           <span className="landing-digest__teaser-reels">
             <span className="landing-digest__teaser-step landing-digest__teaser-step--chart">
-              <small>Past prices</small>
               <span className="landing-digest__teaser-window">
                 <span className="landing-digest__teaser-spot">
                   <b>{teaser.spot}</b>
@@ -648,6 +654,7 @@ export function LandingDigest() {
                   ))}
                 </svg>
               </span>
+              <small>HODL</small>
               <TeaserReadout
                 tone="spot"
                 quoteAmt={teaser.startQuote}
@@ -658,7 +665,6 @@ export function LandingDigest() {
               />
             </span>
             <span className="landing-digest__teaser-step landing-digest__teaser-step--inventory">
-              <small>Inventory</small>
               <span className="landing-digest__teaser-window">
                 <svg className="landing-digest__teaser-chart landing-digest__teaser-chart--inventory" viewBox="0 0 220 88" preserveAspectRatio="none">
                   <defs>
@@ -674,6 +680,7 @@ export function LandingDigest() {
                   <path d={charts ? smoothPath(AREA_X, charts.inventory) : 'M0 52C30 50 45 24 78 28S120 66 155 60S195 30 220 36'} />
                 </svg>
               </span>
+              <small>Inventory</small>
               <TeaserReadout
                 tone="inventory"
                 quoteAmt={teaser.quoteAmt}
@@ -684,7 +691,6 @@ export function LandingDigest() {
               />
             </span>
             <span className="landing-digest__teaser-step landing-digest__teaser-step--yield">
-              <small>Yield</small>
               <span className="landing-digest__teaser-window">
                 <span className="landing-digest__teaser-period">{teaser.period}</span>
                 <svg className="landing-digest__teaser-chart landing-digest__teaser-chart--yield" viewBox="0 0 220 88" preserveAspectRatio="none">
@@ -701,6 +707,7 @@ export function LandingDigest() {
                   <path d={charts ? smoothPath(AREA_X, charts.yield) : 'M0 60C30 58 48 34 80 38S125 22 155 30S195 50 220 32'} />
                 </svg>
               </span>
+              <small>Yield</small>
               <TeaserReadout
                 tone="yield"
                 quoteAmt={teaser.pnlQuote}
@@ -764,6 +771,11 @@ export function LandingDigest() {
           <span className="landing-digest__teaser-lever-label" aria-hidden="true">sample</span>
         </button>
         </div>
+        <p className="landing-digest__check-risk">
+          Yield depends on market price volatility{' '}
+          <span className="landing-digest__sigma" aria-label="sigma">σ</span>
+          {' '}and Grinders' risk mitigation framework.
+        </p>
         <p className="landing-digest__check-note">
           Backtest uses the grinder engine to verify Indicative APR.
         </p>
@@ -787,7 +799,9 @@ export function LandingDigest() {
               </ul>
               <span className="landing-digest__card-action">
                 <Link to={exit.href}>{exit.cta}</Link>
-                {'note' in exit ? <span className="landing-digest__card-note">{exit.note}</span> : null}
+                {'note' in exit ? (
+                  <span className={`landing-digest__card-note landing-digest__card-note--${exit.level}`}>{exit.note}</span>
+                ) : null}
               </span>
             </article>
           ))}
@@ -801,9 +815,7 @@ export function LandingDigest() {
             <span className="landing-digest__card-num" aria-hidden="true">1</span>
             <h3>Invest</h3>
             <p>
-              Deposit into{' '}
-              <img className="landing-digest__inline-logo" src={logo} alt="" />
-              {' '}GRAI and lock{' '}
+              Deposit assets into{' '}
               <img className="landing-digest__inline-logo" src={logo} alt="" />
               {' '}GRAI
             </p>
@@ -822,14 +834,14 @@ export function LandingDigest() {
           <article>
             <span className="landing-digest__card-num" aria-hidden="true">3</span>
             <h3>Affiliate</h3>
-            <p>Earn up to <span className="landing-digest__accent">5%</span> revenue share</p>
+            <p>Earn up to <span className="landing-digest__accent">5% revenue share</span></p>
             <Link to={APP_AFFILIATE}>Become Affiliate</Link>
           </article>
           <article>
             <span className="landing-digest__card-num" aria-hidden="true">4</span>
             <h3>Poach</h3>
             <p>
-              Buy affiliate seat in referral tree with{' '}
+              Buy the affiliate&apos;s <span className="landing-digest__accent">5% revenue share</span> in referral tree with{' '}
               <img className="landing-digest__inline-logo" src={logo} alt="" />
               {' '}GRAI
             </p>
@@ -846,11 +858,6 @@ export function LandingDigest() {
 
       <section className="landing-digest__close">
         <p className="landing-digest__risk">
-          <span>
-            Yield depends on market price volatility{' '}
-            <span className="landing-digest__sigma" aria-label="sigma">σ</span>
-            {' '}and Grinders' risk mitigation framework.
-          </span>
           <span>
             <img className="landing-digest__inline-logo" src={logo} alt="" />
             {' '}GRAI is public part of Onchain Hedge Fund infrastructure.

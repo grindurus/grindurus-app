@@ -11,7 +11,7 @@ const NODE_WIDTH = 14
 /** Match `.grai-liquidation-ops-row` / escrow body width per hop. */
 const FLOW_WIDTH_REM = 25.3125
 const MIN_SIDE_MARGIN = 96
-/** Extra room for right-column labels (e.g. Referrers / Revenue Share). */
+/** Extra room for right-column labels (e.g. Affiliates / Revenue Share). */
 const MIN_RIGHT_LABEL_MARGIN = 118
 const COLUMN_COUNT = 3
 const LABEL_LINE_HEIGHT = 13
@@ -255,7 +255,7 @@ export function GraiDistributeMoneyFlow({ amountLabel, assetSymbol }: Props) {
         { name: 'Dividends', amountLabel: formatAmountWithSymbol(primaryShare, assetSymbol) },
         { name: 'Treasury', amountLabel: formatAmountWithSymbol(treasuryKept, assetSymbol) },
         {
-          name: 'Referrers\nRevenue Share',
+          name: 'Affiliates\nRevenue Share',
           amountLabel: formatAmountWithSymbol(revenueShareAmount, assetSymbol),
         },
       ],

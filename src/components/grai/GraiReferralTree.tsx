@@ -398,7 +398,7 @@ const ReferralGraphNode = memo(function ReferralGraphNode({ data }: { data: Refe
           </dd>
         </div>
         <div>
-          <dt>Referrer</dt>
+          <dt>Affiliate</dt>
           <dd>
             <GraphCopyAddress address={data.referrer} treasury />
           </dd>
@@ -1388,7 +1388,7 @@ export function GraiReferralTree({
           </span>
         </div>
         <div className="grai-action-metric-row">
-          <span className="grai-action-metric-label">Referrer:</span>
+          <span className="grai-action-metric-label">Affiliate:</span>
           <span className="grai-action-metric-value">
             <CopyableAddressLink
               address={selected.referrer}

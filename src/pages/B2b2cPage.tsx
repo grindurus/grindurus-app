@@ -1,7 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Header from '@landing/components/layout/Header'
-import Footer from '@landing/components/layout/Footer'
 import { APP_BACKTEST, APP_HOME } from '@landing/config'
 import { INTEGRATED_PARTNERS } from '@landing/constants/partners'
 import { TEAM } from '@landing/constants/team'
@@ -38,20 +37,39 @@ const AUDIENCE = [
 
 const OFFER = [
   {
+    num: '01',
     title: 'Asset & Risk Controls',
     body: 'Configure supported trading pairs, chains, position limits, and execution parameters around your mandate.',
   },
   {
+    num: '02',
     title: 'Non-Custodial Execution',
     body: 'GrindURUS never holds client funds in a company wallet. Automation operates strictly within scoped execution permissions without withdrawal rights.',
   },
   {
+    num: '03',
     title: 'Emergency Stop & Exit',
     body: 'Pause automated execution at any time and redeem or move assets directly from your dedicated instance.',
   },
   {
+    num: '04',
     title: 'Monitoring & Reporting',
     body: 'Track trades, inventory changes, PnL, realized drawdown, and model-vs-live reconciliation in a clear reporting flow.',
+  },
+] as const
+
+const VENUE_LINKS = [
+  {
+    title: 'Onchain venue',
+    body: 'Connects through a smart contract.',
+  },
+  {
+    title: 'CEX venue',
+    body: 'Connects through a subaccount.',
+  },
+  {
+    title: 'Broker venue',
+    body: 'Connects through a subaccount.',
   },
 ] as const
 
@@ -146,7 +164,7 @@ export default function B2b2cPage() {
   }
 
   return (
-    <div className="landing-root landing-root--digest flex flex-col min-h-screen bg-black">
+    <div className="landing-root landing-root--digest flex flex-col flex-1 bg-black">
       <Header variant="b2b" />
       <div className="flex-1 relative bg-black">
         <article className="b2b2c-page">
@@ -187,6 +205,7 @@ export default function B2b2cPage() {
             <div className="b2b2c-page__grid b2b2c-page__grid--2">
               {OFFER.map((item) => (
                 <div key={item.title} className="b2b2c-page__card">
+                  <span className="b2b2c-page__card-num">{item.num}</span>
                   <h3>{item.title}</h3>
                   <p>{item.body}</p>
                 </div>
@@ -206,6 +225,14 @@ export default function B2b2cPage() {
                 </li>
               ))}
             </ul>
+            <div className="b2b2c-page__grid b2b2c-page__grid--3">
+              {VENUE_LINKS.map((item) => (
+                <div key={item.title} className="b2b2c-page__card">
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
+                </div>
+              ))}
+            </div>
             <p className="b2b2c-page__note">
               Deployment scope, supported venues, and contract test coverage are reviewed during
               technical onboarding. The stack can be extended to other infrastructure.
@@ -338,7 +365,6 @@ export default function B2b2cPage() {
           </section>
         </article>
       </div>
-      <Footer />
     </div>
   )
 }
