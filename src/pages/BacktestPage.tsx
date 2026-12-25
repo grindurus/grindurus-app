@@ -435,10 +435,6 @@ const BacktestCreate = (() => {
     } | null
   }
 
-  function stripTrailingSlash(url: string) {
-    return url.replace(/\/+$/, '')
-  }
-
   function clampNum(n: number, min: number, max: number) {
     if (!Number.isFinite(n)) return min
     return Math.min(max, Math.max(min, n))
@@ -740,7 +736,7 @@ const BacktestCreate = (() => {
     className?: string
     compactAxis?: boolean
   }) {
-    const { chartW, chartH, leftPath, rightPath, leftTicks, rightTicks, leftRange, rightRange } = plot
+    const { chartW, chartH, leftPath, rightPath, leftTicks, rightTicks, leftRange } = plot
     return (
       <div
         className={`backtest-create-pro-chart-plot${dual ? ' is-dual-axis' : ' is-single-axis'}${className ? ` ${className}` : ''}`}
@@ -823,9 +819,7 @@ const BacktestCreate = (() => {
     valueHeader,
     valueLines,
     leftSeries,
-    rightSeries,
     leftStroke,
-    rightStroke,
   }: {
     kind: ReelKind
     seed: number
@@ -1367,7 +1361,6 @@ const BacktestCreate = (() => {
     label,
     value,
     onChange,
-    step,
     min = 0,
     max = 1e12,
     decimals = 2,
@@ -1739,9 +1732,9 @@ const BacktestCreate = (() => {
       loopPeriod: 30,
       drawdown: 0.99,
     } as const
-    const [arcadeReturnPercent, setArcadeReturnPercent] = useState(ARCADE_TUNE_DEFAULTS.returnPercent)
-    const [arcadeLoopPeriod, setArcadeLoopPeriod] = useState(ARCADE_TUNE_DEFAULTS.loopPeriod)
-    const [arcadeDrawdown, setArcadeDrawdown] = useState(ARCADE_TUNE_DEFAULTS.drawdown)
+    const [arcadeReturnPercent, setArcadeReturnPercent] = useState<number>(ARCADE_TUNE_DEFAULTS.returnPercent)
+    const [arcadeLoopPeriod, setArcadeLoopPeriod] = useState<number>(ARCADE_TUNE_DEFAULTS.loopPeriod)
+    const [arcadeDrawdown, setArcadeDrawdown] = useState<number>(ARCADE_TUNE_DEFAULTS.drawdown)
     const bellySwapRef = useRef<HTMLDivElement | null>(null)
     const prismFrontBodyRef = useRef<HTMLDivElement | null>(null)
 

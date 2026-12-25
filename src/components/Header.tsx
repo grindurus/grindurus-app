@@ -237,6 +237,7 @@ function HeaderNavPathButton({
 
 function Header() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const { networkEnv, setNetworkEnv } = useWalletContext()
   const {
     isConnected: evmConnected,
@@ -499,13 +500,6 @@ function Header() {
   const handleAffiliatesSectionClick = (section: AffiliatesSection) => {
     setIsAffiliatesMenuOpen(false)
     navigateToAffiliatesSection(section)
-  }
-
-  const handleBacktestSectionClick = (section: BacktestSection) => {
-    setIsBacktestMenuOpen(false)
-    setIsGraiMenuOpen(false)
-    setIsAffiliatesMenuOpen(false)
-    navigateToBacktestSection(section)
   }
 
   const handleBacktestNavItemClick = (item: BacktestNavItem) => {
