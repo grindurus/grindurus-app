@@ -1806,97 +1806,6 @@
   flex-direction: column;
 }
 
-.backtest-payments-summary {
-  margin-bottom: 0;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  background: transparent;
-  padding: 0.7rem 0.9rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.backtest-payments-summary--head {
-  /* Sits in the middle grid column (≈ one queue-card width). */
-  position: static;
-  left: auto;
-  top: auto;
-  transform: none;
-  z-index: 1;
-  justify-self: stretch;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  min-height: 4.2rem;
-  padding: 0.55rem 0.9rem 0.6rem;
-  gap: 0.4rem;
-  border-radius: 12px;
-  box-sizing: border-box;
-  justify-content: center;
-  background: var(--bg-primary, var(--bg-secondary));
-}
-
-.backtest-payments-summary--head .backtest-payments-summary-head {
-  align-items: center;
-}
-
-.backtest-payments-summary--head .backtest-payments-summary-title {
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-
-.backtest-payments-summary--head .backtest-payments-summary-value {
-  font-size: 1.05rem;
-  gap: 0.32rem;
-}
-
-.backtest-payments-summary--head .backtest-payments-summary-value .backtest-usdc-ticker-icon {
-  width: 1.05rem;
-  height: 1.05rem;
-}
-
-.backtest-payments-summary--head .backtest-payments-infographic {
-  gap: 0.35rem;
-}
-
-.backtest-payments-summary--head .backtest-payments-bar {
-  height: 10px;
-  border-radius: 999px;
-}
-
-.backtest-payments-summary-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.6rem;
-}
-
-.backtest-payments-summary-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  font-size: 1.12rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.backtest-payments-summary-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-  font-size: 0.9rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.backtest-payments-summary-ticker-icon,
 .backtest-usdc-ticker-icon {
   width: 0.88rem;
   height: 0.88rem;
@@ -1905,165 +1814,8 @@
   object-fit: contain;
 }
 
-.backtest-payments-priority-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 0.18rem;
-}
-
-.backtest-payments-priority-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.backtest-payments-priority-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.34rem;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  letter-spacing: 0.01em;
-}
-
-.backtest-payments-priority-amount {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.22rem;
-  font-size: 0.76rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.backtest-payments-priority-amount .backtest-usdc-ticker-icon {
-  width: 0.75rem;
-  height: 0.75rem;
-}
-
-.backtest-payments-infographic {
-  display: flex;
-  flex-direction: column;
-  gap: 0.42rem;
-}
-
-.backtest-payments-bar {
-  height: 10px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.08);
-  display: flex;
-}
-
-.backtest-payments-bar-segment {
-  height: 100%;
-}
-
-.backtest-payments-bar-segment.is-queue {
-  background: linear-gradient(90deg, rgba(255, 105, 180, 0.9), rgba(255, 20, 147, 0.7));
-}
-
-.backtest-payments-bar-segment.is-stack {
-  background: linear-gradient(90deg, rgba(125, 255, 178, 0.9), rgba(92, 234, 255, 0.75));
-}
-
-.backtest-payments-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.backtest-payments-dot.is-queue {
-  background: rgba(255, 105, 180, 0.9);
-}
-
-.backtest-payments-dot.is-stack {
-  background: rgba(125, 255, 178, 0.9);
-}
-
-.backtest-payments-wallets {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.45rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.backtest-payments-wallet-row {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
-  align-items: center;
-  gap: 0.45rem 0.6rem;
-  border-top: 1px solid var(--border-color);
-  padding-top: 0.35rem;
-}
-
-.backtest-payments-wallet-label {
-  font-size: 0.67rem;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.backtest-payments-wallet-value {
-  font-size: 0.72rem;
-  font-weight: 650;
-  color: #eef0ff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
-    'Courier New', monospace;
-  text-align: left;
-  letter-spacing: 0.01em;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.backtest-payments-wallet-main {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.45rem;
-  min-width: 0;
-  width: 100%;
-  max-width: 100%;
-  padding: 0.3rem 0.38rem 0.32rem 0.45rem;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: linear-gradient(180deg, rgba(33, 36, 60, 0.92), rgba(24, 27, 48, 0.92));
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
-}
-
-.backtest-payments-wallet-copy {
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.52);
-  padding: 0.06rem 0.16rem;
-  font-size: 0.78rem;
-  line-height: 1.1;
-  opacity: 0.9;
-  cursor: pointer;
-  flex: 0 0 auto;
-}
-
-.backtest-payments-wallet-copy:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.82);
-  opacity: 1;
-}
-
-.backtest-payments-wallet-usdc {
-  font-size: 0.7rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  white-space: nowrap;
-}
-
 .backtest-queue-wrap {
+  --queue-gap: 2.6rem;
   margin-bottom: 0;
   width: 100%;
   text-align: left;
@@ -2098,21 +1850,125 @@
   flex: 0 0 auto;
 }
 
+.backtest-queue-wrap.is-history .backtest-queue-head {
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.75rem;
+}
+
+.backtest-queue-wrap.is-history .backtest-queue-head::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(
+    100%,
+    max(
+      calc(
+        (100% - (var(--queue-cols, 3) - 1) * var(--queue-gap, 2.6rem)) / var(--queue-cols, 3)
+      ),
+      23.25rem
+    )
+  );
+  height: 1px;
+  transform: translateX(-50%);
+  background: var(--border-color);
+  pointer-events: none;
+}
+
+@media (min-width: 769px) {
+  .backtest-queue-wrap.is-history .backtest-queue-head::after {
+    width: min(100%, 44rem);
+  }
+}
+
 .backtest-queue-view-block {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 0.35rem;
   min-width: 0;
+  width: min(
+    100%,
+    max(
+      calc(
+        (100% - (var(--queue-cols, 3) - 1) * var(--queue-gap, 2.6rem)) / var(--queue-cols, 3)
+      ),
+      23.25rem
+    )
+  );
+  max-width: 100%;
+}
+
+.backtest-queue-view-row {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+.backtest-queue-view-row.is-search-open {
+  width: 100%;
+}
+
+.backtest-queue-view-tabs {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0.4rem;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  opacity: 1;
+  overflow: hidden;
+  transform: translateX(0);
+  transition:
+    max-width 0.28s ease,
+    opacity 0.2s ease,
+    transform 0.28s ease;
+}
+
+.backtest-queue-view-row.is-search-open .backtest-queue-view-tabs {
+  max-width: 0;
+  opacity: 0;
+  transform: translateX(-0.45rem);
+  pointer-events: none;
+}
+
+.backtest-queue-search-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.backtest-queue-search-toggle:hover,
+.backtest-queue-search-toggle:focus-visible {
+  color: #ff69b4;
+  border-color: rgba(255, 105, 180, 0.55);
+  background: color-mix(in srgb, #ff69b4 12%, transparent);
+  outline: none;
 }
 
 .backtest-queue-view-switch {
   position: relative;
   z-index: 3;
-  display: inline-flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
   align-self: stretch;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
   border: 1px solid var(--border-color);
   border-radius: 12px;
   overflow: visible;
@@ -2120,28 +1976,41 @@
   background: transparent;
 }
 
-.backtest-queue-view-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 0.35rem;
-  width: 100%;
+.backtest-queue-view-btn-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
   min-width: 0;
+}
+
+.backtest-queue-view-btn-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--queue-view-icon-gap, 0.4rem);
+}
+
+.backtest-queue-view-btn-label {
+  line-height: 1.1;
 }
 
 .backtest-queue-view-stat {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.28rem;
+  box-sizing: border-box;
+  padding-left: calc(0.9rem + var(--queue-view-icon-gap, 0.4rem));
   min-width: 0;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.02em;
+  line-height: 1.15;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-transform: none;
 }
 
 .backtest-queue-view-stat.is-queue {
@@ -2153,23 +2022,27 @@
 }
 
 .backtest-queue-view-btn {
+  --queue-view-icon-gap: 0.4rem;
   position: relative;
   z-index: 1;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
   flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
   border: 0;
   background: transparent;
   color: var(--text-secondary);
   min-height: 2.75rem;
-  padding: 0.7rem 1.35rem;
-  font-size: 1.05rem;
+  padding: 0.46rem 0.55rem 0.4rem;
+  font-size: 0.92rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   line-height: 1.1;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
   box-shadow: inset 0 0 0 1px transparent;
   transition:
@@ -2187,7 +2060,7 @@
   border-radius: 0 11px 11px 0;
 }
 
-.backtest-queue-view-btn::before {
+.backtest-queue-view-btn-title::before {
   content: '';
   width: 0.9rem;
   height: 0.9rem;
@@ -2202,19 +2075,19 @@
     background 0.22s ease;
 }
 
-.backtest-queue-view-btn.is-queue::before {
+.backtest-queue-view-btn.is-queue .backtest-queue-view-btn-title::before {
   background:
     radial-gradient(circle at center, rgba(255, 105, 180, 0.75) 0 1.2px, transparent 1.3px),
     radial-gradient(circle at center, rgba(255, 105, 180, 0.22) 0 3.8px, transparent 4.1px);
 }
 
-.backtest-queue-view-btn.is-stack::before {
+.backtest-queue-view-btn.is-stack .backtest-queue-view-btn-title::before {
   background:
     linear-gradient(45deg, transparent 43%, rgba(255, 105, 180, 0.72) 43% 57%, transparent 57%),
     linear-gradient(-45deg, transparent 43%, rgba(255, 105, 180, 0.72) 43% 57%, transparent 57%);
 }
 
-.backtest-queue-view-btn:hover::before {
+.backtest-queue-view-btn:hover .backtest-queue-view-btn-title::before {
   opacity: 0.95;
   border-color: rgba(255, 105, 180, 0.65);
 }
@@ -2252,19 +2125,19 @@
   border-radius: 11px;
 }
 
-.backtest-queue-view-btn.is-active::before {
+.backtest-queue-view-btn.is-active .backtest-queue-view-btn-title::before {
   opacity: 1;
   border-color: rgba(255, 105, 180, 0.85);
   box-shadow: 0 0 7px rgba(255, 105, 180, 0.3);
 }
 
-.backtest-queue-view-btn.is-active.is-queue::before {
+.backtest-queue-view-btn.is-active.is-queue .backtest-queue-view-btn-title::before {
   background:
     radial-gradient(circle at center, rgba(255, 105, 180, 0.9) 0 1.2px, transparent 1.3px),
     radial-gradient(circle at center, rgba(255, 105, 180, 0.32) 0 3.8px, transparent 4.1px);
 }
 
-.backtest-queue-view-btn.is-active.is-stack::before {
+.backtest-queue-view-btn.is-active.is-stack .backtest-queue-view-btn-title::before {
   background:
     linear-gradient(45deg, transparent 43%, rgba(255, 105, 180, 0.95) 43% 57%, transparent 57%),
     linear-gradient(-45deg, transparent 43%, rgba(255, 105, 180, 0.95) 43% 57%, transparent 57%);
@@ -2273,12 +2146,9 @@
 .backtest-queue-head {
   position: relative;
   z-index: 3;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  display: flex;
   align-items: start;
-  column-gap: 0.75rem;
   margin: 0 0 0.65rem;
-  min-height: 4.5rem;
   min-width: 0;
   width: 100%;
   max-width: 100%;
@@ -2286,10 +2156,12 @@
 }
 
 .backtest-queue-head-start {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.65rem;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   justify-self: start;
@@ -2360,6 +2232,37 @@
   font-weight: 600;
   font-family: inherit;
   box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.backtest-queue-search-cluster {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 0;
+  width: 0;
+  min-height: 2.75rem;
+  height: 2.75rem;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition:
+    width 0.28s ease,
+    max-width 0.28s ease,
+    min-width 0.28s ease,
+    opacity 0.2s ease;
+}
+
+.backtest-queue-view-row.is-search-open .backtest-queue-search-cluster {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .backtest-queue-search-wrap {
@@ -2368,8 +2271,6 @@
   align-items: center;
   flex: 1 1 auto;
   min-width: 0;
-  max-width: 22rem;
-  width: 100%;
   min-height: 2.75rem;
   height: 2.75rem;
   border: 1px solid var(--border-color);
@@ -2379,6 +2280,13 @@
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backtest-queue-view-tabs,
+  .backtest-queue-search-cluster {
+    transition: none;
+  }
 }
 
 .backtest-queue-search-wrap:focus-within {
@@ -2399,29 +2307,37 @@
   box-shadow: none;
 }
 
-.backtest-queue-search-btn {
+.backtest-queue-search-glyph {
   position: absolute;
-  right: 0.35rem;
+  right: 0.75rem;
   top: 50%;
   transform: translateY(-50%);
-  flex: 0 0 auto;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.backtest-queue-search-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
   margin: 0;
   padding: 0;
-  border: 0;
-  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
 }
 
-.backtest-queue-search-btn:hover {
+.backtest-queue-search-close:hover,
+.backtest-queue-search-close:focus-visible {
   color: #ff69b4;
+  border-color: rgba(255, 105, 180, 0.55);
   background: color-mix(in srgb, #ff69b4 12%, transparent);
+  outline: none;
 }
 
 .backtest-queue-search-icon {
@@ -2438,6 +2354,15 @@
 
 .backtest-queue-search-input::placeholder {
   color: var(--text-secondary);
+}
+
+.backtest-queue-search-input::-webkit-search-decoration,
+.backtest-queue-search-input::-webkit-search-cancel-button,
+.backtest-queue-search-input::-webkit-search-results-button,
+.backtest-queue-search-input::-webkit-search-results-decoration {
+  appearance: none;
+  -webkit-appearance: none;
+  display: none;
 }
 
 .backtest-queue-sort.is-hidden {
@@ -2557,7 +2482,7 @@
 }
 
 .backtest-history-list.is-compact .backtest-history-tune-cell .backtest-history-period-label {
-  font-size: 0.52rem;
+  font-size: 0.5rem;
 }
 
 .backtest-history-list.is-compact .backtest-history-stats {
@@ -2577,6 +2502,14 @@
 .backtest-history-list.is-compact .backtest-history-balances-asset,
 .backtest-history-list.is-compact .backtest-history-balances-num {
   font-size: 0.62rem;
+}
+
+.backtest-history-list.is-compact .backtest-history-end-amt {
+  font-size: 0.62rem;
+}
+
+.backtest-history-list.is-compact .backtest-history-end-usd {
+  font-size: 0.54rem;
 }
 
 .backtest-history-list.is-compact .backtest-history-pnl-amt {
@@ -2948,7 +2881,7 @@
 
 .backtest-history-tune {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) minmax(0, 1.35fr);
   gap: 0.35rem 0.45rem;
   margin-top: 0.35rem;
   padding-top: 0.3rem;
@@ -2971,6 +2904,8 @@
 
 .backtest-history-tune-cell .backtest-history-period-label {
   font-size: 0.58rem;
+  max-width: 100%;
+  white-space: nowrap;
 }
 
 .backtest-history-bidder {
@@ -3238,6 +3173,43 @@
   font-size: 0.84rem;
   font-weight: 700;
   color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backtest-history-end-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.04rem;
+  line-height: 1.15;
+  white-space: normal;
+}
+
+.backtest-history-end-amt {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #7dd3fc;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-theme='light'] .backtest-history-end-amt {
+  color: #0284c7;
+}
+
+.backtest-history-end-usd {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  opacity: 0.92;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3511,7 +3483,6 @@
 }
 
 .backtest-queue-grid-row {
-  --queue-gap: 2.6rem;
   position: relative;
   display: flex;
   align-items: stretch;
@@ -4500,11 +4471,6 @@
     width: 100%;
   }
 
-  .backtest-payments-summary {
-    width: 100%;
-    box-sizing: border-box;
-  }
-
   .backtest-panel {
     width: 100%;
     box-sizing: border-box;
@@ -4576,32 +4542,42 @@
     flex: 1 1 auto;
   }
 
-  .backtest-queue-view-switch {
-    display: flex;
+  .backtest-queue-view-row {
     width: 100%;
-    align-self: stretch;
   }
 
-  .backtest-payments-summary--head {
-    order: 3;
-    position: static;
-    left: auto;
-    top: auto;
-    transform: none;
-    flex: 1 1 100%;
-    width: 100%;
-    max-width: 100%;
-    justify-self: auto;
-  }
-
-  .backtest-queue-sort {
-    margin-left: auto;
+  .backtest-queue-view-tabs {
     flex: 1 1 auto;
     max-width: 100%;
     width: 100%;
   }
 
-  .backtest-queue-search-wrap {
+  .backtest-queue-view-row.is-search-open .backtest-queue-view-tabs {
+    flex: 0 0 auto;
+    width: 0;
+    max-width: 0;
+  }
+
+  .backtest-queue-view-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    align-self: stretch;
+  }
+
+  .backtest-queue-view-btn {
+    --queue-view-icon-gap: 0.28rem;
+    padding-inline: 0.32rem;
+  }
+
+  .backtest-queue-view-stat {
+    max-width: 100%;
+    font-size: 0.58rem;
+  }
+
+  .backtest-queue-view-row.is-search-open .backtest-queue-search-cluster {
     max-width: 100%;
     width: 100%;
     min-width: 0;
@@ -4753,7 +4729,7 @@
 }
 
 .backtest-create-page.is-transforming .backtest-create-reel.is-inventory {
-  transform-origin: right center;
+  transform-origin: left center;
   animation: backtest-create-xform-plate-left 0.26s cubic-bezier(0.18, 0.9, 0.2, 1) both;
 }
 
@@ -5292,20 +5268,24 @@
   color: #c4b5fd;
 }
 
+.backtest-create-pro-chart--yield .backtest-create-pro-chart-y-tick.is-quote,
 .backtest-create-pro-metrics--yield .backtest-create-pro-metric.is-quote .backtest-create-pro-metric-value {
+  color: #4ade80;
+}
+
+.backtest-create-pro-chart--yield .backtest-create-pro-chart-y-tick.is-base,
+.backtest-create-pro-metrics--yield .backtest-create-pro-metric.is-base .backtest-create-pro-metric-value {
   color: #86efac;
 }
 
-.backtest-create-pro-metrics--yield .backtest-create-pro-metric.is-base .backtest-create-pro-metric-value {
-  color: #fcd34d;
-}
-
+.backtest-create-pro-chart--inventory .backtest-create-pro-chart-y-tick.is-quote,
 .backtest-create-pro-metrics--inventory .backtest-create-pro-metric.is-quote .backtest-create-pro-metric-value {
-  color: #7dd3fc;
+  color: #38bdf8;
 }
 
+.backtest-create-pro-chart--inventory .backtest-create-pro-chart-y-tick.is-base,
 .backtest-create-pro-metrics--inventory .backtest-create-pro-metric.is-base .backtest-create-pro-metric-value {
-  color: #c4b5fd;
+  color: #7dd3fc;
 }
 
 .backtest-create-pro-chart-canvas {
@@ -5437,7 +5417,8 @@
 }
 
 .backtest-create-page.is-pro .backtest-create-reels {
-  grid-template-columns: minmax(0, 1fr) 0fr minmax(0, 1fr);
+  /* spot | inventory | yield — collapse spot (first col) in pro */
+  grid-template-columns: 0fr minmax(0, 1fr) minmax(0, 1fr);
   border-radius: 10px;
   border: 1px solid rgba(110, 125, 145, 0.34);
   background:
@@ -5953,8 +5934,21 @@
   box-shadow: inset 0 0 0 1px rgba(255, 105, 180, 0.08);
 }
 
-/* Spot keeps the same chart box as inventory/yield; spot_price sits in the top fade. */
-.backtest-create-reel-body.is-spot-compact .backtest-create-reel-window > .backtest-create-reel-value.is-header {
+.backtest-create-reel-window.is-split-interactive {
+  cursor: pointer;
+}
+
+.backtest-create-reel-window.is-split-interactive:focus-visible {
+  outline: 1px solid rgba(255, 255, 255, 0.45);
+  outline-offset: 2px;
+}
+
+.backtest-create-reel-window.is-split-series {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+/* Spot price sits in the top fade over the reel chart. */
+.backtest-create-reel-body.has-value-header .backtest-create-reel-window > .backtest-create-reel-value.is-header {
   position: absolute;
   top: 0.28rem;
   left: 0.2rem;
@@ -5966,7 +5960,7 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
-.backtest-create-reel-body.is-spot-compact .backtest-create-reel-value.is-header .backtest-create-reel-value-line {
+.backtest-create-reel-body.has-value-header .backtest-create-reel-value.is-header .backtest-create-reel-value-line {
   font-size: 0.92rem;
   line-height: 1.1;
   font-weight: 800;
@@ -5974,19 +5968,75 @@
   font-variant-numeric: tabular-nums;
 }
 
+.backtest-create-reel-body.has-value-header .backtest-create-reel-value.is-header .backtest-create-reel-value-label {
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  opacity: 0.78;
+}
+
+/* Arcade: chart, then the reel tag, then the amounts. */
+.backtest-create-page.is-arcade .backtest-create-reel-body {
+  gap: 0.7rem;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield {
+  gap: 0.38rem;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot > .backtest-create-reel-body,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory > .backtest-create-reel-swap,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield > .backtest-create-reel-swap,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-swap-pane.is-active,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-swap-pane.is-active,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-swap-pane.is-active > .backtest-create-reel-body,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-swap-pane.is-active > .backtest-create-reel-body {
+  display: contents;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-swap-pane:not(.is-active),
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-swap-pane:not(.is-active) {
+  display: none;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-window {
+  order: 1;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-tag {
+  order: 2;
+  margin-top: 0.22rem;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines,
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-value.is-peer-lines {
+  order: 3;
+}
+
+.backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .backtest-create-reel-window.is-axis-plot {
-  height: auto;
-  min-height: 7.5rem;
-  padding: 0.35rem 0.3rem 0.4rem;
-  overflow: visible;
+  height: var(--reel-frame-h);
+  min-height: var(--reel-frame-h);
+  padding: 0.28rem 0.22rem 0.28rem 0.12rem;
+  overflow: hidden;
   display: flex;
   align-items: stretch;
 }
 
 .backtest-create-reel-window.is-axis-plot .backtest-create-pro-chart-plot.is-arcade-embed {
   width: 100%;
-  min-height: 7.2rem;
-  gap: 0.22rem;
+  height: 100%;
+  min-height: 0;
+  gap: 0.18rem;
 }
 
 .backtest-create-reel-window.is-axis-plot .backtest-create-pro-chart-plot.is-arcade-embed.is-dual-axis {
@@ -6002,7 +6052,11 @@
 }
 
 .backtest-create-reel-window.is-axis-plot .backtest-create-pro-chart-canvas {
-  height: 6.6rem;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .backtest-create-reel-window.is-axis-plot .backtest-create-pro-chart-y {
@@ -6020,14 +6074,43 @@
 }
 
 .backtest-create-reel-window.is-axis-plot .backtest-create-pro-chart-y-tick.is-quote {
-  color: #7dd3fc;
+  color: #38bdf8;
 }
 
 .backtest-create-reel-window.is-axis-plot .backtest-create-pro-chart-y-tick.is-base {
-  color: #c4b5fd;
+  color: #7dd3fc;
 }
 
-.backtest-create-page.is-arcade .backtest-create-reel:nth-child(2) .backtest-create-pro-chart-y-tick.is-quote {
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--inventory .backtest-create-reel-value-line:nth-child(1),
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--inventory .backtest-create-reel-value-line:nth-child(1) .backtest-create-reel-value-unit {
+  color: #38bdf8;
+}
+
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--inventory .backtest-create-reel-value-line:nth-child(2),
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--inventory .backtest-create-reel-value-line:nth-child(2) .backtest-create-reel-value-unit {
+  color: #7dd3fc;
+}
+
+.backtest-create-page.is-arcade .backtest-create-reel.is-yield .backtest-create-pro-chart-y-tick.is-quote {
+  color: #4ade80;
+}
+
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--yield .backtest-create-reel-value-line:nth-child(1),
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--yield .backtest-create-reel-value-line:nth-child(1) .backtest-create-reel-value-unit {
+  color: #4ade80;
+}
+
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--yield .backtest-create-reel-value-line:nth-child(2),
+.backtest-create-reel-body.is-split-values .backtest-create-reel-value--yield .backtest-create-reel-value-line:nth-child(2) .backtest-create-reel-value-unit {
+  color: #86efac;
+}
+
+.backtest-create-reel-window.is-axis-plot::before,
+.backtest-create-reel-window.is-axis-plot::after {
+  opacity: 0.35;
+}
+
+.backtest-create-page.is-arcade .backtest-create-reel.is-spot .backtest-create-pro-chart-y-tick.is-quote {
   color: #ff8ac8;
 }
 
@@ -6811,6 +6894,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   line-height: 1;
+  min-width: 0;
 }
 
 .backtest-create-scroll-fader-value {
@@ -7016,13 +7100,6 @@
   min-width: 0;
 }
 
-.backtest-create-tune-actions > .backtest-create-trust-auto-btn {
-  flex: 0 0 auto;
-  width: auto;
-  min-width: 0;
-  padding: 0 0.2rem;
-}
-
 .backtest-create-tune-actions > .backtest-create-trust-tune-btn {
   flex: 1 1 auto;
   min-width: 0;
@@ -7043,48 +7120,6 @@
   flex: 0 0 auto;
   width: 0.45rem;
   height: 0.28rem;
-}
-
-.backtest-create-trust-auto-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 1.7rem;
-  padding: 0 0.28rem;
-  border: 1px solid rgba(120, 220, 160, 0.45);
-  border-radius: 6px;
-  background: rgba(20, 28, 22, 0.92);
-  color: #7dffa8;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.3),
-    0 3px 8px rgba(0, 0, 0, 0.28);
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.15s ease;
-}
-
-.backtest-create-trust-auto-btn:hover:not(:disabled) {
-  background: rgba(46, 204, 113, 0.18);
-  border-color: rgba(140, 255, 180, 0.7);
-  color: #b6ffd0;
-  transform: scale(1.04);
-}
-
-.backtest-create-trust-auto-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.backtest-create-trust-auto-btn-label {
-  font-size: 0.4rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  text-transform: uppercase;
 }
 
 .backtest-create-risk-fader {
@@ -8148,21 +8183,6 @@
     0 3px 8px rgba(90, 40, 70, 0.18);
 }
 
-[data-theme='light'] .backtest-create-trust-auto-btn {
-  background: rgba(240, 252, 244, 0.96);
-  border-color: rgba(39, 174, 96, 0.4);
-  color: #1e8449;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.6),
-    0 3px 8px rgba(40, 90, 50, 0.12);
-}
-
-[data-theme='light'] .backtest-create-trust-auto-btn:hover:not(:disabled) {
-  background: rgba(46, 204, 113, 0.16);
-  border-color: rgba(39, 174, 96, 0.65);
-  color: #196f3d;
-}
-
 [data-theme='light'] .backtest-create-trust-prism-face-body.has-risk .backtest-create-controls-col--risk {
   border-color: rgba(233, 30, 140, 0.28);
   background:
@@ -8978,6 +8998,98 @@
     --reel-frame-h: 6.4rem;
   }
 
+  /* Phone: chart, then tag, then amounts under the tag. */
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "chart"
+      "tag"
+      "readout";
+    align-items: stretch;
+    row-gap: 0.28rem;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-tag {
+    grid-area: tag;
+    align-self: center;
+    margin-top: 0.28rem;
+    text-align: center;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot > .backtest-create-reel-body,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory > .backtest-create-reel-swap,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield > .backtest-create-reel-swap,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-swap-pane.is-active,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-swap-pane.is-active,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-swap-pane.is-active > .backtest-create-reel-body,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-swap-pane.is-active > .backtest-create-reel-body {
+    display: contents;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-swap-pane:not(.is-active),
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-swap-pane:not(.is-active) {
+    display: none;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-window {
+    grid-area: chart;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines {
+    grid-area: readout;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    align-items: center;
+    text-align: center;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-stack {
+    align-items: center;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-line {
+    white-space: nowrap;
+  }
+
+  /* Phone reels: tag on the left, amounts on the right. */
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "chart chart"
+      "tag readout";
+    column-gap: 0.7rem;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot > .backtest-create-reel-tag,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory > .backtest-create-reel-tag,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield > .backtest-create-reel-tag {
+    justify-self: start;
+    align-self: center;
+    text-align: left;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-spot .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-stack,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-stack,
+  .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield .backtest-create-reel-value.is-peer-lines .backtest-create-reel-value-stack {
+    align-items: flex-end;
+  }
+
   @keyframes backtest-create-spin {
     100% {
       transform: translateY(calc(var(--reel-frame-h, 6.4rem) * -5));
@@ -9155,11 +9267,6 @@
     max-width: none;
   }
 
-  .backtest-create-trust-auto-btn-label {
-    font-size: 0.55rem;
-    letter-spacing: 0.05em;
-  }
-
   .backtest-create-belly-swap.is-arcade-hatch .backtest-create-belly-stage,
   .backtest-create-belly-swap.is-arcade-hatch .backtest-create-trust-prism-face.is-front {
     overflow: visible;
@@ -9194,15 +9301,18 @@
     font-size: 0.78rem;
   }
 
-  /* Tune panel: same width as belly, docked under face; stack fader rows */
-  .backtest-create-tune-screen {
-    width: calc(100% + 2rem);
-    margin-left: -1rem;
-    margin-right: -1rem;
+  /* Tune panel: rendered width of the tilted controls face, docked under it; stack fader rows */
+  .backtest-create-page.is-arcade .backtest-create-tune-screen,
+  .backtest-create-page.is-arcade .backtest-create-tune-screen.is-open {
+    --tune-face-width: calc((100% - 4px) * 1.0317);
+    width: var(--tune-face-width);
+    margin-left: calc((100% - var(--tune-face-width)) / 2);
+    margin-right: calc((100% - var(--tune-face-width)) / 2);
   }
 
   .backtest-create-tune-screen.is-open {
-    margin: 0.35rem -1rem 0.2rem;
+    margin-top: 0.35rem;
+    margin-bottom: 0.2rem;
   }
 
   .backtest-create-belly-swap.is-arcade-hatch.is-open + .backtest-create-tune-screen.is-open {
