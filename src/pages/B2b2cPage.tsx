@@ -169,7 +169,7 @@ export default function B2b2cPage() {
       <div className="flex-1 relative bg-black">
         <article className="b2b2c-page">
           <p className="b2b2c-page__kicker">PRIVATE DEPLOYMENTS · FOR FUNDS & TREASURIES</p>
-          <h1>Private Infrastructure</h1>
+          <h1>B2B proposal</h1>
           <p className="b2b2c-page__lead">
             Deploy a dedicated, non-custodial instance of the Grinder volatility execution engine for
             your fund, DAO treasury, or family office.

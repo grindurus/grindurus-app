@@ -4,6 +4,7 @@ import {
   APP_AFFILIATE,
   APP_B2B,
   APP_BACKTEST,
+  APP_CLAIM,
   APP_EXIT_LIQUIDATION,
   APP_EXIT_SWAP,
   APP_EXIT_VOTE,
@@ -419,7 +420,7 @@ const EXITS = [
     points: [
       '2/3 GRAI supply for quorum.',
       'Grinders idle for period.',
-      'You redeem the fund share',
+      'You redeem pro-rata fund share',
     ],
     href: APP_EXIT_LIQUIDATION,
     cta: 'Open Liquidation',
@@ -525,7 +526,7 @@ export function LandingDigest() {
             ))}
           </span>
         </h2>
-        <p className="landing-digest__tagline">Onchain Hedge Fund for turning Volatility into Yield</p>
+        <p className="landing-digest__tagline">Onchain Protocol on Grinders Volatility Engine</p>
 
         <LandingDigestStats />
 
@@ -550,7 +551,7 @@ export function LandingDigest() {
         </div>
 
         <div className="landing-digest__flow">
-        <h2>How it works</h2>
+        <h2>How Onchain Protocol Works</h2>
         <ol className="landing-digest__pipe" aria-label="Money flow">
           <li>
             <span className="landing-digest__pipe-slot">
@@ -588,7 +589,11 @@ export function LandingDigest() {
               <span className="landing-digest__pipe-num" aria-hidden="true">2.</span>
               GRAI
             </span>
-            <span className="landing-digest__pipe-caption">You Receive Fund Share</span>
+            <span className="landing-digest__pipe-caption">
+              You Receive Fund Share
+              <br />
+              Grinders utilize volatility of assets
+            </span>
           </li>
           <li className="landing-digest__pipe-arrow" aria-hidden="true">→</li>
           <li>
@@ -625,14 +630,14 @@ export function LandingDigest() {
               <span className="landing-digest__pipe-num" aria-hidden="true">3.</span>
               YIELD
             </span>
-            <span className="landing-digest__pipe-caption">Claim Your Indexed Yield</span>
+            <span className="landing-digest__pipe-caption">Claim Your Yield</span>
           </li>
         </ol>
         </div>
       </section>
 
       <section className="landing-digest__section landing-digest__check">
-        <h2>Verifiable Yield</h2>
+        <h2>Grinders Volatility Engine</h2>
         <div className="landing-digest__check-slot">
         <div
           className={`landing-digest__teaser${teaserFading ? ' is-fading' : ''}`}
@@ -776,9 +781,6 @@ export function LandingDigest() {
           <span className="landing-digest__sigma" aria-label="sigma">σ</span>
           {' '}and Grinders' risk mitigation framework.
         </p>
-        <p className="landing-digest__check-note">
-          Backtest uses the grinder engine to verify Indicative APR.
-        </p>
         <Button href={APP_BACKTEST} size="md" className="landing-digest__check-cta">
           Launch Backtest
         </Button>
@@ -818,32 +820,54 @@ export function LandingDigest() {
               Deposit assets into{' '}
               <img className="landing-digest__inline-logo" src={logo} alt="" />
               {' '}GRAI
+              <br />
+              Earn <span className="landing-digest__accent">5%-83% volatile APR</span>
             </p>
             <Link to={APP_HOME}>Enter Pool</Link>
           </article>
           <article>
             <span className="landing-digest__card-num" aria-hidden="true">2</span>
+            <h3>Claim</h3>
+            <p>
+              Claim yield to receiver
+              <br />
+              Earn <span className="landing-digest__accent">1% of the receiver&apos;s yield</span>.
+            </p>
+            <Link to={APP_CLAIM}>Explore Claim Map</Link>
+          </article>
+          <article>
+            <span className="landing-digest__card-num" aria-hidden="true">3</span>
             <h3>Bribe</h3>
             <p>
               Buy{' '}
               <img className="landing-digest__inline-logo" src={logo} alt="" />
               {' '}GRAI directly from voters
+              <br />
+              Receive{' '}
+              <img className="landing-digest__inline-logo" src={logo} alt="" />
+              {' '}GRAI up to <span className="landing-digest__accent">2% discount</span>
             </p>
             <Link to={APP_EXIT_VOTE}>Explore Bribe Map</Link>
           </article>
           <article>
-            <span className="landing-digest__card-num" aria-hidden="true">3</span>
+            <span className="landing-digest__card-num" aria-hidden="true">4</span>
             <h3>Affiliate</h3>
-            <p>Earn up to <span className="landing-digest__accent">5% revenue share</span></p>
+            <p>
+              Invite participants
+              <br />
+              Earn up to <span className="landing-digest__accent">5% revenue share</span>
+            </p>
             <Link to={APP_AFFILIATE}>Become Affiliate</Link>
           </article>
           <article>
-            <span className="landing-digest__card-num" aria-hidden="true">4</span>
+            <span className="landing-digest__card-num" aria-hidden="true">5</span>
             <h3>Poach</h3>
             <p>
-              Buy the affiliate&apos;s <span className="landing-digest__accent">5% revenue share</span> in referral tree with{' '}
+              Acquire another affiliate&apos;s position in the referral tree using{' '}
               <img className="landing-digest__inline-logo" src={logo} alt="" />
-              {' '}GRAI
+              {' '}GRAI.
+              <br />
+              You become receiving <span className="landing-digest__accent">revenue share</span>
             </p>
             <Link to={APP_AFFILIATE}>Explore Affiliate Map</Link>
           </article>
@@ -857,15 +881,9 @@ export function LandingDigest() {
       </div>
 
       <section className="landing-digest__close">
-        <p className="landing-digest__risk">
-          <span>
-            <img className="landing-digest__inline-logo" src={logo} alt="" />
-            {' '}GRAI is public part of Onchain Hedge Fund infrastructure.
-          </span>
-        </p>
         <article className="landing-digest__offer">
-          <h3>Private Infrastructure</h3>
-          <p>Deploy a dedicated, non-custodial instance of the grinder engine for your fund, DAO treasury, or family office.</p>
+          <h3>B2B</h3>
+          <p>Run your own Grinder Volatility Engine for your fund, DAO, treasury or family office.</p>
           <Link to={APP_B2B}>Request Access →</Link>
         </article>
         {founder ? (

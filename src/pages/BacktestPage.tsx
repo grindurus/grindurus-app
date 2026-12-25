@@ -435,6 +435,10 @@ const BacktestCreate = (() => {
     } | null
   }
 
+  function stripTrailingSlash(url: string) {
+    return url.replace(/\/+$/, '')
+  }
+
   function clampNum(n: number, min: number, max: number) {
     if (!Number.isFinite(n)) return min
     return Math.min(max, Math.max(min, n))
@@ -446,7 +450,7 @@ const BacktestCreate = (() => {
     const isEth = sym === 'ETH' || sym === 'WETH'
     const isBtc = sym === 'BTC' || sym === 'WBTC'
     let value: number
-    if (isStable) value = 1_000 + Math.random() * (1_000_000 - 1_000)
+    if (isStable) value = 50 + Math.random() * 9950
     else if (isEth) value = 0.1 + Math.random() * 19.9
     else if (isBtc) value = 0.01 + Math.random() * 1.99
     else value = 1 + Math.random() * 99
@@ -548,22 +552,6 @@ const BacktestCreate = (() => {
     const n = Math.min(a.length, b.length)
     if (n < 2) return [a, b]
     return [a.slice(-n), b.slice(-n)]
-  }
-
-  /** quote + base * spot, aligned on the shared tail. */
-  function markQuoteSeries(quote: number[], base: number[], spot: number[]): number[] {
-    const n = Math.min(quote.length, base.length, spot.length)
-    if (n < 2) return []
-    const q = quote.slice(-n)
-    const b = base.slice(-n)
-    const s = spot.slice(-n)
-    return q.map((qi, i) => qi + b[i] * (s[i] > 0 ? s[i] : 0))
-  }
-
-  function seriesOrFrame(live: number[], frames: ReelFrame[] | undefined, index: number): number[] {
-    if (live.length >= 2) return live
-    const fromFrame = frames?.[index]?.series ?? frames?.[0]?.series
-    return Array.isArray(fromFrame) ? fromFrame : []
   }
 
   function series(seed: number, points: number, drift: number, vol: number): number[] {
@@ -669,7 +657,7 @@ const BacktestCreate = (() => {
       args.leftStroke ||
       (kind === 'inventory' ? '#38bdf8' : kind === 'yield' ? '#4ade80' : '#ff69b4')
     const rightColor =
-      args.rightStroke || (kind === 'inventory' ? '#7dd3fc' : kind === 'yield' ? '#86efac' : '#ff8ac8')
+      args.rightStroke || (kind === 'inventory' ? '#a5b4fc' : kind === 'yield' ? '#fbbf24' : '#ff8ac8')
     const leftFallback = series(
       args.seed * 31 + kind.length * 13,
       28,
@@ -745,20 +733,17 @@ const BacktestCreate = (() => {
     dashedRight,
     className,
     compactAxis = false,
-    hideRightAxis = false,
   }: {
     plot: ReturnType<typeof buildDualAxisPlot>
     dual: boolean
     dashedRight?: boolean
     className?: string
     compactAxis?: boolean
-    hideRightAxis?: boolean
   }) {
-    const { chartW, chartH, leftPath, rightPath, leftTicks, rightTicks, leftRange } = plot
-    const showRightAxis = dual && !hideRightAxis
+    const { chartW, chartH, leftPath, rightPath, leftTicks, rightTicks, leftRange, rightRange } = plot
     return (
       <div
-        className={`backtest-create-pro-chart-plot${showRightAxis ? ' is-dual-axis' : ' is-single-axis'}${className ? ` ${className}` : ''}`}
+        className={`backtest-create-pro-chart-plot${dual ? ' is-dual-axis' : ' is-single-axis'}${className ? ` ${className}` : ''}`}
       >
         <div className="backtest-create-pro-chart-y is-left" aria-hidden="true">
           {[...leftTicks].reverse().map((t, i) => (
@@ -814,7 +799,7 @@ const BacktestCreate = (() => {
             ) : null}
           </svg>
         </div>
-        {showRightAxis ? (
+        {dual ? (
           <div className="backtest-create-pro-chart-y is-right" aria-hidden="true">
             {[...rightTicks].reverse().map((t, i) => (
               <span key={`R-${t}-${i}`} className="backtest-create-pro-chart-y-tick is-base">
@@ -839,11 +824,6 @@ const BacktestCreate = (() => {
     valueLines,
     leftSeries,
     rightSeries,
-    markSeries,
-    splitSeries = false,
-    splitActive = false,
-    onSplitHover,
-    onSplitToggle,
     leftStroke,
     rightStroke,
   }: {
@@ -855,159 +835,53 @@ const BacktestCreate = (() => {
     valueSecondary?: string
     valueUnit?: string
     /** Shown above the chart (spot_price). */
-    valueHeader?: { text: string; unit?: string; label?: string } | null
+    valueHeader?: { text: string; unit?: string } | null
     /** Equal-weight overlay lines (inventory base/quote, yield pnl_quote/pnl_base). */
     valueLines?: { text: string; unit?: string; label?: string }[]
     leftSeries?: number[]
     rightSeries?: number[]
-    /** Default arcade line: quote + base * spot. */
-    markSeries?: number[]
-    /** Hover / click splits the mark line into quote and base. */
-    splitSeries?: boolean
-    splitActive?: boolean
-    onSplitHover?: (hovered: boolean) => void
-    onSplitToggle?: () => void
     leftStroke?: string
     rightStroke?: string
   }) {
     const strips = useMemo(() => {
+      // Arcade reels: one line only (primary / left series).
       const strokeFor = () =>
         leftStroke ||
         (kind === 'inventory' ? '#38bdf8' : kind === 'yield' ? '#4ade80' : '#ff69b4')
-      const rightStrokeFor = () =>
-        rightStroke || (kind === 'inventory' ? '#7dd3fc' : kind === 'yield' ? '#86efac' : '#ff8ac8')
 
-      const fallbackSeries = (offset: number) =>
-        series(seed * 31 + offset + kind.length * 13, 28, kind === 'yield' ? 0.2 : 0.35, 3.4)
-
-      const primary =
-        (Array.isArray(markSeries) && markSeries.length >= 2
-          ? markSeries
-          : Array.isArray(leftSeries) && leftSeries.length >= 2
-            ? leftSeries
-            : frames && frames.length > 0
-              ? frames[0].series
-              : fallbackSeries(0)) || fallbackSeries(0)
-
-      if (splitActive) {
-        const left =
-          Array.isArray(leftSeries) && leftSeries.length >= 2
-            ? leftSeries
-            : frames && frames.length > 0
-              ? frames[0].series
-              : fallbackSeries(0)
-        const right =
-          Array.isArray(rightSeries) && rightSeries.length >= 2
-            ? rightSeries
-            : frames && frames.length > 1
-              ? frames[1].series
-              : fallbackSeries(97)
-        return [
-          { stroke: strokeFor(), d: pathFromSeries(left, 120, 72), dashed: false },
-          {
-            stroke: rightStrokeFor(),
-            d: pathFromSeries(right, 120, 72),
-            dashed: kind === 'yield',
-          },
-        ]
+      if (Array.isArray(leftSeries) && leftSeries.length >= 2) {
+        return [{ stroke: strokeFor(), d: pathFromSeries(leftSeries, 120, 72) }]
       }
-
-      return [{ stroke: strokeFor(), d: pathFromSeries(primary, 120, 72), dashed: false }]
-    }, [
-      kind,
-      seed,
-      frames,
-      leftSeries,
-      rightSeries,
-      markSeries,
-      leftStroke,
-      rightStroke,
-      splitActive,
-    ])
-
-    const splitPlot = useMemo(() => {
-      if (!splitActive) return null
-      const fallbackSeries = (offset: number) =>
-        series(seed * 31 + offset + kind.length * 13, 28, kind === 'yield' ? 0.2 : 0.35, 3.4)
-      const left =
-        Array.isArray(leftSeries) && leftSeries.length >= 2
-          ? leftSeries
-          : frames && frames.length > 0
-            ? frames[0].series
-            : fallbackSeries(0)
-      const right =
-        Array.isArray(rightSeries) && rightSeries.length >= 2
-          ? rightSeries
-          : frames && frames.length > 1
-            ? frames[1].series
-            : fallbackSeries(97)
-      return buildDualAxisPlot({
-        kind,
-        seed,
-        leftSeries: left,
-        rightSeries: right,
-        leftStroke,
-        rightStroke,
-        dual: true,
-        chartW: 120,
-        chartH: 72,
-        tickCount: 3,
-      })
-    }, [splitActive, kind, seed, frames, leftSeries, rightSeries, leftStroke, rightStroke])
+      if (frames && frames.length > 0) {
+        const f = frames[0]
+        return [{ stroke: f.stroke || strokeFor(), d: pathFromSeries(f.series, 120, 72) }]
+      }
+      const configs: Record<ReelKind, { drift: number; vol: number; stroke: string }> = {
+        inventory: { drift: 0.35, vol: 3.2, stroke: '#7dd3fc' },
+        yield: { drift: 0.2, vol: 4.5, stroke: '#22c55e' },
+        spot: { drift: 0.15, vol: 2.8, stroke: '#ff69b4' },
+      }
+      const c = configs[kind]
+      return [
+        {
+          stroke: c.stroke,
+          d: pathFromSeries(series(seed * 31 + kind.length * 13, 28, c.drift, c.vol), 120, 72),
+        },
+      ]
+    }, [kind, seed, frames, leftSeries, leftStroke])
 
     const settledOverlay = !spinning && strips.length > 0
     const compactSpot = kind === 'spot'
-    const hasValueHeader = Boolean(valueHeader)
 
     return (
-      <div
-        className={`backtest-create-reel-body${compactSpot ? ' is-spot-compact' : ''}${
-          hasValueHeader ? ' has-value-header' : ''
-        }${splitActive ? ' is-split-values' : ''}`}
-      >
-        <div
-          className={`backtest-create-reel-window${spinning ? ' is-spinning' : ''}${
-            splitSeries ? ' is-split-interactive' : ''
-          }${splitActive ? ' is-split-series' : ''}${
-            splitActive && settledOverlay ? ' is-axis-plot' : ''
-          }`}
-          role={splitSeries ? 'button' : undefined}
-          tabIndex={splitSeries ? 0 : undefined}
-          aria-pressed={splitSeries ? splitActive : undefined}
-          aria-label={
-            splitSeries
-              ? splitActive
-                ? kind === 'yield'
-                  ? 'Show mark PnL'
-                  : 'Show mark inventory'
-                : kind === 'yield'
-                  ? 'Show quote and base PnL'
-                  : 'Show quote and base inventory'
-              : undefined
-          }
-          onPointerEnter={splitSeries ? () => onSplitHover?.(true) : undefined}
-          onPointerLeave={splitSeries ? () => onSplitHover?.(false) : undefined}
-          onClick={splitSeries ? () => onSplitToggle?.() : undefined}
-          onKeyDown={
-            splitSeries
-              ? (e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    onSplitToggle?.()
-                  }
-                }
-              : undefined
-          }
-        >
+      <div className={`backtest-create-reel-body${compactSpot ? ' is-spot-compact' : ''}`}>
+        <div className={`backtest-create-reel-window${spinning ? ' is-spinning' : ''}`}>
           {valueHeader ? (
             <div
               className={`backtest-create-reel-value backtest-create-reel-value--${kind} is-header`}
               aria-live="polite"
             >
               <span className="backtest-create-reel-value-line">
-                {valueHeader.label ? (
-                  <span className="backtest-create-reel-value-label">{valueHeader.label}:</span>
-                ) : null}
                 {valueHeader.text}
                 {valueHeader.unit ? (
                   <span className="backtest-create-reel-value-unit">{valueHeader.unit}</span>
@@ -1015,16 +889,7 @@ const BacktestCreate = (() => {
               </span>
             </div>
           ) : null}
-          {settledOverlay && splitActive && splitPlot ? (
-            <DualAxisPlotView
-              plot={splitPlot}
-              dual
-              hideRightAxis
-              dashedRight={kind === 'yield'}
-              className="is-arcade-embed"
-              compactAxis
-            />
-          ) : settledOverlay ? (
+          {settledOverlay ? (
             <svg
               className="backtest-create-reel-frame"
               viewBox="0 0 120 72"
@@ -1040,7 +905,6 @@ const BacktestCreate = (() => {
                   strokeWidth="2.2"
                   strokeLinejoin="round"
                   strokeLinecap="round"
-                  strokeDasharray={s.dashed ? '5 3' : undefined}
                 />
               ))}
             </svg>
@@ -1051,15 +915,7 @@ const BacktestCreate = (() => {
             >
               {strips.map((s, i) => (
                 <svg key={i} className="backtest-create-reel-frame" viewBox="0 0 120 72" preserveAspectRatio="none" aria-hidden>
-                  <path
-                    d={s.d}
-                    fill="none"
-                    stroke={s.stroke}
-                    strokeWidth="2.2"
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
-                    strokeDasharray={s.dashed ? '5 3' : undefined}
-                  />
+                  <path d={s.d} fill="none" stroke={s.stroke} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
                 </svg>
               ))}
               <svg className="backtest-create-reel-frame" viewBox="0 0 120 72" preserveAspectRatio="none" aria-hidden>
@@ -1138,7 +994,7 @@ const BacktestCreate = (() => {
       kind === 'inventory' ? (['Quote', 'Base'] as const) : (['Quote PnL', 'Base PnL'] as const)
 
     return (
-      <div className={`backtest-create-pro-chart backtest-create-pro-chart--${kind}`}>
+      <div className="backtest-create-pro-chart">
         <DualAxisPlotView plot={plot} dual dashedRight={kind === 'yield'} />
         {valueLines && valueLines.length > 0 ? (
           <div className={`backtest-create-pro-metrics backtest-create-pro-metrics--${kind}`} aria-live="polite">
@@ -1511,6 +1367,7 @@ const BacktestCreate = (() => {
     label,
     value,
     onChange,
+    step,
     min = 0,
     max = 1e12,
     decimals = 2,
@@ -1524,6 +1381,7 @@ const BacktestCreate = (() => {
     label: string
     value: number
     onChange: (n: number) => void
+    step: number
     min?: number
     max?: number
     decimals?: number
@@ -1862,8 +1720,8 @@ const BacktestCreate = (() => {
     /** Period shown on reels/timebar while a session is live (independent of form edits). */
     const [activeFrom, setActiveFrom] = useState(defaultFrom)
     const [activeTo, setActiveTo] = useState(yesterday)
-    const [baseAmt, setBaseAmt] = useState(0)
-    const [quoteAmt, setQuoteAmt] = useState(1_000_000)
+    const [baseAmt, setBaseAmt] = useState(0.1)
+    const [quoteAmt, setQuoteAmt] = useState(100)
     const [baseAssets, setBaseAssets] = useState<string[]>([...DEFAULT_BASE_ASSETS])
     const [quoteAssets, setQuoteAssets] = useState<string[]>([...DEFAULT_QUOTE_ASSETS])
     const [assetIcons, setAssetIcons] = useState<Record<string, string>>({})
@@ -1881,9 +1739,9 @@ const BacktestCreate = (() => {
       loopPeriod: 30,
       drawdown: 0.99,
     } as const
-    const [arcadeReturnPercent, setArcadeReturnPercent] = useState<number>(ARCADE_TUNE_DEFAULTS.returnPercent)
-    const [arcadeLoopPeriod, setArcadeLoopPeriod] = useState<number>(ARCADE_TUNE_DEFAULTS.loopPeriod)
-    const [arcadeDrawdown, setArcadeDrawdown] = useState<number>(ARCADE_TUNE_DEFAULTS.drawdown)
+    const [arcadeReturnPercent, setArcadeReturnPercent] = useState(ARCADE_TUNE_DEFAULTS.returnPercent)
+    const [arcadeLoopPeriod, setArcadeLoopPeriod] = useState(ARCADE_TUNE_DEFAULTS.loopPeriod)
+    const [arcadeDrawdown, setArcadeDrawdown] = useState(ARCADE_TUNE_DEFAULTS.drawdown)
     const bellySwapRef = useRef<HTMLDivElement | null>(null)
     const prismFrontBodyRef = useRef<HTMLDivElement | null>(null)
 
@@ -2469,26 +2327,20 @@ const BacktestCreate = (() => {
 
     const invHistRef = useRef<number[]>([])
     const invQuoteHistRef = useRef<number[]>([])
-    const invMarkHistRef = useRef<number[]>([])
     const yieldHistRef = useRef<number[]>([])
     const yieldBaseHistRef = useRef<number[]>([])
-    const yieldMarkHistRef = useRef<number[]>([])
     const spotHistRef = useRef<number[]>([])
     const [proInvQuoteSeries, setProInvQuoteSeries] = useState<number[]>([])
     const [proInvBaseSeries, setProInvBaseSeries] = useState<number[]>([])
-    const [proInvMarkSeries, setProInvMarkSeries] = useState<number[]>([])
     const [proYieldQuoteSeries, setProYieldQuoteSeries] = useState<number[]>([])
     const [proYieldBaseSeries, setProYieldBaseSeries] = useState<number[]>([])
-    const [proYieldMarkSeries, setProYieldMarkSeries] = useState<number[]>([])
     const [proSpotSeries, setProSpotSeries] = useState<number[]>([])
 
     const resetProSeries = useCallback(() => {
       invHistRef.current = []
       invQuoteHistRef.current = []
-      invMarkHistRef.current = []
       yieldHistRef.current = []
       yieldBaseHistRef.current = []
-      yieldMarkHistRef.current = []
       spotHistRef.current = []
       liveRef.current = { base: 0, quote: 0, spot: 0 }
       livePnlRef.current = { quote: 0, base: 0 }
@@ -2497,10 +2349,8 @@ const BacktestCreate = (() => {
       setLivePnlBase(null)
       setProInvQuoteSeries([])
       setProInvBaseSeries([])
-      setProInvMarkSeries([])
       setProYieldQuoteSeries([])
       setProYieldBaseSeries([])
-      setProYieldMarkSeries([])
       setProSpotSeries([])
     }, [])
     const liveStreamActiveRef = useRef(false)
@@ -2586,41 +2436,13 @@ const BacktestCreate = (() => {
               ...invQuoteHistRef.current.slice(-(REEL_POINTS - 1)),
               liveRef.current.quote,
             ]
-            const spotPx = liveRef.current.spot
-            invMarkHistRef.current = [
-              ...invMarkHistRef.current.slice(-(REEL_POINTS - 1)),
-              liveRef.current.quote + liveRef.current.base * (spotPx > 0 ? spotPx : 0),
-            ]
             setProInvBaseSeries(invHistRef.current.slice())
             setProInvQuoteSeries(invQuoteHistRef.current.slice())
-            setProInvMarkSeries(invMarkHistRef.current.slice())
           }
           if (spot != null && spot > 0) {
             setLiveSpot(spot)
             spotHistRef.current = [...spotHistRef.current.slice(-(REEL_POINTS - 1)), spot]
             setProSpotSeries(spotHistRef.current.slice())
-            if (
-              invMarkHistRef.current.length > 0 &&
-              invMarkHistRef.current.length === invQuoteHistRef.current.length &&
-              invHistRef.current.length === invQuoteHistRef.current.length
-            ) {
-              const i = invMarkHistRef.current.length - 1
-              invMarkHistRef.current = invMarkHistRef.current.slice()
-              invMarkHistRef.current[i] =
-                invQuoteHistRef.current[i] + invHistRef.current[i] * spot
-              setProInvMarkSeries(invMarkHistRef.current.slice())
-            }
-            if (
-              yieldMarkHistRef.current.length > 0 &&
-              yieldMarkHistRef.current.length === yieldHistRef.current.length &&
-              yieldBaseHistRef.current.length === yieldHistRef.current.length
-            ) {
-              const i = yieldMarkHistRef.current.length - 1
-              yieldMarkHistRef.current = yieldMarkHistRef.current.slice()
-              yieldMarkHistRef.current[i] =
-                yieldHistRef.current[i] + yieldBaseHistRef.current[i] * spot
-              setProYieldMarkSeries(yieldMarkHistRef.current.slice())
-            }
           }
           if (pnlQuote != null) {
             setLivePnlQuote(pnlQuote)
@@ -2639,14 +2461,8 @@ const BacktestCreate = (() => {
               ...yieldBaseHistRef.current.slice(-(REEL_POINTS - 1)),
               livePnlRef.current.base,
             ]
-            const spotPx = liveRef.current.spot
-            yieldMarkHistRef.current = [
-              ...yieldMarkHistRef.current.slice(-(REEL_POINTS - 1)),
-              livePnlRef.current.quote + livePnlRef.current.base * (spotPx > 0 ? spotPx : 0),
-            ]
             setProYieldQuoteSeries(yieldHistRef.current.slice())
             setProYieldBaseSeries(yieldBaseHistRef.current.slice())
-            setProYieldMarkSeries(yieldMarkHistRef.current.slice())
           } else if (base != null || quote != null) {
             // Fallback yield proxy when Boss logs omit explicit pnl fields.
             const { base: b, quote: q, spot: p } = liveRef.current
@@ -2657,31 +2473,14 @@ const BacktestCreate = (() => {
                 ...yieldBaseHistRef.current.slice(-(REEL_POINTS - 1)),
                 livePnlRef.current.base,
               ]
-              yieldMarkHistRef.current = [
-                ...yieldMarkHistRef.current.slice(-(REEL_POINTS - 1)),
-                total,
-              ]
               setProYieldQuoteSeries(yieldHistRef.current.slice())
               setProYieldBaseSeries(yieldBaseHistRef.current.slice())
-              setProYieldMarkSeries(yieldMarkHistRef.current.slice())
             }
           }
           const seed = spinSeedRef.current
           setReels({
-            inventory: {
-              frames: framesFromPrimary(
-                'inventory',
-                invMarkHistRef.current.length >= 2 ? invMarkHistRef.current : invQuoteHistRef.current,
-                seed,
-              ),
-            },
-            yield: {
-              frames: framesFromPrimary(
-                'yield',
-                yieldMarkHistRef.current.length >= 2 ? yieldMarkHistRef.current : yieldHistRef.current,
-                seed + 3,
-              ),
-            },
+            inventory: { frames: framesFromPrimary('inventory', invHistRef.current, seed) },
+            yield: { frames: framesFromPrimary('yield', yieldHistRef.current, seed + 3) },
             spot: { frames: framesFromPrimary('spot', spotHistRef.current, seed + 7) },
           })
         })
@@ -3161,27 +2960,6 @@ const BacktestCreate = (() => {
       if (!arcadeBellyFlipped) setArcadeTuneOpen(false)
     }, [arcadeBellyFlipped])
 
-    const [invReelSplitHover, setInvReelSplitHover] = useState(false)
-    const [invReelSplitPin, setInvReelSplitPin] = useState(false)
-    const [yieldReelSplitHover, setYieldReelSplitHover] = useState(false)
-    const [yieldReelSplitPin, setYieldReelSplitPin] = useState(false)
-    const arcadeInvMarkSeries =
-      proInvMarkSeries.length >= 2
-        ? proInvMarkSeries
-        : markQuoteSeries(
-            seriesOrFrame(proInvQuoteSeries, reels.inventory?.frames, 0),
-            seriesOrFrame(proInvBaseSeries, reels.inventory?.frames, 1),
-            seriesOrFrame(proSpotSeries, reels.spot?.frames, 0),
-          )
-    const arcadeYieldMarkSeries =
-      proYieldMarkSeries.length >= 2
-        ? proYieldMarkSeries
-        : markQuoteSeries(
-            seriesOrFrame(proYieldQuoteSeries, reels.yield?.frames, 0),
-            seriesOrFrame(proYieldBaseSeries, reels.yield?.frames, 1),
-            seriesOrFrame(proSpotSeries, reels.spot?.frames, 0),
-          )
-
     return (
       <div className="backtest-create-page is-arcade">
         <header className="backtest-create-heading">
@@ -3209,19 +2987,6 @@ const BacktestCreate = (() => {
           <div className="backtest-create-xform-flash" aria-hidden />
           <div className="backtest-create-xform-sparks" aria-hidden />
           <div className={`backtest-create-reels${isPro ? ' is-pro-charts' : ''}`}>
-            <div className="backtest-create-reel is-spot" aria-hidden={isPro}>
-              <div className="backtest-create-reel-tag">HODL</div>
-              <ReelChart
-                kind="spot"
-                seed={spinSeed + 7}
-                spinning={spinning}
-                frames={reels.spot?.frames}
-                leftSeries={proSpotSeries}
-                leftStroke="#ff69b4"
-                valueHeader={spotPriceHeader}
-                valueLines={spotArcadeLines}
-              />
-            </div>
             <div className="backtest-create-reel is-inventory">
               <div className="backtest-create-reel-tag">Inventory</div>
               <div className="backtest-create-reel-swap">
@@ -3232,7 +2997,7 @@ const BacktestCreate = (() => {
                     leftSeries={proInvQuoteSeries}
                     rightSeries={proInvBaseSeries}
                     leftStroke="#38bdf8"
-                    rightStroke="#7dd3fc"
+                    rightStroke="#a5b4fc"
                     valueLines={inventoryLines}
                   />
                 </div>
@@ -3244,17 +3009,25 @@ const BacktestCreate = (() => {
                     frames={reels.inventory?.frames}
                     leftSeries={proInvQuoteSeries}
                     rightSeries={proInvBaseSeries}
-                    markSeries={arcadeInvMarkSeries}
-                    splitSeries
-                    splitActive={invReelSplitHover || invReelSplitPin}
-                    onSplitHover={setInvReelSplitHover}
-                    onSplitToggle={() => setInvReelSplitPin((v) => !v)}
                     leftStroke="#38bdf8"
-                    rightStroke="#7dd3fc"
+                    rightStroke="#a5b4fc"
                     valueLines={inventoryLines}
                   />
                 </div>
               </div>
+            </div>
+            <div className="backtest-create-reel is-spot" aria-hidden={isPro}>
+              <div className="backtest-create-reel-tag">Spot price</div>
+              <ReelChart
+                kind="spot"
+                seed={spinSeed + 7}
+                spinning={spinning}
+                frames={reels.spot?.frames}
+                leftSeries={proSpotSeries}
+                leftStroke="#ff69b4"
+                valueHeader={spotPriceHeader}
+                valueLines={spotArcadeLines}
+              />
             </div>
             <div className="backtest-create-reel is-yield">
               <div className="backtest-create-reel-tag">Yield</div>
@@ -3266,7 +3039,7 @@ const BacktestCreate = (() => {
                     leftSeries={proYieldQuoteSeries}
                     rightSeries={proYieldBaseSeries}
                     leftStroke="#4ade80"
-                    rightStroke="#86efac"
+                    rightStroke="#fbbf24"
                     valueLines={yieldLines}
                   />
                 </div>
@@ -3278,13 +3051,8 @@ const BacktestCreate = (() => {
                     frames={reels.yield?.frames}
                     leftSeries={proYieldQuoteSeries}
                     rightSeries={proYieldBaseSeries}
-                    markSeries={arcadeYieldMarkSeries}
-                    splitSeries
-                    splitActive={yieldReelSplitHover || yieldReelSplitPin}
-                    onSplitHover={setYieldReelSplitHover}
-                    onSplitToggle={() => setYieldReelSplitPin((v) => !v)}
                     leftStroke="#4ade80"
-                    rightStroke="#86efac"
+                    rightStroke="#fbbf24"
                     valueLines={yieldLines}
                   />
                 </div>
@@ -3452,6 +3220,7 @@ const BacktestCreate = (() => {
                         label="Base"
                         value={baseAmt}
                         onChange={setBaseAmt}
+                        step={0.01}
                         decimals={4}
                         min={0}
                         max={1e6}
@@ -3466,6 +3235,7 @@ const BacktestCreate = (() => {
                         label="Quote"
                         value={quoteAmt}
                         onChange={setQuoteAmt}
+                        step={1}
                         decimals={2}
                         min={0}
                         max={1e9}
@@ -3488,6 +3258,22 @@ const BacktestCreate = (() => {
                           />
                         </div>
                         <div className="backtest-create-tune-actions">
+                          {arcadeTuneOpen ? (
+                            <button
+                              type="button"
+                              className="backtest-create-trust-auto-btn"
+                              disabled={controlsLocked}
+                              aria-label="Reset tune parameters to defaults"
+                              title="Reset tune to defaults"
+                              onClick={() => {
+                                setArcadeReturnPercent(ARCADE_TUNE_DEFAULTS.returnPercent)
+                                setArcadeLoopPeriod(ARCADE_TUNE_DEFAULTS.loopPeriod)
+                                setArcadeDrawdown(ARCADE_TUNE_DEFAULTS.drawdown)
+                              }}
+                            >
+                              <span className="backtest-create-trust-auto-btn-label">AUTO</span>
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             className={`backtest-create-trust-tune-btn${arcadeTuneOpen ? ' is-open' : ''}`}
@@ -3520,7 +3306,7 @@ const BacktestCreate = (() => {
                 <div className="backtest-create-controls-col backtest-create-controls-col--scrolls">
                   <div className="backtest-create-scroll-fader-row">
                     <ArcadeScrollFader
-                      label="ROI per grind"
+                      label="ROI"
                       value={arcadeReturnPercent}
                       min={1.0}
                       max={1.01}
@@ -3582,7 +3368,7 @@ const BacktestCreate = (() => {
                   </div>
                   <div className="backtest-create-scroll-fader-row">
                     <ArcadeScrollFader
-                      label="Price drawdown"
+                      label="Drawdown"
                       value={arcadeDrawdown}
                       min={0.05}
                       max={0.99}
@@ -3987,7 +3773,6 @@ type ApiHistoryItem = {
   loop_period?: string | number | null
   notional?: string | number | null
   drawdown?: string | number | null
-  spot_price_end?: string | number | null
 }
 
 type BacktestHistoryItem = {
@@ -4003,10 +3788,8 @@ type BacktestHistoryItem = {
   tuneDrawdown: string
   baseStart: string
   baseEnd: string
-  baseEndUsd: string
   quoteStart: string
   quoteEnd: string
-  quoteEndUsd: string
   pnlBase: string
   pnlQuote: string
   pnlBasePct: string
@@ -4146,28 +3929,6 @@ function toCompactAmount(value: string | number) {
     minimumFractionDigits: 0,
     maximumFractionDigits: digits,
   })
-}
-
-function isUsdQuoteAsset(asset: string) {
-  const sym = asset.trim().toUpperCase()
-  return sym === 'USDT' || sym === 'USDC' || sym === 'USD' || sym === 'DAI' || sym === 'BUSD'
-}
-
-function toUsdAmount(value: number) {
-  if (!Number.isFinite(value)) return '—'
-  return value.toLocaleString('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-}
-
-function historyEndUsd(amount: string | number, usd: number | null) {
-  if (usd == null) return '—'
-  const n = Number(amount)
-  if (!Number.isFinite(n)) return '—'
-  return toUsdAmount(usd)
 }
 
 function pnlToneClass(value: string | number) {
@@ -4374,7 +4135,6 @@ function BacktestPage() {
   const [defaultBidPrice, setDefaultBidPrice] = useState('1')
   const [queueItems, setQueueItems] = useState<BacktestQueueItem[]>([])
   const [queueSearch, setQueueSearch] = useState('')
-  const [queueSearchOpen, setQueueSearchOpen] = useState(false)
   const [queueView, setQueueView] = useState<'queue' | 'history'>('queue')
   const [queueLoading, setQueueLoading] = useState(true)
   const [queueError, setQueueError] = useState('')
@@ -4393,9 +4153,6 @@ function BacktestPage() {
   const queueWrapRef = useRef<HTMLDivElement>(null)
   const queueWrapAnimFromRef = useRef<number | null>(null)
   const queueSearchInputRef = useRef<HTMLInputElement>(null)
-  const queueSearchWrapRef = useRef<HTMLDivElement>(null)
-  const queueSearchToggleRef = useRef<HTMLButtonElement>(null)
-  const queueSearchWasOpenRef = useRef(false)
   const solanaWallet = useSolanaWallet()
   const evmWallet = useEvmWallet()
   const { walletClient } = useEvmWalletClient()
@@ -4752,30 +4509,19 @@ function BacktestPage() {
           const periodStart = toDateOnly(h.period_start)
           const periodEnd = toDateOnly(h.period_end)
           const days = daysInclusive(periodStart, periodEnd)
-          const spotEnd = Number(h.spot_price_end)
-          const baseEndN = Number(h.base_balance_end)
-          const quoteEndN = Number(h.quote_balance_end)
-          const quoteAsset = String(h.quote_asset || '')
-          const baseUsd =
-            Number.isFinite(spotEnd) && spotEnd > 0 && Number.isFinite(baseEndN)
-              ? baseEndN * spotEnd
-              : null
-          const quoteUsd = isUsdQuoteAsset(quoteAsset) && Number.isFinite(quoteEndN) ? quoteEndN : null
           return {
             id: String(h.id),
             pair: `${h.base_asset} / ${h.quote_asset}`,
             baseAsset: String(h.base_asset || ''),
-            quoteAsset,
+            quoteAsset: String(h.quote_asset || ''),
             period: `${periodStart} - ${periodEnd}`,
             periodDuration: days === 1 ? '1 day' : `${days} days`,
             riskLabel: formatHistoryRiskLabel(h.risk),
             ...formatHistoryTune(h),
             baseStart: toCompactAmount(h.base_balance_start),
             baseEnd: toCompactAmount(h.base_balance_end),
-            baseEndUsd: historyEndUsd(h.base_balance_end, baseUsd),
             quoteStart: toCompactAmount(h.quote_balance_start),
             quoteEnd: toCompactAmount(h.quote_balance_end),
-            quoteEndUsd: historyEndUsd(h.quote_balance_end, quoteUsd),
             pnlBase: toCompactAmount(h.pnl_base),
             pnlQuote: toCompactAmount(h.pnl_quote),
             pnlBasePct: pnlPctOfEnd(h.pnl_base, h.base_balance_end),
@@ -4966,6 +4712,7 @@ function BacktestPage() {
           maximumFractionDigits: 2,
         })
       : '0'
+  const totalPaymentsUsdc = useMemo(() => formatUsdc(totalPriorityRaw), [totalPriorityRaw])
   const queuePriorityUsdc = useMemo(() => formatUsdc(queuePriorityRaw), [queuePriorityRaw])
   const stackPriorityUsdc = useMemo(() => formatUsdc(stackPriorityRaw), [stackPriorityRaw])
   const queuePriorityPct = useMemo(
@@ -5001,20 +4748,6 @@ function BacktestPage() {
   useEffect(() => {
     setHistoryPage(0)
   }, [queueSearch])
-
-  useEffect(() => {
-    const wrap = queueSearchWrapRef.current
-    if (wrap) {
-      if (queueSearchOpen) wrap.removeAttribute('inert')
-      else wrap.setAttribute('inert', '')
-    }
-    if (queueSearchOpen) {
-      queueSearchInputRef.current?.focus()
-    } else if (queueSearchWasOpenRef.current) {
-      queueSearchToggleRef.current?.focus()
-    }
-    queueSearchWasOpenRef.current = queueSearchOpen
-  }, [queueSearchOpen])
 
   useEffect(() => {
     if (queueView === 'history') setHistoryPage(0)
@@ -5087,7 +4820,7 @@ function BacktestPage() {
             ref={queueWrapRef}
             className={`backtest-queue-wrap ${queueView === 'history' ? 'is-history' : ''}`}
             role="region"
-            aria-label={queueView === 'queue' ? 'Queue' : 'Fact Sheet'}
+            aria-label={queueView === 'queue' ? 'Queue' : 'Results'}
           >
             <div
               className="backtest-queue-head"
@@ -5095,133 +4828,97 @@ function BacktestPage() {
             >
               <div className="backtest-queue-head-start">
                 <div className="backtest-queue-view-block">
-                  <div className={`backtest-queue-view-row${queueSearchOpen ? ' is-search-open' : ''}`}>
-                    <div className="backtest-queue-view-tabs" aria-hidden={queueSearchOpen}>
-                      <div className="backtest-queue-view-switch" role="tablist" aria-label="Queue data view">
-                        <button
-                          type="button"
-                          role="tab"
-                          tabIndex={queueSearchOpen ? -1 : 0}
-                          aria-selected={queueView === 'queue'}
-                          className={`backtest-queue-view-btn is-queue ${queueView === 'queue' ? 'is-active' : ''}`}
-                          onClick={() => setQueueViewAnimated('queue')}
-                        >
-                          <span className="backtest-queue-view-btn-copy">
-                            <span className="backtest-queue-view-btn-title">
-                              <span className="backtest-queue-view-btn-label">Queue</span>
-                            </span>
-                            <span className="backtest-queue-view-stat is-queue" aria-hidden="true">
-                              {queuePriorityUsdc} USDC ({queuePriorityPct.toFixed(1)}%)
-                            </span>
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          role="tab"
-                          tabIndex={queueSearchOpen ? -1 : 0}
-                          aria-selected={queueView === 'history'}
-                          className={`backtest-queue-view-btn is-stack ${queueView === 'history' ? 'is-active' : ''}`}
-                          onClick={() => setQueueViewAnimated('history')}
-                        >
-                          <span className="backtest-queue-view-btn-copy">
-                            <span className="backtest-queue-view-btn-title">
-                              <span className="backtest-queue-view-btn-label">Fact Sheet</span>
-                            </span>
-                            <span className="backtest-queue-view-stat is-stack" aria-hidden="true">
-                              {stackPriorityUsdc} USDC ({stackPriorityPct.toFixed(1)}%)
-                            </span>
-                          </span>
-                        </button>
-                      </div>
-                      <button
-                        ref={queueSearchToggleRef}
-                        type="button"
-                        className="backtest-queue-search-toggle"
-                        tabIndex={queueSearchOpen ? -1 : 0}
-                        onClick={() => setQueueSearchOpen(true)}
-                        aria-label={queueView === 'queue' ? 'Search queue' : 'Search fact sheet'}
-                      >
-                        <svg
-                          className="backtest-queue-search-icon"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <circle cx="11" cy="11" r="7" />
-                          <path d="m20 20-3.5-3.5" />
-                        </svg>
-                      </button>
-                    </div>
-                    <div
-                      ref={queueSearchWrapRef}
-                      className="backtest-queue-search-cluster"
-                      aria-hidden={!queueSearchOpen}
+                  <div className="backtest-queue-view-switch" role="tablist" aria-label="Queue data view">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={queueView === 'queue'}
+                      className={`backtest-queue-view-btn is-queue ${queueView === 'queue' ? 'is-active' : ''}`}
+                      onClick={() => setQueueViewAnimated('queue')}
                     >
-                      <div className="backtest-queue-search-wrap">
-                        <input
-                          ref={queueSearchInputRef}
-                          type="search"
-                          className="backtest-queue-search-input"
-                          value={queueSearch}
-                          tabIndex={queueSearchOpen ? 0 : -1}
-                          onChange={(e) => setQueueSearch(e.target.value)}
-                          onBlur={() => {
-                            if (!queueSearch.trim()) setQueueSearchOpen(false)
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key !== 'Escape') return
-                            e.preventDefault()
-                            setQueueSearch('')
-                            setQueueSearchOpen(false)
-                          }}
-                          placeholder="ID / Creator Address"
-                          aria-label={queueView === 'queue' ? 'Search in queue' : 'Search in fact sheet'}
-                        />
-                        <svg
-                          className="backtest-queue-search-icon backtest-queue-search-glyph"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <circle cx="11" cy="11" r="7" />
-                          <path d="m20 20-3.5-3.5" />
-                        </svg>
-                      </div>
-                      <button
-                        type="button"
-                        className="backtest-queue-search-close"
-                        tabIndex={queueSearchOpen ? 0 : -1}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setQueueSearch('')
-                          setQueueSearchOpen(false)
-                        }}
-                        aria-label="Close search"
-                      >
-                        <svg
-                          className="backtest-queue-search-icon"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M18 6 6 18" />
-                          <path d="m6 6 12 12" />
-                        </svg>
-                      </button>
-                    </div>
+                      Queue
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={queueView === 'history'}
+                      className={`backtest-queue-view-btn is-stack ${queueView === 'history' ? 'is-active' : ''}`}
+                      onClick={() => setQueueViewAnimated('history')}
+                    >
+                      Results
+                    </button>
                   </div>
+                  <div className="backtest-queue-view-stats" aria-hidden="true">
+                    <span className="backtest-queue-view-stat is-queue">
+                      <span className="backtest-payments-dot is-queue" />
+                      {queuePriorityUsdc} USDC ({queuePriorityPct.toFixed(1)}%)
+                    </span>
+                    <span className="backtest-queue-view-stat is-stack">
+                      <span className="backtest-payments-dot is-stack" />
+                      {stackPriorityUsdc} USDC ({stackPriorityPct.toFixed(1)}%)
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <section
+                className="backtest-payments-summary backtest-payments-summary--head"
+                id={BACKTEST_SECTION_IDS.priority}
+                aria-label="Payments summary"
+              >
+                <div className="backtest-payments-summary-head">
+                  <span className="backtest-payments-summary-title">Total bid</span>
+                  <span className="backtest-payments-summary-value">
+                    {totalPaymentsUsdc} <BacktestUsdcTickerIcon />
+                    USDC
+                  </span>
+                </div>
+                <div className="backtest-payments-infographic">
+                  <div className="backtest-payments-bar" aria-hidden="true">
+                    <span
+                      className="backtest-payments-bar-segment is-queue"
+                      style={{ width: `${queuePriorityPct}%` }}
+                    />
+                    <span
+                      className="backtest-payments-bar-segment is-stack"
+                      style={{ width: `${stackPriorityPct}%` }}
+                    />
+                  </div>
+                </div>
+              </section>
+              <div className="backtest-queue-sort" aria-label="Search">
+                <div className="backtest-queue-search-wrap">
+                  <input
+                    ref={queueSearchInputRef}
+                    type="search"
+                    className="backtest-queue-search-input"
+                    value={queueSearch}
+                    onChange={(e) => setQueueSearch(e.target.value)}
+                    placeholder="ID / Creator Address"
+                    aria-label={queueView === 'queue' ? 'Search in queue' : 'Search in results'}
+                  />
+                  <button
+                    type="button"
+                    className="backtest-queue-search-btn"
+                    onClick={() => {
+                      setQueueSearch((prev) => prev.trim())
+                      queueSearchInputRef.current?.focus()
+                    }}
+                    aria-label={queueView === 'queue' ? 'Search queue' : 'Search results'}
+                  >
+                    <svg
+                      className="backtest-queue-search-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-3.5-3.5" />
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
@@ -5576,16 +5273,16 @@ function BacktestPage() {
                         </div>
                       </div>
                       <div className="backtest-history-tune" aria-label="Tune parameters">
-                        <span className="backtest-history-tune-cell" title="ROI per grind">
-                          <span className="backtest-history-period-label">ROI per grind</span>
+                        <span className="backtest-history-tune-cell" title="Return percent (ROI)">
+                          <span className="backtest-history-period-label">ROI</span>
                           <span>{item.tuneRoi}</span>
                         </span>
                         <span className="backtest-history-tune-cell" title="Loop period">
-                          <span className="backtest-history-period-label">Loop period</span>
+                          <span className="backtest-history-period-label">LOOP</span>
                           <span>{item.tuneLoop}</span>
                         </span>
-                        <span className="backtest-history-tune-cell" title="Price drawdown">
-                          <span className="backtest-history-period-label">Price drawdown</span>
+                        <span className="backtest-history-tune-cell" title="Drawdown δ">
+                          <span className="backtest-history-period-label">δ</span>
                           <span>{item.tuneDrawdown}</span>
                         </span>
                       </div>
@@ -5620,13 +5317,7 @@ function BacktestPage() {
                         </div>
                         <div className="backtest-history-balances-row">
                           <span className="backtest-history-balances-asset">{item.baseAsset}</span>
-                          <span
-                            className="backtest-history-balances-num backtest-history-end-cell"
-                            title={`${item.baseEnd} ${item.baseAsset} · ${item.baseEndUsd}`}
-                          >
-                            <span className="backtest-history-end-amt">{item.baseEnd}</span>
-                            <span className="backtest-history-end-usd">{item.baseEndUsd}</span>
-                          </span>
+                          <span className="backtest-history-balances-num">{item.baseEnd}</span>
                           <span
                             className={`backtest-history-balances-num backtest-history-pnl-cell ${pnlToneClass(item.pnlBase)}`}
                             title={`${item.pnlBase} (${item.pnlBasePct})`}
@@ -5637,13 +5328,7 @@ function BacktestPage() {
                         </div>
                         <div className="backtest-history-balances-row">
                           <span className="backtest-history-balances-asset">{item.quoteAsset}</span>
-                          <span
-                            className="backtest-history-balances-num backtest-history-end-cell"
-                            title={`${item.quoteEnd} ${item.quoteAsset} · ${item.quoteEndUsd}`}
-                          >
-                            <span className="backtest-history-end-amt">{item.quoteEnd}</span>
-                            <span className="backtest-history-end-usd">{item.quoteEndUsd}</span>
-                          </span>
+                          <span className="backtest-history-balances-num">{item.quoteEnd}</span>
                           <span
                             className={`backtest-history-balances-num backtest-history-pnl-cell ${pnlToneClass(item.pnlQuote)}`}
                             title={`${item.pnlQuote} (${item.pnlQuotePct})`}

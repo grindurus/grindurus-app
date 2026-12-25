@@ -1265,7 +1265,7 @@
 
   .landing-digest__pipe {
     display: grid;
-    grid-template-columns: minmax(0, 0.9fr) auto minmax(0, 0.75fr) auto minmax(0, 1.35fr);
+    grid-template-columns: minmax(0, 0.85fr) auto minmax(0, 1.35fr) auto minmax(0, 1.05fr);
     align-items: start;
     justify-items: center;
     gap: 0.2rem 0.08rem;
@@ -1687,7 +1687,7 @@
   }
 
   .landing-digest__cards.landing-digest__cards--participation {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .landing-digest__cards--steps {
@@ -1697,6 +1697,6 @@
 
 @media (min-width: 1100px) {
   .landing-digest__cards.landing-digest__cards--participation {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }

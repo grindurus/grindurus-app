@@ -16,6 +16,12 @@ import { assetUrl, stripBasePath, toAppPath } from '../utils/appPaths'
 import './Header.css'
 
 
+const PRIORITY_NAV_ICON = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7L12 16.8 5.7 20.6 8 13.6 2 9.2h7.6L12 2z" />
+  </svg>
+)
+
 const QUEUE_NAV_ICON = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="6" cy="7" r="2.25" />
@@ -28,7 +34,7 @@ const QUEUE_NAV_ICON = (
 )
 
 
-const BACKTEST_CREATE_NAV_ICON = (
+const BACKSLOT_NAV_ICON = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect x="3" y="4" width="18" height="16" rx="2" />
     <path d="M8 4v16" />
@@ -44,7 +50,8 @@ type BacktestNavItem =
   | { kind: 'route'; path: string; label: string; icon: ReactNode }
 
 const BACKTEST_NAV_ITEMS: BacktestNavItem[] = [
-  { kind: 'section', section: 'create', label: 'Backtest', icon: BACKTEST_CREATE_NAV_ICON },
+  { kind: 'section', section: 'create', label: 'Backslot', icon: BACKSLOT_NAV_ICON },
+  { kind: 'section', section: 'priority', label: 'Priority', icon: PRIORITY_NAV_ICON },
   { kind: 'section', section: 'queue', label: 'Queue', icon: QUEUE_NAV_ICON },
 ]
 
@@ -185,7 +192,7 @@ function HeaderNavPathButton({
   const productSwitchRef = useRef(false)
   const warmRoute = () => {
     if (path === '/grs') void import('../pages/GrsPage')
-    else if (path === '/backtest') void import('../pages/BacktestPage')
+    else if (path === '/backtest' || path === '/backslot') void import('../pages/BacktestPage')
   }
   return (
     <NavLink
@@ -229,7 +236,6 @@ function HeaderNavPathButton({
 }
 
 function Header() {
-  const navigate = useNavigate()
   const { pathname } = useLocation()
   const { networkEnv, setNetworkEnv } = useWalletContext()
   const {
@@ -239,7 +245,7 @@ function Header() {
     switchToChain,
   } = useEvmWallet()
   const isBacktestActive = pathname.startsWith('/backtest')
-  const isAffiliatesActive = pathname === '/aff' || pathname.startsWith('/aff/')
+  const isAffiliatesActive = pathname.startsWith('/affiliate')
   const isGraiActive = pathname.startsWith('/grai')
   const isGrsActive = pathname.startsWith('/grs')
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
@@ -345,8 +351,15 @@ function Header() {
   }, [isNavMobile])
 
   useEffect(() => {
-    if (!isMobileNavOpen) setMobileNavExpanded(null)
-  }, [isMobileNavOpen])
+    if (!isMobileNavOpen) {
+      setMobileNavExpanded(null)
+      return
+    }
+    if (isGraiActive) setMobileNavExpanded('grai')
+    else if (isBacktestActive) setMobileNavExpanded('backtest')
+    else if (isAffiliatesActive) setMobileNavExpanded('affiliates')
+    else setMobileNavExpanded(null)
+  }, [isMobileNavOpen, isGraiActive, isBacktestActive, isAffiliatesActive])
 
   useLayoutEffect(() => {
     const track = desktopNavTrackRef.current
@@ -488,6 +501,12 @@ function Header() {
     navigateToAffiliatesSection(section)
   }
 
+  const handleBacktestSectionClick = (section: BacktestSection) => {
+    setIsBacktestMenuOpen(false)
+    setIsGraiMenuOpen(false)
+    setIsAffiliatesMenuOpen(false)
+    navigateToBacktestSection(section)
+  }
 
   const handleBacktestNavItemClick = (item: BacktestNavItem) => {
     setIsBacktestMenuOpen(false)
@@ -684,7 +703,7 @@ function Header() {
                 className={`header-nav-item header-nav-item--grai${isAffiliatesActive ? ' is-current-product' : ''}${isAffiliatesMenuOpen ? ' is-open' : ''}`}
               >
                 <HeaderNavPathButton
-                  path="/aff"
+                  path="/affiliate"
                   active={isAffiliatesActive}
                   onClick={closeMenus}
                 >
@@ -858,7 +877,7 @@ function Header() {
             <li className={`header-mobile-nav-item${mobileNavExpanded === 'affiliates' ? ' is-open' : ''}`}>
               <div className="header-mobile-nav-row">
                 <HeaderNavPathButton
-                  path="/aff"
+                  path="/affiliate"
                   active={isAffiliatesActive}
                   onClick={() => {
                     closeMenus()

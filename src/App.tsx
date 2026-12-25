@@ -32,7 +32,7 @@ const LegalPage = lazy(() => import('./pages/LegalPage'))
 
 function titleFromPath(pathname: string): string {
   if (pathname === '/') return 'GrindURUS'
-  if (pathname === '/b2b' || pathname === '/b2b2c') return 'Private Infrastructure'
+  if (pathname === '/b2b' || pathname === '/b2b2c') return 'B2B proposal'
   if (pathname.startsWith('/backtest')) return 'Backtest'
   if (pathname.startsWith('/grinders')) return 'Grinders'
   if (pathname.startsWith('/grs')) return 'GRS'

@@ -27,7 +27,7 @@ export function LandingDigestStats() {
         </dt>
         <dd>{grindersValue}</dd>
         <span className="landing-digest__stats-unit">Grinders</span>
-        <p>Active bots managing the fund assets</p>
+        <p>Active bots managing assets volatility</p>
       </div>
       <div>
         <dt>Total value locked</dt>
@@ -37,7 +37,7 @@ export function LandingDigestStats() {
       <div>
         <dt>Yield</dt>
         <dd className="is-yield">{INDICATIVE_APR_RANGE}</dd>
-        <span className="landing-digest__stats-unit">Indicative APR</span>
+        <span className="landing-digest__stats-unit">Volatile APR</span>
         <p>Modeled range, low vol to high vol</p>
       </div>
     </dl>
