@@ -3207,7 +3207,7 @@ const BacktestCreate = (() => {
             className="backtest-page-how-it-works"
             onClick={() => setIsHowItWorksOpen(true)}
           >
-            how it works
+            how backtest works
           </button>
           <h1 className="backtest-create-title">Backtest</h1>
           <p className="backtest-create-sub">Grinder Simulations for filling Fact Sheet</p>

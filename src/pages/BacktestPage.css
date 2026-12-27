@@ -6006,7 +6006,7 @@
 
 .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-tag {
   order: 2;
-  margin-top: 0.22rem;
+  margin-top: 0;
 }
 
 .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-body > .backtest-create-reel-value.is-peer-lines,
@@ -9014,8 +9014,8 @@
 
   .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel-tag {
     grid-area: tag;
-    align-self: center;
-    margin-top: 0.28rem;
+    align-self: start;
+    margin-top: 0;
     text-align: center;
   }
 
@@ -9073,7 +9073,7 @@
   .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-inventory > .backtest-create-reel-tag,
   .backtest-create-page.is-arcade:not(.is-transforming) .backtest-create-reel.is-yield > .backtest-create-reel-tag {
     justify-self: start;
-    align-self: center;
+    align-self: start;
     text-align: left;
   }
 

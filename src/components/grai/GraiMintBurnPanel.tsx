@@ -1181,7 +1181,7 @@ export function GraiMintBurnPanel({
               onClick={onOpenHowItWorks}
               aria-haspopup="dialog"
             >
-              how it works
+              how GRAI works
             </button>
             {actionSubtitle ? (
             <div className="grai-page-subtitle-head grai-page-subtitle-head--brand">
