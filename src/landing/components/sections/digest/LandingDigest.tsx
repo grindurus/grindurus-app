@@ -526,7 +526,7 @@ export function LandingDigest() {
             ))}
           </span>
         </h2>
-        <p className="landing-digest__tagline">Onchain Protocol on Grinders Volatility Engine</p>
+        <p className="landing-digest__tagline">Onchain Protocol on Assets Volatility Engine</p>
 
         <LandingDigestStats />
 
@@ -589,11 +589,7 @@ export function LandingDigest() {
               <span className="landing-digest__pipe-num" aria-hidden="true">2.</span>
               GRAI
             </span>
-            <span className="landing-digest__pipe-caption">
-              You Receive Fund Share
-              <br />
-              Grinders utilize volatility of assets
-            </span>
+            <span className="landing-digest__pipe-caption">You Receive Fund Share</span>
           </li>
           <li className="landing-digest__pipe-arrow" aria-hidden="true">→</li>
           <li>
@@ -637,7 +633,7 @@ export function LandingDigest() {
       </section>
 
       <section className="landing-digest__section landing-digest__check">
-        <h2>Grinders Volatility Engine</h2>
+        <h2>Assets Volatility Engine</h2>
         <div className="landing-digest__check-slot">
         <div
           className={`landing-digest__teaser${teaserFading ? ' is-fading' : ''}`}
@@ -883,7 +879,7 @@ export function LandingDigest() {
       <section className="landing-digest__close">
         <article className="landing-digest__offer">
           <h3>B2B</h3>
-          <p>Run your own Grinder Volatility Engine for your fund, DAO, treasury or family office.</p>
+          <p>Run your own Assets Volatility Engine for your fund, DAO, treasury or family office.</p>
           <Link to={APP_B2B}>Request Access →</Link>
         </article>
         {founder ? (
