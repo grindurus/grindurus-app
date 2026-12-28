@@ -1,13 +1,22 @@
 import { erc20Abi, zeroAddress, type Abi } from 'viem'
 import type { GraiEvmConfig } from '../deployments'
 import type { GraiAsset } from '../knownMints'
-import { formatTokenBalance } from '../onchain'
 import type { GraiAssetVaultBalances } from '../fetchVaultBalances'
 import { depositValue } from '../tokenomics'
-import { graiAbi, grindersAbi, priceOracleAbi } from './abi'
+import { graiAbi, priceOracleAbi } from './abi'
 import { createGraiEvmPublicClient, resolveGraiContractAddress } from './client'
 import { GRAI_DECIMALS_EVM, USD_SCALE_EVM } from './constants'
-import { isNativeEvmAsset, resolveEvmGraiAsset } from './knownAssets'
+import {
+  invalidateEvmGraiPageSnapshot,
+  loadEvmGraiPageSnapshot,
+  type EvmListedAsset,
+  type EvmLiquidationVoteState,
+  type EvmVoterEntry,
+} from './graiPageSnapshot'
+import { isNativeEvmAsset } from './knownAssets'
+
+export type { EvmListedAsset, EvmLiquidationVoteState, EvmVoterEntry }
+export { invalidateEvmGraiPageSnapshot }
 
 type MulticallContract = {
   address: `0x${string}`
@@ -17,74 +26,13 @@ type MulticallContract = {
 }
 
 export async function fetchEvmGraiAssets(config: GraiEvmConfig): Promise<GraiAsset[]> {
-  const client = createGraiEvmPublicClient(config)
-  const graiAddress = resolveGraiContractAddress(config)
-  const assets = await client.readContract({
-    address: graiAddress,
-    abi: graiAbi,
-    functionName: 'getAssets',
-  })
-
-  return assets.map((address) => resolveEvmGraiAsset(address))
-}
-
-export type EvmListedAsset = {
-  address: `0x${string}`
-  symbol: string
-  icon: string
-  decimals: number
-  bribeable: boolean
+  const snapshot = await loadEvmGraiPageSnapshot(config)
+  return snapshot.assets
 }
 
 async function fetchEvmListedAssets(config: GraiEvmConfig): Promise<EvmListedAsset[]> {
-  const client = createGraiEvmPublicClient(config)
-  const graiAddress = resolveGraiContractAddress(config)
-  const assets = await client.readContract({
-    address: graiAddress,
-    abi: graiAbi,
-    functionName: 'getAssets',
-  })
-  if (assets.length === 0) return []
-
-  const contracts: MulticallContract[] = []
-  for (const address of assets) {
-    if (!isNativeEvmAsset(address)) {
-      contracts.push({
-        address,
-        abi: erc20Abi,
-        functionName: 'decimals',
-      })
-    }
-    contracts.push({
-      address: graiAddress,
-      abi: graiAbi,
-      functionName: 'assets',
-      args: [address],
-    })
-  }
-
-  const results = await client.multicall({ contracts, allowFailure: true })
-  let cursor = 0
-  return assets.map((address) => {
-    const meta = resolveEvmGraiAsset(address)
-    let decimals = 18
-    if (!isNativeEvmAsset(address)) {
-      const decResult = results[cursor++]
-      if (decResult?.status === 'success') decimals = Number(decResult.result)
-    }
-    const cfgResult = results[cursor++]
-    const bribeable =
-      cfgResult?.status === 'success' && Array.isArray(cfgResult.result)
-        ? Boolean(cfgResult.result[2])
-        : false
-    return {
-      address,
-      symbol: meta.symbol,
-      icon: meta.icon.src,
-      decimals,
-      bribeable,
-    }
-  })
+  const snapshot = await loadEvmGraiPageSnapshot(config)
+  return snapshot.listedAssets
 }
 
 /** First bribeable listed asset, or zero if none configured. */
@@ -97,137 +45,16 @@ export async function resolveEvmBribePaymentAsset(
 }
 
 export async function fetchEvmGraiTotalSupply(config: GraiEvmConfig) {
-  const client = createGraiEvmPublicClient(config)
-  const graiAddress = resolveGraiContractAddress(config)
-  const [supplyResult, decimalsResult] = await client.multicall({
-    contracts: [
-      { address: graiAddress, abi: graiAbi, functionName: 'totalSupply' },
-      { address: graiAddress, abi: graiAbi, functionName: 'decimals' },
-    ],
-    allowFailure: false,
-  })
-
-  const raw = supplyResult as bigint
-  const decimals = Number(decimalsResult)
-  return {
-    raw,
-    decimals,
-    label: formatTokenBalance(raw, decimals, 4),
-  }
+  const snapshot = await loadEvmGraiPageSnapshot(config)
+  return snapshot.totalSupply
 }
 
 /** Idle GRAI balances + Grinders allocations per listed asset (replaces removed `getVaultsData`). */
 export async function fetchEvmGraiVaultBalances(
   config: GraiEvmConfig,
 ): Promise<Record<string, GraiAssetVaultBalances>> {
-  const client = createGraiEvmPublicClient(config)
-  const graiAddress = resolveGraiContractAddress(config)
-
-  const [assets, grindersAddress] = await client.multicall({
-    contracts: [
-      { address: graiAddress, abi: graiAbi, functionName: 'getAssets' },
-      { address: graiAddress, abi: graiAbi, functionName: 'grinders' },
-    ],
-    allowFailure: false,
-  })
-
-  const assetList = assets as readonly `0x${string}`[]
-  const grinders = grindersAddress as `0x${string}`
-  const hasGrinders = Boolean(grinders && grinders !== zeroAddress)
-  if (assetList.length === 0) return {}
-
-  const contracts: MulticallContract[] = []
-  const nativeBalanceIndexes: number[] = []
-
-  for (let i = 0; i < assetList.length; i++) {
-    const assetAddress = assetList[i]!
-    if (isNativeEvmAsset(assetAddress)) {
-      nativeBalanceIndexes.push(i)
-    } else {
-      contracts.push({
-        address: assetAddress,
-        abi: erc20Abi,
-        functionName: 'decimals',
-      })
-      contracts.push({
-        address: assetAddress,
-        abi: erc20Abi,
-        functionName: 'balanceOf',
-        args: [graiAddress],
-      })
-    }
-    if (hasGrinders) {
-      contracts.push({
-        address: grinders,
-        abi: grindersAbi,
-        functionName: 'balance',
-        args: [assetAddress],
-      })
-    }
-    contracts.push({
-      address: graiAddress,
-      abi: priceOracleAbi,
-      functionName: 'getPrice',
-      args: [assetAddress],
-    })
-  }
-
-  const [results, ...nativeBalances] = await Promise.all([
-    client.multicall({ contracts, allowFailure: true }),
-    ...nativeBalanceIndexes.map(() => client.getBalance({ address: graiAddress })),
-  ])
-
-  let cursor = 0
-  let nativeCursor = 0
-  const entries: Array<readonly [string, GraiAssetVaultBalances]> = []
-
-  for (let i = 0; i < assetList.length; i++) {
-    const assetAddress = assetList[i]!
-    const asset = assetAddress.toLowerCase()
-    let decimals = 18
-    let seniorBalance = 0n
-
-    if (isNativeEvmAsset(assetAddress)) {
-      seniorBalance = (nativeBalances[nativeCursor++] as bigint) ?? 0n
-    } else {
-      const decResult = results[cursor++]
-      const balResult = results[cursor++]
-      if (decResult?.status === 'success') decimals = Number(decResult.result)
-      if (balResult?.status === 'success') seniorBalance = balResult.result as bigint
-    }
-
-    let allocatedRaw = 0n
-    if (hasGrinders) {
-      const allocResult = results[cursor++]
-      if (allocResult?.status === 'success') allocatedRaw = allocResult.result as bigint
-    }
-
-    let seniorUsdRaw = 0n
-    let allocatedUsdRaw = 0n
-    const priceResult = results[cursor++]
-    if (priceResult?.status === 'success' && Array.isArray(priceResult.result)) {
-      const price = priceResult.result[0] as bigint
-      const priceDecimals = Number(priceResult.result[1])
-      seniorUsdRaw = depositValue(seniorBalance, decimals, price, priceDecimals, USD_SCALE_EVM)
-      allocatedUsdRaw = depositValue(allocatedRaw, decimals, price, priceDecimals, USD_SCALE_EVM)
-    }
-
-    entries.push([
-      asset,
-      {
-        seniorRaw: seniorBalance,
-        juniorRaw: 0n,
-        allocatedRaw,
-        decimals,
-        navUsdRaw: seniorUsdRaw + allocatedUsdRaw,
-        seniorUsdRaw,
-        juniorUsdRaw: 0n,
-        allocatedUsdRaw,
-      },
-    ])
-  }
-
-  return Object.fromEntries(entries)
+  const snapshot = await loadEvmGraiPageSnapshot(config)
+  return snapshot.vaultBalances
 }
 
 export class GraiLiquidationRequiredError extends Error {
@@ -423,208 +250,12 @@ export async function fetchEvmWalletAssetBalance(
   return { raw: raw as bigint, maxRaw: raw as bigint, decimals: dec }
 }
 
-export type EvmVoterEntry = {
-  address: `0x${string}`
-  escrowGrai: bigint
-}
-
-export type EvmLiquidationVoteState = {
-  graiDecimals: number
-  walletGrai: bigint
-  votedGrai: bigint
-  lockedGrai: bigint
-  totalVoted: bigint
-  totalSupply: bigint
-  totalValue: bigint
-  hasQuorum: boolean
-  /** Grinders operational heartbeat is still active (`grinders.grinding()`). */
-  grinding: boolean
-  liquidationOpen: boolean
-  /** Default bribe payment asset (first bribeable listed asset). */
-  settlementAsset: `0x${string}`
-  settlementDecimals: number
-  settlementSymbol: string
-  bribePremiumBps: number
-  liquidationQuorumBps: number
-  voters: `0x${string}`[]
-  voterEntries: EvmVoterEntry[]
-  listedAssets: EvmListedAsset[]
-}
-
 export async function fetchEvmLiquidationVoteState(
   config: GraiEvmConfig,
   owner: `0x${string}` | null,
 ): Promise<EvmLiquidationVoteState> {
-  const client = createGraiEvmPublicClient(config)
-  const graiAddress = resolveGraiContractAddress(config)
-
-  const emptyEscrow = [
-    '0x0000000000000000000000000000000000000000',
-    0,
-    0n,
-    0n,
-    0,
-    0,
-  ] as const
-
-  const round1Contracts: MulticallContract[] = [
-    { address: graiAddress, abi: graiAbi, functionName: 'decimals' },
-    { address: graiAddress, abi: graiAbi, functionName: 'totalVoted' },
-    { address: graiAddress, abi: graiAbi, functionName: 'totalSupply' },
-    { address: graiAddress, abi: graiAbi, functionName: 'totalValue' },
-    { address: graiAddress, abi: graiAbi, functionName: 'hasQuorum' },
-    { address: graiAddress, abi: graiAbi, functionName: 'liquidation' },
-    { address: graiAddress, abi: graiAbi, functionName: 'config' },
-    {
-      address: graiAddress,
-      abi: graiAbi,
-      functionName: 'getEscrows',
-      args: [true, 0n, 2n ** 256n - 1n],
-    },
-    { address: graiAddress, abi: graiAbi, functionName: 'getAssets' },
-    { address: graiAddress, abi: graiAbi, functionName: 'grinders' },
-  ]
-  if (owner) {
-    round1Contracts.push(
-      {
-        address: graiAddress,
-        abi: graiAbi,
-        functionName: 'balanceOf',
-        args: [owner],
-      },
-      {
-        address: graiAddress,
-        abi: graiAbi,
-        functionName: 'escrows',
-        args: [owner],
-      },
-    )
-  }
-
-  const round1 = await client.multicall({ contracts: round1Contracts, allowFailure: true })
-
-  const requireOk = <T,>(index: number, label: string): T => {
-    const item = round1[index]
-    if (!item || item.status !== 'success') {
-      throw new Error(`GRAI ${label} read failed`)
-    }
-    return item.result as T
-  }
-
-  const graiDecimalsRaw = requireOk<bigint>(0, 'decimals')
-  const totalVoted = requireOk<bigint>(1, 'totalVoted')
-  const totalSupply = requireOk<bigint>(2, 'totalSupply')
-  const totalValue = requireOk<bigint>(3, 'totalValue')
-  const hasQuorum = requireOk<boolean>(4, 'hasQuorum')
-  const liquidationOpen = requireOk<boolean>(5, 'liquidation')
-  const protocolConfig = requireOk<readonly unknown[]>(6, 'config')
-  const voterEscrows = requireOk<
-    readonly { account: `0x${string}`; voted: bigint; locked: bigint }[]
-  >(7, 'getEscrows')
-  const assets = requireOk<readonly `0x${string}`[]>(8, 'getAssets')
-  const grindersAddress = requireOk<`0x${string}`>(9, 'grinders')
-  const walletGrai = owner
-    ? round1[10]?.status === 'success'
-      ? (round1[10].result as bigint)
-      : 0n
-    : 0n
-  const escrowEntry = owner
-    ? round1[11]?.status === 'success'
-      ? (round1[11].result as typeof emptyEscrow)
-      : emptyEscrow
-    : emptyEscrow
-
-  const hasGrinders = Boolean(grindersAddress && grindersAddress !== zeroAddress)
-  const round2Contracts: MulticallContract[] = []
-  if (hasGrinders) {
-    round2Contracts.push({
-      address: grindersAddress,
-      abi: grindersAbi,
-      functionName: 'grinding',
-    })
-  }
-  for (const address of assets) {
-    if (!isNativeEvmAsset(address)) {
-      round2Contracts.push({
-        address,
-        abi: erc20Abi,
-        functionName: 'decimals',
-      })
-    }
-    round2Contracts.push({
-      address: graiAddress,
-      abi: graiAbi,
-      functionName: 'assets',
-      args: [address],
-    })
-  }
-
-  const round2 =
-    round2Contracts.length > 0
-      ? await client.multicall({ contracts: round2Contracts, allowFailure: true })
-      : []
-
-  let r2 = 0
-  let grinding = true
-  if (hasGrinders) {
-    const grindingResult = round2[r2++]
-    if (grindingResult?.status === 'success') grinding = Boolean(grindingResult.result)
-  }
-
-  const listedAssets: EvmListedAsset[] = assets.map((address) => {
-    const meta = resolveEvmGraiAsset(address)
-    let decimals = 18
-    if (!isNativeEvmAsset(address)) {
-      const decResult = round2[r2++]
-      if (decResult?.status === 'success') decimals = Number(decResult.result)
-    }
-    const cfgResult = round2[r2++]
-    const bribeable =
-      cfgResult?.status === 'success' && Array.isArray(cfgResult.result)
-        ? Boolean(cfgResult.result[2])
-        : false
-    return {
-      address,
-      symbol: meta.symbol,
-      icon: meta.icon.src,
-      decimals,
-      bribeable,
-    }
-  })
-
-  const bribePayment =
-    listedAssets.find((asset) => asset.bribeable)?.address ?? zeroAddress
-  const settlementDecimals =
-    bribePayment === zeroAddress
-      ? 18
-      : listedAssets.find((a) => a.address.toLowerCase() === bribePayment.toLowerCase())
-          ?.decimals ?? 18
-  const settlementMeta = resolveEvmGraiAsset(bribePayment)
-  const voterEntries = voterEscrows.map((escrow) => ({
-    address: escrow.account,
-    escrowGrai: escrow.voted,
-  }))
-
-  return {
-    graiDecimals: Number(graiDecimalsRaw),
-    walletGrai,
-    lockedGrai: escrowEntry[2],
-    votedGrai: escrowEntry[3],
-    totalVoted,
-    totalSupply,
-    totalValue,
-    hasQuorum,
-    grinding,
-    liquidationOpen,
-    settlementAsset: bribePayment,
-    settlementDecimals,
-    settlementSymbol: settlementMeta.symbol,
-    bribePremiumBps: Number(protocolConfig[4]),
-    liquidationQuorumBps: Number(protocolConfig[5]),
-    voters: voterEscrows.map((escrow) => escrow.account),
-    voterEntries,
-    listedAssets,
-  }
+  const snapshot = await loadEvmGraiPageSnapshot(config, owner)
+  return snapshot.voteState
 }
 
 export type EvmLockerEntry = {

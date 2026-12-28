@@ -24,7 +24,7 @@
   text-align: center;
   gap: 0.85rem;
   width: 100%;
-  max-width: 28rem;
+  max-width: min(32rem, 100%);
   min-width: 0;
   box-sizing: border-box;
   padding: 0 0.25rem;
@@ -45,7 +45,7 @@
   font-size: 0.95rem;
   line-height: 1.5;
   color: var(--text-secondary);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .affiliates-copy-accent {
@@ -119,7 +119,7 @@
 .affiliates-intro .connect-wallet-btn.grai-action-connect-wallet-btn,
 .affiliates-intro .grai-mint-btn {
   width: 100%;
-  max-width: 100%;
+  max-width: calc(28rem - 0.5rem);
   box-sizing: border-box;
 }
 
@@ -839,6 +839,12 @@
 
   .affiliates-earn-row-parts {
     grid-column: 1;
+  }
+}
+
+@media (max-width: 520px) {
+  .affiliates-copy {
+    white-space: normal;
   }
 }
 

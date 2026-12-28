@@ -207,7 +207,7 @@ function AffiliatesPage() {
             </div>
           )}
           <p className="affiliates-copy">
-            Your Web3 wallet address is the ref ID. Earn a <span className="affiliates-copy-accent">revenue share</span>.
+            Your Web3 wallet address is the ref ID. Earn up to <span className="affiliates-copy-accent">5% revenue share</span>.
           </p>
         </div>
       </div>

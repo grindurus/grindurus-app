@@ -7,6 +7,7 @@ import { GRAI_DECIMALS } from '../../grai/tokenomics'
 import {
   fetchEvmLiquidationVoteState,
   fetchEvmLockers,
+  invalidateEvmGraiPageSnapshot,
   previewEvmBribe,
   type EvmLiquidationVoteState,
   type EvmLockerEntry,
@@ -1576,6 +1577,7 @@ export function GraiOpsPanel() {
         closeOnClick: true,
       })
       setVoteAmount('')
+      if (evmProtocol) invalidateEvmGraiPageSnapshot(evmProtocol)
       void refreshState()
     } catch (error) {
       toast.update(toastId, {
@@ -1608,6 +1610,7 @@ export function GraiOpsPanel() {
         autoClose: 8000,
         closeOnClick: true,
       })
+      if (evmProtocol) invalidateEvmGraiPageSnapshot(evmProtocol)
       void refreshState()
     } catch (error) {
       toast.update(toastId, {
@@ -1716,6 +1719,7 @@ export function GraiOpsPanel() {
         autoClose: 8000,
         closeOnClick: true,
       })
+      if (evmProtocol) invalidateEvmGraiPageSnapshot(evmProtocol)
       void refreshState()
     } catch (error) {
       toast.update(toastId, {

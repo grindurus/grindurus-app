@@ -16,6 +16,7 @@ import {
   fetchEvmGraiAssets,
   fetchEvmGraiTotalSupply,
   fetchEvmGraiVaultBalances,
+  invalidateEvmGraiPageSnapshot,
 } from './evm/readProtocol'
 import {
   fetchGrinderCustodyHoldings,
@@ -164,6 +165,7 @@ export function GraiDataProvider({ children }: { children: ReactNode }) {
       setVaultBalancesLoading(true)
       setVaultBalancesError(null)
       try {
+        invalidateEvmGraiPageSnapshot(evm)
         const balances = await fetchEvmGraiVaultBalances(evm)
         setVaultBalances(balances)
       } catch (err) {

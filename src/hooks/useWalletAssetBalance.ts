@@ -3,7 +3,7 @@ import { PublicKey } from '@solana/web3.js'
 import { erc20Abi } from 'viem'
 import { fetchEvmWalletAssetBalance } from '../grai/evm/readProtocol'
 import { createGraiEvmPublicClient } from '../grai/evm/client'
-import { isNativeEvmAsset } from '../grai/evm/knownAssets'
+import { isNativeEvmAsset, knownEvmAssetDecimals } from '../grai/evm/knownAssets'
 import { useGraiDeployment } from '../grai/GraiDeploymentProvider'
 import { formatTokenBalance, fetchMintDecimals, fetchWalletAssetBalance } from '../grai/onchain'
 import { isPlaceholderGraiAssetMint, NATIVE_MINT } from '../grai/knownMints'
@@ -70,6 +70,11 @@ export function useWalletAssetBalance(assetMint: string | undefined, symbol: str
     if (chainKind === 'evm') {
       if (isNativeEvmAsset(assetMint)) {
         setDecimals(18)
+        return
+      }
+      const knownDecimals = knownEvmAssetDecimals(assetMint)
+      if (knownDecimals != null) {
+        setDecimals(knownDecimals)
         return
       }
       if (!evm) {

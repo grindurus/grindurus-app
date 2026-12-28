@@ -386,7 +386,7 @@ const EXITS = [
       <>
         Sell{' '}
         <img className="landing-digest__inline-logo" src={logo} alt="" />
-        {' '}GRAI on the market
+        {' '}<span className="landing-digest__accent">GRAI</span> on the market
       </>,
       'You receive any asset from market',
     ],
@@ -400,7 +400,7 @@ const EXITS = [
       <>
         Vote{' '}
         <img className="landing-digest__inline-logo" src={logo} alt="" />
-        {' '}GRAI for liquidation
+        {' '}<span className="landing-digest__accent">GRAI</span> for liquidation
       </>,
       <>
         You might receive bribe in{' '}
@@ -408,6 +408,7 @@ const EXITS = [
           <img className="landing-digest__inline-logo" src={usdcSvg} alt="" />
           {' '}USDC
         </span>
+        {' '}with <span className="landing-digest__accent">2% premium</span>
       </>,
     ],
     href: APP_EXIT_VOTE,
@@ -418,9 +419,11 @@ const EXITS = [
   {
     title: 'Liquidation Ceremony',
     points: [
-      '2/3 GRAI supply for quorum.',
+      <>
+        2/3 <span className="landing-digest__accent">GRAI</span> supply for quorum.
+      </>,
       'Grinders idle for period.',
-      'You redeem pro-rata fund share',
+      'You redeem pro-rata vault share',
     ],
     href: APP_EXIT_LIQUIDATION,
     cta: 'Open Liquidation',
@@ -589,7 +592,7 @@ export function LandingDigest() {
               <span className="landing-digest__pipe-num" aria-hidden="true">2.</span>
               GRAI
             </span>
-            <span className="landing-digest__pipe-caption">You Receive Fund Share</span>
+            <span className="landing-digest__pipe-caption">You Receive Vault Share</span>
           </li>
           <li className="landing-digest__pipe-arrow" aria-hidden="true">→</li>
           <li>
@@ -773,7 +776,7 @@ export function LandingDigest() {
         </button>
         </div>
         <p className="landing-digest__check-risk">
-          Yield depends on market price volatility{' '}
+          Yield depends on market volatility{' '}
           <span className="landing-digest__sigma" aria-label="sigma">σ</span>
           {' '}and Grinders' risk mitigation framework.
         </p>
@@ -796,7 +799,10 @@ export function LandingDigest() {
                 ))}
               </ul>
               <span className="landing-digest__card-action">
-                <Link to={exit.href}>{exit.cta}</Link>
+                <Link to={exit.href}>
+                  {exit.cta}
+                  <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+                </Link>
                 {'note' in exit ? (
                   <span className={`landing-digest__card-note landing-digest__card-note--${exit.level}`}>{exit.note}</span>
                 ) : null}
@@ -810,62 +816,92 @@ export function LandingDigest() {
         <h2>Participation</h2>
         <div className="landing-digest__cards landing-digest__cards--participation">
           <article>
-            <span className="landing-digest__card-num" aria-hidden="true">1</span>
+            <span className="landing-digest__card-num" aria-hidden="true">•</span>
             <h3>Invest</h3>
-            <p>
-              Deposit assets into{' '}
-              <img className="landing-digest__inline-logo" src={logo} alt="" />
-              {' '}GRAI
-              <br />
-              Earn <span className="landing-digest__accent">5%-83% volatile APR</span>
-            </p>
-            <Link to={APP_HOME}>Enter Pool</Link>
+            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
+              <li>
+                Deposit assets into{' '}
+                <img className="landing-digest__inline-logo" src={logo} alt="" />
+                {' '}<span className="landing-digest__accent">GRAI</span>
+              </li>
+              <li>
+                Earn <span className="landing-digest__accent">5%-83% volatile APR</span>
+              </li>
+            </ol>
+            <Link to={APP_HOME}>
+              Enter Pool
+              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+            </Link>
           </article>
           <article>
-            <span className="landing-digest__card-num" aria-hidden="true">2</span>
+            <span className="landing-digest__card-num" aria-hidden="true">•</span>
             <h3>Claim</h3>
-            <p>
-              Claim yield to receiver
-              <br />
-              Earn <span className="landing-digest__accent">1% of the receiver&apos;s yield</span>.
-            </p>
-            <Link to={APP_CLAIM}>Explore Claim Map</Link>
+            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
+              <li>Claim yield to investor</li>
+              <li>
+                Earn <span className="landing-digest__accent">1% of the investor&apos;s yield</span>
+              </li>
+            </ol>
+            <Link to={APP_CLAIM}>
+              Explore Claim Map
+              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+            </Link>
           </article>
           <article>
-            <span className="landing-digest__card-num" aria-hidden="true">3</span>
+            <span className="landing-digest__card-num" aria-hidden="true">•</span>
             <h3>Bribe</h3>
-            <p>
-              Buy{' '}
-              <img className="landing-digest__inline-logo" src={logo} alt="" />
-              {' '}GRAI directly from voters
-              <br />
-              Receive{' '}
-              <img className="landing-digest__inline-logo" src={logo} alt="" />
-              {' '}GRAI up to <span className="landing-digest__accent">2% discount</span>
-            </p>
-            <Link to={APP_EXIT_VOTE}>Explore Bribe Map</Link>
+            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
+              <li>
+                Buy{' '}
+                <img className="landing-digest__inline-logo" src={logo} alt="" />
+                {' '}<span className="landing-digest__accent">GRAI</span> directly from voters
+              </li>
+              <li>
+                Receive{' '}
+                <img className="landing-digest__inline-logo" src={logo} alt="" />
+                {' '}<span className="landing-digest__accent">GRAI</span> up to <span className="landing-digest__accent">2% discount</span>
+              </li>
+            </ol>
+            <Link to={APP_EXIT_VOTE}>
+              Explore Bribe Map
+              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+            </Link>
           </article>
           <article>
-            <span className="landing-digest__card-num" aria-hidden="true">4</span>
+            <span className="landing-digest__card-num" aria-hidden="true">•</span>
             <h3>Affiliate</h3>
-            <p>
-              Invite participants
-              <br />
-              Earn up to <span className="landing-digest__accent">5% revenue share</span>
-            </p>
-            <Link to={APP_AFFILIATE}>Become Affiliate</Link>
+            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
+              <li>
+                Invite investors into{' '}
+                <img className="landing-digest__inline-logo" src={logo} alt="" />
+                {' '}<span className="landing-digest__accent">GRAI</span> via your link
+              </li>
+              <li>
+                Earn up to <span className="landing-digest__accent">5% revenue share</span> and appreciating affiliate position
+              </li>
+            </ol>
+            <Link to={APP_AFFILIATE}>
+              Become Affiliate
+              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+            </Link>
           </article>
           <article>
-            <span className="landing-digest__card-num" aria-hidden="true">5</span>
+            <span className="landing-digest__card-num" aria-hidden="true">•</span>
             <h3>Poach</h3>
-            <p>
-              Acquire another affiliate&apos;s position in the referral tree using{' '}
-              <img className="landing-digest__inline-logo" src={logo} alt="" />
-              {' '}GRAI.
-              <br />
-              You become receiving <span className="landing-digest__accent">revenue share</span>
-            </p>
-            <Link to={APP_AFFILIATE}>Explore Affiliate Map</Link>
+            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
+              <li>
+                Buy someone&apos;s appreciating affiliate position with{' '}
+                <img className="landing-digest__inline-logo" src={logo} alt="" />
+                {' '}<span className="landing-digest__accent">GRAI</span>
+              </li>
+              <li>
+                Possess someone&apos;s affiliate position <span className="landing-digest__accent">revenue share</span>
+              </li>
+            </ol>
+            <Link to={APP_AFFILIATE}>
+              Explore Affiliate Map
+              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+            </Link>
           </article>
         </div>
       </section>

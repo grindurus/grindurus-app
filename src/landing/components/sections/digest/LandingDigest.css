@@ -493,6 +493,11 @@
   line-height: 1;
 }
 
+.landing-digest__cards--participation .landing-digest__card-num {
+  font-size: 2.05rem;
+  line-height: 0.7;
+}
+
 .landing-digest__cards > article:has(.landing-digest__card-num) h3 {
   grid-column: 2;
   grid-row: 1;
@@ -528,6 +533,7 @@
 
 .landing-digest__cards > article:has(.landing-digest__card-num) p,
 .landing-digest__cards > article:has(.landing-digest__card-num) ul,
+.landing-digest__cards > article:has(.landing-digest__card-num) ol,
 .landing-digest__cards > article:has(.landing-digest__card-num) a,
 .landing-digest__cards > article:has(.landing-digest__card-num) .landing-digest__card-action {
   grid-column: 1 / -1;
@@ -575,6 +581,11 @@
   margin-top: 0.12rem;
 }
 
+.landing-digest__card-points--numbered {
+  padding-left: 1.2rem;
+  list-style: decimal;
+}
+
 .landing-digest__accent {
   color: #ff69b4;
 }
@@ -620,6 +631,14 @@
   font-size: 0.78rem;
   text-decoration: underline;
   text-underline-offset: 0.15em;
+}
+
+.landing-digest__card-arrow {
+  display: inline-block;
+  margin-left: 0.18em;
+  text-decoration: none;
+  transform: rotate(-45deg);
+  transform-origin: center;
 }
 
 .landing-digest__section.landing-digest__check {
@@ -1407,6 +1426,7 @@
   .landing-digest__cards:not(.landing-digest__cards--steps) h3,
   .landing-digest__cards:not(.landing-digest__cards--steps) p,
   .landing-digest__cards:not(.landing-digest__cards--steps) ul,
+  .landing-digest__cards:not(.landing-digest__cards--steps) ol,
   .landing-digest__cards:not(.landing-digest__cards--steps) a {
     grid-column: 2;
   }
@@ -1432,9 +1452,15 @@
     font-size: 1.05rem;
   }
 
+  .landing-digest__cards.landing-digest__cards--participation > article:has(.landing-digest__card-num) .landing-digest__card-num {
+    padding-top: 0;
+    font-size: 1.85rem;
+  }
+
   .landing-digest__cards:not(.landing-digest__cards--steps) > article:has(.landing-digest__card-num) h3,
   .landing-digest__cards:not(.landing-digest__cards--steps) > article:has(.landing-digest__card-num) p,
   .landing-digest__cards:not(.landing-digest__cards--steps) > article:has(.landing-digest__card-num) ul,
+  .landing-digest__cards:not(.landing-digest__cards--steps) > article:has(.landing-digest__card-num) ol,
   .landing-digest__cards:not(.landing-digest__cards--steps) > article:has(.landing-digest__card-num) a {
     grid-column: 2;
   }
@@ -1467,16 +1493,22 @@
   }
 
   .landing-digest__teaser-step {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.28rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "window window"
+      "label readout";
+    align-items: start;
+    column-gap: 0.45rem;
+    row-gap: 0.22rem;
   }
 
   .landing-digest__teaser-step small {
-    grid-area: auto;
-    align-self: center;
-    text-align: center;
+    grid-area: label;
+    align-self: start;
+    margin-top: 0.08rem;
+    text-align: left;
+    line-height: 1.1;
   }
 
   .landing-digest__teaser-period {
@@ -1486,19 +1518,20 @@
   }
 
   .landing-digest__teaser-step .landing-digest__teaser-window {
-    grid-area: auto;
+    grid-area: window;
     width: 100%;
   }
 
   .landing-digest__teaser-step .landing-digest__teaser-readout {
-    grid-area: auto;
+    grid-area: readout;
     width: 100%;
-    align-items: center;
-    text-align: center;
+    margin-top: 0;
+    align-items: flex-end;
+    text-align: right;
   }
 
   .landing-digest__teaser-step .landing-digest__teaser-readout span {
-    justify-content: center;
+    justify-content: flex-end;
   }
 
   .landing-digest .landing-digest__check-risk,
@@ -1590,6 +1623,33 @@
 }
 
 @media (min-width: 760px) {
+  .landing-digest__cards--participation .landing-digest__card-num {
+    transform: translateX(-0.72rem);
+  }
+
+  .landing-digest__cards--participation > article:has(.landing-digest__card-num) h3 {
+    margin-left: -0.8rem;
+  }
+
+  .landing-digest__cards--participation .landing-digest__card-points--numbered {
+    padding-left: 0;
+    list-style: none;
+    counter-reset: participation-step;
+  }
+
+  .landing-digest__cards--participation .landing-digest__card-points--numbered > li {
+    position: relative;
+    padding-left: 0.93rem;
+    counter-increment: participation-step;
+  }
+
+  .landing-digest__cards--participation .landing-digest__card-points--numbered > li::before {
+    content: counter(participation-step) ".";
+    position: absolute;
+    left: -0.36rem;
+    color: inherit;
+  }
+
   .landing-digest {
     padding: calc(74px + 0.4rem) 1.5rem 1rem;
   }

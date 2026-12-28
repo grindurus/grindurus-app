@@ -20,6 +20,23 @@ export const GRAI_EVM: Partial<Record<number, EvmAddress>> = {
   // 84532: '0x…', // Base Sepolia
 }
 
+/**
+ * Last-known GRAI basket + Grinders, used to pack first-paint reads into one Multicall3.
+ * Live `getAssets()` / `grinders()` still win; a mismatch triggers a follow-up read.
+ */
+export const GRAI_EVM_PREFETCH: Partial<
+  Record<number, { grinders: EvmAddress; assets: readonly EvmAddress[] }>
+> = {
+  42161: {
+    grinders: '0x8888885E3111102ff9065E8122e9a30d84982b24',
+    assets: [
+      '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1',
+      '0x0000000000000000000000000000000000000000',
+      '0xaf88d065e77c8cC2239327C5EDb3A432268e5831',
+    ],
+  },
+}
+
 export type GraiSolanaDeployment = {
   mint: string
   /** Optional docs-only; runtime discovers program/state from mint. */
