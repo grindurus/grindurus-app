@@ -648,6 +648,7 @@ export function LandingDigest() {
             <span className="landing-digest__teaser-step landing-digest__teaser-step--chart">
               <span className="landing-digest__teaser-window">
                 <span className="landing-digest__teaser-spot">
+                  <span className="landing-digest__teaser-spot-label">Price:</span>
                   <b>{teaser.spot}</b>
                   <em>{teaser.quote}/{teaser.base}</em>
                 </span>
@@ -696,7 +697,10 @@ export function LandingDigest() {
             </span>
             <span className="landing-digest__teaser-step landing-digest__teaser-step--yield">
               <span className="landing-digest__teaser-window">
-                <span className="landing-digest__teaser-period">{teaser.period}</span>
+                <span className="landing-digest__teaser-period">
+                  <span className="landing-digest__teaser-period-label">Period:</span>
+                  {teaser.period}
+                </span>
                 <svg className="landing-digest__teaser-chart landing-digest__teaser-chart--yield" viewBox="0 0 220 88" preserveAspectRatio="none">
                   <defs>
                     <linearGradient id="landing-digest-yield-fill" x1="0" y1="0" x2="0" y2="1">
@@ -903,6 +907,7 @@ export function LandingDigest() {
               <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
             </Link>
           </article>
+          <div className="landing-digest__card-slot" aria-hidden="true" />
         </div>
       </section>
 

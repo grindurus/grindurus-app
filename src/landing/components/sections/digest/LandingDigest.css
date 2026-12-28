@@ -498,6 +498,10 @@
   line-height: 0.7;
 }
 
+.landing-digest__card-slot {
+  display: none;
+}
+
 .landing-digest__cards > article:has(.landing-digest__card-num) h3 {
   grid-column: 2;
   grid-row: 1;
@@ -737,6 +741,9 @@
   top: 0.28rem;
   left: 50%;
   z-index: 1;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28rem;
   transform: translateX(-50%);
   color: rgba(255, 255, 255, 0.86);
   font-size: 0.86rem;
@@ -746,6 +753,14 @@
   text-transform: uppercase;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   pointer-events: none;
+  white-space: nowrap;
+}
+
+.landing-digest__teaser-period-label,
+.landing-digest__teaser-spot-label {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
 
 .landing-digest__teaser-window {
@@ -795,6 +810,7 @@
   letter-spacing: 0.02em;
   line-height: 1.1;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
 }
 
 .landing-digest__teaser-spot em {
@@ -1410,6 +1426,10 @@
     padding-top: 0.7rem;
   }
 
+  .landing-digest__offer {
+    width: 100%;
+  }
+
   .landing-digest__cards:not(.landing-digest__cards--steps) > article {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -1467,6 +1487,31 @@
 
   .landing-digest__cards:not(.landing-digest__cards--steps) > article:has(.landing-digest__card-num) .landing-digest__card-action {
     grid-column: 1 / -1;
+  }
+
+  .landing-digest__cards:not(.landing-digest__cards--participation) > article:has(.landing-digest__card-level) .landing-digest__card-num {
+    grid-row: 1;
+    align-self: center;
+    padding-top: 0;
+  }
+
+  .landing-digest__cards:not(.landing-digest__cards--participation) > article:has(.landing-digest__card-level) > .landing-digest__card-points {
+    grid-column: 1 / -1;
+    padding-left: 0.96rem;
+  }
+
+  .landing-digest__cards--participation > article:has(.landing-digest__card-num) .landing-digest__card-num {
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .landing-digest__cards--participation > article:has(.landing-digest__card-num) h3 {
+    margin-left: -0.48rem;
+  }
+
+  .landing-digest__cards--participation > article > .landing-digest__card-points--numbered {
+    grid-column: 1 / -1;
+    padding-left: 0.16rem;
   }
 
   .landing-digest__card-level {
@@ -1622,16 +1667,33 @@
   }
 }
 
+@media (min-width: 760px) and (max-width: 899px) {
+  .landing-digest__teaser-spot {
+    gap: 0.18rem;
+    font-size: 0.72rem;
+  }
+}
+
 @media (min-width: 760px) {
+  .landing-digest__offer {
+    width: calc((100% - 1.3rem) / 3);
+  }
+
+  .landing-digest__cards--participation > article {
+    align-content: start;
+  }
+
   .landing-digest__cards--participation .landing-digest__card-num {
-    transform: translateX(-0.72rem);
+    transform: translateX(-0.25rem);
   }
 
   .landing-digest__cards--participation > article:has(.landing-digest__card-num) h3 {
-    margin-left: -0.8rem;
+    margin-left: -0.55rem;
+    margin-top: 0.22rem;
   }
 
   .landing-digest__cards--participation .landing-digest__card-points--numbered {
+    margin-left: 0.25rem;
     padding-left: 0;
     list-style: none;
     counter-reset: participation-step;
@@ -1750,13 +1812,20 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .landing-digest__card-slot {
+    display: block;
+    min-height: 100%;
+    border: 1px dashed rgba(255, 255, 255, 0.28);
+    background: transparent;
+  }
+
   .landing-digest__cards--steps {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1100px) {
-  .landing-digest__cards.landing-digest__cards--participation {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+  .landing-digest__offer {
+    width: calc((100% - 1.3rem) / 3);
   }
 }
