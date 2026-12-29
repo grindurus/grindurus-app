@@ -32,13 +32,40 @@ const HERO_GRINDER_SRCS = [0, 1, 2, 3, 0, 1].map((i) =>
   grinderNftDataUri(grinderArtSeed(`landing.hero.grinder:${i}`)),
 )
 
-function smoothHeroGrinderTurn(theta: number, snap: boolean) {
-  const s = Math.sin(theta)
-  if (snap) return s > 0 ? 180 : 0
-  const window = 0.2
-  const t = Math.min(1, Math.max(0, (s + window) / (2 * window)))
-  const eased = t * t * (3 - 2 * t)
-  return eased * 180
+function heroRectPoint(progress: number, left: number, top: number, right: number, bottom: number) {
+  const width = Math.max(0, right - left)
+  const height = Math.max(0, bottom - top)
+  const peri = 2 * (width + height) || 1
+  let dist = (((progress % 1) + 1) % 1) * peri
+  if (dist <= width) return { x: left + dist, y: top, dist, peri, width, height }
+  dist -= width
+  if (dist <= height) return { x: right, y: top + dist, dist: width + dist, peri, width, height }
+  dist -= height
+  if (dist <= width) return { x: right - dist, y: bottom, dist: width + height + dist, peri, width, height }
+  dist -= width
+  return { x: left, y: bottom - dist, dist: 2 * width + height + dist, peri, width, height }
+}
+
+function smoothHeroGrinderTurn(dist: number, width: number, height: number, peri: number, snap: boolean) {
+  const span = snap ? 0 : Math.min(40, Math.max(18, Math.min(width, height) * 0.35))
+  const wrapped = ((dist % peri) + peri) % peri
+  const delta = (at: number) => {
+    let d = wrapped - at
+    if (d > peri / 2) d -= peri
+    if (d < -peri / 2) d += peri
+    return d
+  }
+  const ease = (t: number) => {
+    const x = Math.min(1, Math.max(0, t))
+    return x * x * (3 - 2 * x)
+  }
+  if (span > 0) {
+    const toBottomRight = delta(width + height)
+    if (Math.abs(toBottomRight) <= span) return ease((toBottomRight + span) / (2 * span)) * 180
+    const toTopLeft = delta(0)
+    if (Math.abs(toTopLeft) <= span) return 180 - ease((toTopLeft + span) / (2 * span)) * 180
+  }
+  return wrapped >= width + height ? 180 : 0
 }
 
 function HeroGrinderOrbit({ children }: { children: ReactNode }) {
@@ -51,36 +78,76 @@ function HeroGrinderOrbit({ children }: { children: ReactNode }) {
     const sprites = [...wrap.querySelectorAll<HTMLImageElement>('[data-hero-grinder]')]
     const count = sprites.length
     const duration = 96000
-    const started = performance.now()
+    const fadeMs = 650
     let raf = 0
+    let hovering = false
+    let elapsed = 0
+    let lastNow = 0
+    let speed = 0
 
-    const place = (now: number) => {
+    const place = () => {
       const size = sprites[0]?.offsetWidth || 38
-      const rx = Math.max(0, (wrap.clientWidth - size) / 2 - 4)
-      const ry = Math.max(0, (wrap.clientHeight - size) / 2 - 4)
-      const cx = wrap.clientWidth / 2
-      const cy = wrap.clientHeight / 2
-      const progress = reduce ? 0 : ((now - started) / duration) % 1
+      const inset = size / 2 + 4
+      const left = inset
+      const top = inset
+      const right = wrap.clientWidth - inset
+      const bottom = wrap.clientHeight - inset
+      const progress = reduce ? 0 : (elapsed / duration) % 1
 
       sprites.forEach((el, index) => {
         const p = (progress + index / count) % 1
-        const theta = -Math.PI / 2 + p * Math.PI * 2
-        const x = cx + rx * Math.cos(theta)
-        const y = cy + ry * Math.sin(theta)
-        const turn = smoothHeroGrinderTurn(theta, reduce)
-        el.style.transform = `translate(${x - size / 2}px, ${y - size / 2}px) perspective(240px) rotateY(${turn}deg)`
+        const point = heroRectPoint(p, left, top, right, bottom)
+        const turn = smoothHeroGrinderTurn(point.dist, point.width, point.height, point.peri, reduce)
+        el.style.transform = `translate(${point.x - size / 2}px, ${point.y - size / 2}px) perspective(240px) rotateY(${turn}deg)`
       })
-
-      if (!reduce) raf = window.requestAnimationFrame(place)
     }
 
+    const tick = (now: number) => {
+      if (reduce) return
+      const dt = now - lastNow
+      lastNow = now
+      const target = hovering ? 1 : 0
+      if (speed < target) speed = Math.min(target, speed + dt / fadeMs)
+      if (speed > target) speed = Math.max(target, speed - dt / fadeMs)
+      const eased = speed * speed * (3 - 2 * speed)
+      elapsed += dt * eased
+      place()
+      if (hovering || speed > 0) raf = window.requestAnimationFrame(tick)
+      else raf = 0
+    }
+
+    const start = () => {
+      if (hovering) return
+      hovering = true
+      wrap.classList.add('is-active')
+      place()
+      if (reduce) return
+      lastNow = performance.now()
+      if (!raf) raf = window.requestAnimationFrame(tick)
+    }
+
+    const stop = () => {
+      hovering = false
+      wrap.classList.remove('is-active')
+      if (reduce) {
+        speed = 0
+        window.cancelAnimationFrame(raf)
+        raf = 0
+      }
+    }
+
+    wrap.addEventListener('mouseenter', start)
+    wrap.addEventListener('mouseleave', stop)
     const observer = new ResizeObserver(() => {
-      if (reduce) place(performance.now())
+      place()
     })
     observer.observe(wrap)
-    raf = window.requestAnimationFrame(place)
+    place()
     return () => {
+      stop()
       window.cancelAnimationFrame(raf)
+      wrap.removeEventListener('mouseenter', start)
+      wrap.removeEventListener('mouseleave', stop)
       observer.disconnect()
     }
   }, [])
@@ -244,6 +311,7 @@ function fmtYieldMark(nums: TeaserNums) {
 
 type TeaserCharts = {
   price: number[]
+  hodl: number[]
   inventory: number[]
   yield: number[]
 }
@@ -277,11 +345,73 @@ function walkSeries(count: number, start: number, min: number, max: number, step
   return ys
 }
 
-function nextTeaserCharts(): TeaserCharts {
+function pricePathToSpots(priceYs: number[], endSpot: number) {
+  const lo = Math.min(...priceYs)
+  const hi = Math.max(...priceYs)
+  return priceYs.map((y, i) => {
+    if (i === priceYs.length - 1) return endSpot
+    const up = hi === lo ? 0.5 : (hi - y) / (hi - lo)
+    return endSpot * (0.88 + up * 0.24)
+  })
+}
+
+function fitCompareChartY(hodlMarks: number[], strategyMarks: number[], yieldUsd: number) {
+  const hodlTop = 42
+  const hodlBottom = 66
+  const lo = Math.min(...hodlMarks)
+  const hi = Math.max(...hodlMarks)
+  const span = Math.max(hi - lo, 1)
+  const hodl = hodlMarks.map((mark) => {
+    if (hi === lo) return (hodlTop + hodlBottom) / 2
+    return hodlBottom - ((mark - lo) / span) * (hodlBottom - hodlTop)
+  })
+  const last = Math.max(1, hodl.length - 1)
+  const endGap = 22
+  const strategyLo = Math.min(...strategyMarks)
+  const strategyHi = Math.max(...strategyMarks)
+  const strategySpan = Math.max(strategyHi - strategyLo, 1)
+  const inventory = hodl.map((hodlY, i) => {
+    if (i === 0 || yieldUsd === 0) return hodlY
+    const gap = endGap * Math.min(1, (i / last) * 2.4)
+    const wobble = strategyHi === strategyLo
+      ? 0
+      : ((strategyMarks[i] - strategyLo) / strategySpan - 0.5) * 4
+    if (yieldUsd > 0) return clamp(hodlY - gap + wobble, 18, hodlY - Math.min(gap, 10))
+    return clamp(hodlY + gap + wobble, hodlY + Math.min(gap, 10), 72)
+  })
+  inventory[0] = hodl[0]
+  return { hodl, inventory }
+}
+
+function nextTeaserCharts(sample: {
+  startQuote: number
+  startBase: number
+  spot: number
+  quoteAmt: number
+  baseAmt: number
+}): TeaserCharts {
   const yieldStart = 58 + Math.random() * 10
+  const price = walkSeries(PRICE_X.length, 24 + Math.random() * 40, 16, 70, 28)
+  const spots = pricePathToSpots(price, sample.spot)
+  const hodlMarks = spots.map((spot) => sample.startQuote + sample.startBase * spot)
+  const endHodl = sample.startQuote + sample.startBase * sample.spot
+  const endStrategy = sample.quoteAmt + sample.baseAmt * sample.spot
+  const yieldUsd = endStrategy - endHodl
+  const last = Math.max(1, hodlMarks.length - 1)
+  const strategyMarks = hodlMarks.map((hodl, i) => {
+    if (i === 0) return hodl
+    if (i === last) return endStrategy
+    const earned = yieldUsd * (i / last)
+    const wobble = (Math.random() - 0.5) * Math.abs(yieldUsd) * 0.18
+    if (yieldUsd > 0) return hodl + Math.max(Math.abs(yieldUsd) * 0.08, earned + wobble)
+    if (yieldUsd < 0) return hodl + Math.min(-Math.abs(yieldUsd) * 0.08, earned + wobble)
+    return hodl
+  })
+  const compared = fitCompareChartY(hodlMarks, strategyMarks, yieldUsd)
   return {
-    price: walkSeries(PRICE_X.length, 24 + Math.random() * 40, 16, 70, 28),
-    inventory: walkSeries(AREA_X.length, 28 + Math.random() * 28, 20, 66, 22),
+    price,
+    hodl: compared.hodl,
+    inventory: compared.inventory,
     yield: walkSeries(AREA_X.length, yieldStart, 18, 70, 14, -3.4),
   }
 }
@@ -304,6 +434,8 @@ function areaPath(xs: readonly number[], ys: number[], bottom = 78) {
 }
 
 const IDLE_PRICE = [28, 30, 46, 66, 52, 30, 16, 34, 64]
+const IDLE_HODL = [54, 56, 50, 58, 52, 60, 55, 57, 54]
+const IDLE_INVENTORY = [54, 46, 38, 42, 34, 40, 32, 30, 28]
 
 function priceMarkers(ys: number[]) {
   return ys.map((y, i) => ({ x: Math.min(214, Math.max(6, PRICE_X[i])), y }))
@@ -399,7 +531,13 @@ function nextTeaserNums(prev?: TeaserNums | null): TeaserNums {
     baseAmt: startBase + pnlBase,
     pnlQuote,
     pnlBase,
-    charts: nextTeaserCharts(),
+    charts: nextTeaserCharts({
+      startQuote,
+      startBase,
+      spot,
+      quoteAmt: startQuote + pnlQuote,
+      baseAmt: startBase + pnlBase,
+    }),
   }
 }
 
@@ -423,6 +561,7 @@ function lerpTeaser(from: TeaserNums, to: TeaserNums, t: number): TeaserNums {
       from.charts && to.charts
         ? {
             price: lerpSeries(from.charts.price, to.charts.price, t),
+            hodl: lerpSeries(from.charts.hodl ?? from.charts.price, to.charts.hodl ?? to.charts.price, t),
             inventory: lerpSeries(from.charts.inventory, to.charts.inventory, t),
             yield: lerpSeries(from.charts.yield, to.charts.yield, t),
           }
@@ -584,7 +723,8 @@ export function LandingDigest() {
       <section className="landing-digest__hero">
         <HeroGrinderOrbit>
           <h1 className="landing-digest__hero-pixel">
-            <img src={grindurusPixel} alt="GrindURUS" />
+            <span className="landing-digest__hero-title">GrindURUS</span>
+            <img src={grindurusPixel} alt="" aria-hidden="true" />
           </h1>
         </HeroGrinderOrbit>
         <p className="landing-digest__tagline">Onchain Protocol on Assets Volatility Strategy</p>
@@ -706,7 +846,7 @@ export function LandingDigest() {
             <span className="landing-digest__teaser-step landing-digest__teaser-step--chart">
               <span className="landing-digest__teaser-window">
                 <span className="landing-digest__teaser-spot">
-                  <span className="landing-digest__teaser-spot-label">Price:</span>
+                  <span className="landing-digest__teaser-spot-label">PRICE:</span>
                   <b>{teaser.spot}</b>
                   <em>{teaser.quote}/{teaser.base}</em>
                 </span>
@@ -739,10 +879,18 @@ export function LandingDigest() {
                   </defs>
                   <path
                     className="landing-digest__teaser-chart-area"
-                    d={charts ? areaPath(AREA_X, charts.inventory) : 'M0 52C30 50 45 24 78 28S120 66 155 60S195 30 220 36V78H0Z'}
+                    d={charts ? areaPath(AREA_X, charts.inventory) : areaPath(AREA_X, IDLE_INVENTORY)}
                   />
-                  <path d={charts ? smoothPath(AREA_X, charts.inventory) : 'M0 52C30 50 45 24 78 28S120 66 155 60S195 30 220 36'} />
+                  <path
+                    className="landing-digest__teaser-chart-hodl"
+                    d={smoothPath(AREA_X, charts?.hodl ?? IDLE_HODL)}
+                  />
+                  <path d={charts ? smoothPath(AREA_X, charts.inventory) : smoothPath(AREA_X, IDLE_INVENTORY)} />
                 </svg>
+                <span className="landing-digest__teaser-compare" aria-hidden="true">
+                  <i className="is-hodl">HODL</i>
+                  <i className="is-strategy">Strategy</i>
+                </span>
               </span>
               <small>Strategy</small>
               <TeaserReadout
@@ -757,7 +905,7 @@ export function LandingDigest() {
             <span className="landing-digest__teaser-step landing-digest__teaser-step--yield">
               <span className="landing-digest__teaser-window">
                 <span className="landing-digest__teaser-period">
-                  <span className="landing-digest__teaser-period-label">Period:</span>
+                  <span className="landing-digest__teaser-period-label">PERIOD:</span>
                   {teaser.period}
                 </span>
                 <svg className="landing-digest__teaser-chart landing-digest__teaser-chart--yield" viewBox="0 0 220 88" preserveAspectRatio="none">

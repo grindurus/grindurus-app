@@ -1,9 +1,11 @@
 import { useToreadorGrinderTable } from '../../../../hooks/useToreadorGrinderTable'
 import { formatGrinderUsdTotal } from '../../../../grai/formatGrinderUsd'
 import { summarizeGrinderTableRows } from '../../../../toreador/grinderTable'
+import { grinderArtSeed, grinderNftDataUri } from '@landing/lib/grinderArt'
 
 /** Same modeled band as the GRAI deposit panel and the previous landing plaque. */
 const INDICATIVE_APR_RANGE = '5%–83%'
+const STAT_GRINDER_SRC = grinderNftDataUri(grinderArtSeed('landing.stats.grinder'))
 
 export function LandingDigestStats() {
   const { rows, summary, isBootstrapped, isLive, isToreadorUnavailable } = useToreadorGrinderTable()
@@ -26,13 +28,16 @@ export function LandingDigestStats() {
           Live
         </dt>
         <dd>{grindersValue}</dd>
-        <span className="landing-digest__stats-unit">Grinders</span>
+        <span className="landing-digest__stats-unit">
+          <img className="landing-digest__stats-grinder" src={STAT_GRINDER_SRC} alt="" aria-hidden="true" />
+          Grinders
+        </span>
         <p>Active bots managing assets volatility</p>
       </div>
       <div>
         <dt>Total value locked</dt>
         <dd>{tvlValue}</dd>
-        <p>Custodians and Grinders</p>
+        <p>onchain custodians and private deployments</p>
       </div>
       <div>
         <dt>Yield</dt>

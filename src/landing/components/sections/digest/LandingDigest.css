@@ -15,8 +15,8 @@
 .landing-digest__hero-orbit {
   position: relative;
   width: min(100%, 42rem);
-  height: 11.25rem;
-  margin: 0.35rem auto 1.75rem;
+  height: 9.75rem;
+  margin: 0.35rem auto 0.2rem;
 }
 
 .landing-digest__hero-orbit [data-hero-grinder] {
@@ -25,24 +25,44 @@
   top: 0;
   width: 2.4rem;
   height: 2.4rem;
-  opacity: 0.38;
+  opacity: 0;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   pointer-events: none;
   transform-origin: 50% 50%;
   transform-style: preserve-3d;
-  will-change: transform;
+  transition: opacity 0.55s ease;
+  will-change: transform, opacity;
+}
+
+.landing-digest__hero-orbit:hover [data-hero-grinder],
+.landing-digest__hero-orbit.is-active [data-hero-grinder] {
+  opacity: 0.38;
 }
 
 .landing-digest__hero-pixel {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   margin: 0;
-  line-height: 0;
+  line-height: 1.35;
   z-index: 1;
+  container-type: inline-size;
+}
+
+.landing-digest__hero-title,
+.landing-digest__hero-pixel img {
+  grid-area: 1 / 1;
+  transition: opacity 0.55s ease;
+}
+
+.landing-digest__hero-title {
+  color: #fff;
+  font-size: calc(min(100cqw, 26rem) * 7 / 53 * 1.45);
+  font-weight: 600;
+  line-height: 1;
+  text-wrap: balance;
 }
 
 .landing-digest__hero-pixel img {
@@ -50,8 +70,19 @@
   width: min(100%, 26rem);
   height: auto;
   margin: 0 auto;
+  opacity: 0;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+}
+
+.landing-digest__hero-orbit:hover .landing-digest__hero-title,
+.landing-digest__hero-orbit.is-active .landing-digest__hero-title {
+  opacity: 0;
+}
+
+.landing-digest__hero-orbit:hover .landing-digest__hero-pixel img,
+.landing-digest__hero-orbit.is-active .landing-digest__hero-pixel img {
+  opacity: 1;
 }
 
 .landing-digest .landing-digest__tagline {
@@ -104,12 +135,24 @@
 }
 
 .landing-digest__stats-unit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
   color: rgba(255, 105, 180, 0.82);
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   line-height: 1.1;
   text-transform: uppercase;
+}
+
+.landing-digest__stats-grinder {
+  display: block;
+  width: 0.9rem;
+  height: 0.9rem;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .landing-digest__stats dd.is-yield {
@@ -382,6 +425,12 @@
   .landing-digest__orbit,
   .landing-digest__orbit-arm img {
     animation: none;
+  }
+
+  .landing-digest__hero-orbit [data-hero-grinder],
+  .landing-digest__hero-title,
+  .landing-digest__hero-pixel img {
+    transition: none;
   }
 }
 
@@ -752,7 +801,7 @@
 }
 
 .landing-digest__teaser-inventory-label {
-  color: #38bdf8;
+  color: #fff;
   letter-spacing: 0.08em;
 }
 
@@ -760,7 +809,11 @@
 .landing-digest__teaser-spot-label {
   font-weight: 600;
   letter-spacing: 0.02em;
-  text-transform: none;
+  text-transform: uppercase;
+}
+
+.landing-digest__teaser-spot-label {
+  color: #fff;
 }
 
 .landing-digest__teaser-window {
@@ -784,7 +837,8 @@
 .landing-digest__teaser-readout,
 .landing-digest__teaser-chart,
 .landing-digest__teaser-period,
-.landing-digest__teaser-inventory-label {
+.landing-digest__teaser-inventory-label,
+.landing-digest__teaser-compare {
   transition: opacity 0.32s ease;
 }
 
@@ -792,7 +846,8 @@
 .landing-digest__teaser.is-fading .landing-digest__teaser-readout,
 .landing-digest__teaser.is-fading .landing-digest__teaser-chart,
 .landing-digest__teaser.is-fading .landing-digest__teaser-period,
-.landing-digest__teaser.is-fading .landing-digest__teaser-inventory-label {
+.landing-digest__teaser.is-fading .landing-digest__teaser-inventory-label,
+.landing-digest__teaser.is-fading .landing-digest__teaser-compare {
   opacity: 0;
 }
 
@@ -901,9 +956,41 @@
   stroke-width: 1.1;
 }
 
-.landing-digest__teaser-chart--inventory path:not(.landing-digest__teaser-chart-area) {
+.landing-digest__teaser-chart--inventory path:not(.landing-digest__teaser-chart-area):not(.landing-digest__teaser-chart-hodl) {
   stroke: #38bdf8;
   stroke-width: 2.2;
+}
+
+.landing-digest__teaser-chart--inventory .landing-digest__teaser-chart-hodl {
+  fill: none;
+  stroke: #ff69b4;
+  stroke-width: 2.2;
+}
+
+.landing-digest__teaser-compare {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.28rem;
+  z-index: 1;
+  display: inline-flex;
+  gap: 0.4rem;
+  pointer-events: none;
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.landing-digest__teaser-compare i {
+  font-style: normal;
+}
+
+.landing-digest__teaser-compare .is-hodl {
+  color: #ff69b4;
+}
+
+.landing-digest__teaser-compare .is-strategy {
+  color: #38bdf8;
 }
 
 .landing-digest__teaser-chart--yield path:not(.landing-digest__teaser-chart-area) {
@@ -1268,15 +1355,19 @@
   .landing-digest__hero-orbit {
     width: 100vw;
     max-width: 100vw;
-    height: 10.35rem;
+    height: 8.75rem;
     margin-left: calc(50% - 50vw);
     margin-right: calc(50% - 50vw);
-    margin-bottom: 1.45rem;
+    margin-bottom: 0.2rem;
   }
 
   .landing-digest__hero-orbit [data-hero-grinder] {
     width: 2rem;
     height: 2rem;
+  }
+
+  .landing-digest__hero-title {
+    font-size: calc(min(100cqw, 16.5rem) * 7 / 53 * 1.45);
   }
 
   .landing-digest__hero-pixel img {
@@ -1304,6 +1395,11 @@
   .landing-digest__stats-unit {
     font-size: 0.52rem;
     letter-spacing: 0.02em;
+  }
+
+  .landing-digest__stats-grinder {
+    width: 0.78rem;
+    height: 0.78rem;
   }
 
   .landing-digest .landing-digest__stats p {

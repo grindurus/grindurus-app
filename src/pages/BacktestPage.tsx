@@ -3240,7 +3240,7 @@ const BacktestCreate = (() => {
               />
             </div>
             <div className="backtest-create-reel is-inventory">
-              <div className="backtest-create-reel-tag">Inventory</div>
+              <div className="backtest-create-reel-tag">Strategy</div>
               <div className="backtest-create-reel-swap">
                 <div className={`backtest-create-reel-swap-pane${isPro ? ' is-active' : ''}`} aria-hidden={!isPro}>
                   <ProChart
