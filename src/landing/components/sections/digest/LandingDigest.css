@@ -134,6 +134,14 @@
   line-height: 1.1;
 }
 
+.landing-digest__stats-value {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.32rem;
+  min-width: 0;
+}
+
 .landing-digest__stats-unit {
   display: inline-flex;
   align-items: center;
@@ -153,6 +161,7 @@
   height: 0.9rem;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  transform: translateY(-0.12rem);
 }
 
 .landing-digest__stats dd.is-yield {

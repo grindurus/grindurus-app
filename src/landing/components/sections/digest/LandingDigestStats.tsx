@@ -27,11 +27,13 @@ export function LandingDigestStats() {
           <span className={`landing-digest__live${isLive ? '' : ' is-off'}`} aria-hidden="true" />
           Live
         </dt>
-        <dd>{grindersValue}</dd>
-        <span className="landing-digest__stats-unit">
-          <img className="landing-digest__stats-grinder" src={STAT_GRINDER_SRC} alt="" aria-hidden="true" />
-          Grinders
-        </span>
+        <div className="landing-digest__stats-value">
+          <dd>{grindersValue}</dd>
+          <span className="landing-digest__stats-unit">
+            <img className="landing-digest__stats-grinder" src={STAT_GRINDER_SRC} alt="" aria-hidden="true" />
+            Grinders
+          </span>
+        </div>
         <p>Active bots managing assets volatility</p>
       </div>
       <div>
