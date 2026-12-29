@@ -246,7 +246,13 @@ function Header() {
     switchToChain,
   } = useEvmWallet()
   const isBacktestActive = pathname.startsWith('/backtest')
-  const isAffiliatesActive = pathname.startsWith('/affiliate')
+  const isAffiliatesActive =
+    pathname === '/affiliates' ||
+    pathname.startsWith('/affiliates/') ||
+    pathname === '/affiliate' ||
+    pathname.startsWith('/affiliate/') ||
+    pathname === '/aff' ||
+    pathname.startsWith('/aff/')
   const isGraiActive = pathname.startsWith('/grai')
   const isGrsActive = pathname.startsWith('/grs')
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
@@ -654,7 +660,7 @@ function Header() {
                 >
                   <span className="header-nav-link-stack">
                     <span className="header-nav-link-title">GRAI</span>
-                    <span className="header-nav-link-sub">fund share</span>
+                    <span className="header-nav-link-sub">vault share</span>
                   </span>
                 </HeaderNavPathButton>
                 <button
@@ -697,7 +703,7 @@ function Header() {
                 className={`header-nav-item header-nav-item--grai${isAffiliatesActive ? ' is-current-product' : ''}${isAffiliatesMenuOpen ? ' is-open' : ''}`}
               >
                 <HeaderNavPathButton
-                  path="/affiliate"
+                  path="/affiliates"
                   active={isAffiliatesActive}
                   onClick={closeMenus}
                 >
@@ -830,7 +836,7 @@ function Header() {
                 >
                   <span className="header-nav-link-stack">
                     <span className="header-nav-link-title">GRAI</span>
-                    <span className="header-nav-link-sub">fund share</span>
+                    <span className="header-nav-link-sub">vault share</span>
                   </span>
                 </HeaderNavPathButton>
                 <button
@@ -871,7 +877,7 @@ function Header() {
             <li className={`header-mobile-nav-item${mobileNavExpanded === 'affiliates' ? ' is-open' : ''}`}>
               <div className="header-mobile-nav-row">
                 <HeaderNavPathButton
-                  path="/affiliate"
+                  path="/affiliates"
                   active={isAffiliatesActive}
                   onClick={() => {
                     closeMenus()

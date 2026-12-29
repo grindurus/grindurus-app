@@ -3,8 +3,8 @@
   "symbol": "T-GRAI",
   "description": "Treasury locker NFT for GrindURUS fee share, affiliate cashflow rights, and OTC-transferable claim ownership.",
   "image": "https://grindurus.xyz/logo.png",
-  "external_url": "https://grindurus.xyz/aff",
-  "app": "https://grindurus.xyz/aff",
+  "external_url": "https://grindurus.xyz/affiliates",
+  "app": "https://grindurus.xyz/affiliates",
   "properties": {
     "category": "nft",
     "docs": "https://docs.grindurus.xyz",

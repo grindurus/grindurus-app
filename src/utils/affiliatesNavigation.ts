@@ -18,11 +18,11 @@ export function readAffiliatesSectionFromHash(): AffiliatesSection | null {
 }
 
 export function navigateToAffiliatesSection(section: AffiliatesSection): void {
-  const path = toAppPath('/aff')
+  const path = toAppPath('/affiliates')
   const hash = section === 'link' ? '' : `#${section}`
   const nextUrl = `${path}${hash}`
 
-  if (!isAtAppPath('/aff')) {
+  if (!isAtAppPath('/affiliates')) {
     writeAppUrl(nextUrl, 'push')
   } else if (`${window.location.pathname}${window.location.hash}` !== nextUrl) {
     writeAppUrl(nextUrl, 'replace')

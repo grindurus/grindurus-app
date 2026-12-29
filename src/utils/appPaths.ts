@@ -1,7 +1,7 @@
 import { stripTrailingSlash } from './urlUtils'
 
 /** Logical app routes (without GitHub Pages base prefix). */
-export type AppLogicalPath = '/' | '/grai' | '/grai/manage' | '/grinders' | '/grs' | '/aff' | '/backtest'
+export type AppLogicalPath = '/' | '/grai' | '/grai/manage' | '/grinders' | '/grs' | '/affiliates' | '/backtest'
 
 function normalizeLogicalPath(path: string): string {
   if (!path || path === '/') return '/'

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   APP_AFFILIATE,
@@ -14,6 +14,7 @@ import { TEAM } from '@landing/constants/team'
 import { INTEGRATED_PARTNERS } from '@landing/constants/partners'
 import { Button } from '@landing/components/ui/Button'
 import logo from '@landing/assets/logo.png'
+import grindurusPixel from '@landing/assets/grindurus-pixel.svg'
 import ethSvg from '@landing/assets/token-eth.svg'
 import solSvg from '@landing/assets/token-sol.svg'
 import btcSvg from '@landing/assets/token-btc.svg'
@@ -24,7 +25,81 @@ import aaveSvg from '@landing/assets/token-aave.svg'
 import polSvg from '@landing/assets/token-pol.svg'
 import hypeSvg from '@landing/assets/token-hyperliquid.svg'
 import { LandingDigestStats } from './LandingDigestStats'
+import { grinderArtSeed, grinderNftDataUri } from '@landing/lib/grinderArt'
 import './LandingDigest.css'
+
+const HERO_GRINDER_SRCS = [0, 1, 2, 3, 0, 1].map((i) =>
+  grinderNftDataUri(grinderArtSeed(`landing.hero.grinder:${i}`)),
+)
+
+function smoothHeroGrinderTurn(theta: number, snap: boolean) {
+  const s = Math.sin(theta)
+  if (snap) return s > 0 ? 180 : 0
+  const window = 0.2
+  const t = Math.min(1, Math.max(0, (s + window) / (2 * window)))
+  const eased = t * t * (3 - 2 * t)
+  return eased * 180
+}
+
+function HeroGrinderOrbit({ children }: { children: ReactNode }) {
+  const wrapRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const wrap = wrapRef.current
+    if (!wrap) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const sprites = [...wrap.querySelectorAll<HTMLImageElement>('[data-hero-grinder]')]
+    const count = sprites.length
+    const duration = 96000
+    const started = performance.now()
+    let raf = 0
+
+    const place = (now: number) => {
+      const size = sprites[0]?.offsetWidth || 38
+      const rx = Math.max(0, (wrap.clientWidth - size) / 2 - 4)
+      const ry = Math.max(0, (wrap.clientHeight - size) / 2 - 4)
+      const cx = wrap.clientWidth / 2
+      const cy = wrap.clientHeight / 2
+      const progress = reduce ? 0 : ((now - started) / duration) % 1
+
+      sprites.forEach((el, index) => {
+        const p = (progress + index / count) % 1
+        const theta = -Math.PI / 2 + p * Math.PI * 2
+        const x = cx + rx * Math.cos(theta)
+        const y = cy + ry * Math.sin(theta)
+        const turn = smoothHeroGrinderTurn(theta, reduce)
+        el.style.transform = `translate(${x - size / 2}px, ${y - size / 2}px) perspective(240px) rotateY(${turn}deg)`
+      })
+
+      if (!reduce) raf = window.requestAnimationFrame(place)
+    }
+
+    const observer = new ResizeObserver(() => {
+      if (reduce) place(performance.now())
+    })
+    observer.observe(wrap)
+    raf = window.requestAnimationFrame(place)
+    return () => {
+      window.cancelAnimationFrame(raf)
+      observer.disconnect()
+    }
+  }, [])
+
+  return (
+    <div className="landing-digest__hero-orbit" ref={wrapRef}>
+      {HERO_GRINDER_SRCS.map((src, index) => (
+        <img
+          key={index}
+          data-hero-grinder=""
+          src={src}
+          alt=""
+          aria-hidden="true"
+        />
+      ))}
+      {children}
+    </div>
+  )
+}
 
 const TOKENS = [
   { symbol: 'ETH', src: ethSvg },
@@ -507,29 +582,12 @@ export function LandingDigest() {
   return (
     <div className="landing-digest">
       <section className="landing-digest__hero">
-        <h1>
-          <img src={logo} alt="" />
-          <span aria-label="GRAI">
-            <span aria-hidden="true">
-              GR<span className="landing-digest__hero-dot">·</span>
-              A<span className="landing-digest__hero-dot">·</span>
-              I
-            </span>
-          </span>
-        </h1>
-        <h2 className="landing-digest__hero-name" aria-label="GRinders Artificial Index">
-          <span aria-hidden="true">
-            {[...'GRinders Artificial Index'].map((ch, index) => (
-              <span
-                key={`${ch}-${index}`}
-                className={ch !== ' ' && ch === ch.toUpperCase() ? 'is-cap' : undefined}
-              >
-                {ch}
-              </span>
-            ))}
-          </span>
-        </h2>
-        <p className="landing-digest__tagline">Onchain Protocol on Assets Volatility Engine</p>
+        <HeroGrinderOrbit>
+          <h1 className="landing-digest__hero-pixel">
+            <img src={grindurusPixel} alt="GrindURUS" />
+          </h1>
+        </HeroGrinderOrbit>
+        <p className="landing-digest__tagline">Onchain Protocol on Assets Volatility Strategy</p>
 
         <LandingDigestStats />
 
@@ -636,7 +694,7 @@ export function LandingDigest() {
       </section>
 
       <section className="landing-digest__section landing-digest__check">
-        <h2>Assets Volatility Engine</h2>
+        <h2>Assets Volatility Strategy</h2>
         <div className="landing-digest__check-slot">
         <div
           className={`landing-digest__teaser${teaserFading ? ' is-fading' : ''}`}
@@ -671,6 +729,7 @@ export function LandingDigest() {
             </span>
             <span className="landing-digest__teaser-step landing-digest__teaser-step--inventory">
               <span className="landing-digest__teaser-window">
+                <span className="landing-digest__teaser-inventory-label">Inventory</span>
                 <svg className="landing-digest__teaser-chart landing-digest__teaser-chart--inventory" viewBox="0 0 220 88" preserveAspectRatio="none">
                   <defs>
                     <linearGradient id="landing-digest-inventory-fill" x1="0" y1="0" x2="0" y2="1">
@@ -685,7 +744,7 @@ export function LandingDigest() {
                   <path d={charts ? smoothPath(AREA_X, charts.inventory) : 'M0 52C30 50 45 24 78 28S120 66 155 60S195 30 220 36'} />
                 </svg>
               </span>
-              <small>Inventory</small>
+              <small>Strategy</small>
               <TeaserReadout
                 tone="inventory"
                 quoteAmt={teaser.quoteAmt}
@@ -920,7 +979,7 @@ export function LandingDigest() {
       <section className="landing-digest__close">
         <article className="landing-digest__offer">
           <h3>B2B</h3>
-          <p>Run your own Assets Volatility Engine for your fund, DAO, treasury or family office.</p>
+          <p>Run your own Assets Volatility Strategy for your fund, DAO, treasury or family office.</p>
           <Link to={APP_B2B}>Request Access →</Link>
         </article>
         {founder ? (
