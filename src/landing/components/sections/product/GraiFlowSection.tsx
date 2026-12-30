@@ -267,7 +267,7 @@ function MiniPortfolio({
         fontWeight="600"
         letterSpacing="0.4"
       >
-        INDEXED YIELD
+        YIELD
       </text>
       <text
         x="0"
@@ -761,7 +761,7 @@ export function GraiFlowSection() {
             </span>
           </Title>
           <Description className="text-white/65">
-            Earn Passively Indexed Yield from Price Volatility
+            Earn Yield Passively from Price Volatility
           </Description>
         </div>
 

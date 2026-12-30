@@ -122,6 +122,15 @@
   scrollbar-color: rgba(255, 105, 180, 0.45) transparent;
 }
 
+/* Keep the product strip on the page center after the wordmark was removed. */
+.header.is-nav-full .header-container {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.header.is-nav-full .header-nav--desktop {
+  width: auto;
+}
+
 /* Horizontal scroll clips descendants — lift overflow while a product menu is open. */
 .header-nav--desktop:has(.header-nav-item--grai.is-open) {
   overflow: visible;
@@ -150,34 +159,6 @@
   min-width: 0;
   margin: 0;
   overflow: visible;
-}
-
-.header-nav-indicator {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 0;
-  border-radius: 8px;
-  background: rgba(255, 105, 180, 0.14);
-  pointer-events: none;
-  opacity: 0;
-  transform-origin: left center;
-}
-
-.header-nav-indicator.is-visible {
-  opacity: 1;
-}
-
-.header-nav-indicator.is-ready {
-  transition:
-    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease;
-}
-
-[data-theme="light"] .header-nav-indicator {
-  background: rgba(255, 105, 180, 0.12);
 }
 
 .header-nav-list {
@@ -344,8 +325,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .header-nav-caret,
-  .header-nav-dropdown,
-  .header-nav-indicator.is-ready {
+  .header-nav-dropdown {
     transition: none;
   }
 }
@@ -657,9 +637,10 @@ button.header-nav-link {
   cursor: pointer;
 }
 
-/* Compact: product strip centered between logo and wallet (scrolls from start if it overflows). */
+/* Compact: product strip sits immediately to the right of the logo. */
 .header.is-nav-compact .header-nav--desktop {
-  justify-content: safe center;
+  justify-self: start;
+  justify-content: flex-start;
   scroll-padding-inline: 0.25rem;
 }
 

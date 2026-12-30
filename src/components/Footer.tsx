@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen } from 'lucide-react'
+import { HeaderSettingsPopover } from './HeaderSettingsPopover'
 import { assetUrl } from '../utils/appPaths'
 import './Footer.css'
 
@@ -58,11 +59,16 @@ function Footer() {
       <div className="app-footer-container">
         <div className="app-footer-top">
           <div className="app-footer-logo-row">
-            <Link to="/grai" className="app-footer-logo">
-              <img src={assetUrl('logo.svg')} alt="" className="app-footer-logo-img" width={32} height={32} />
+            <div className="app-footer-logo">
+              <Link to="/grai" className="app-footer-logo-link" aria-label="GrindURUS">
+                <img src={assetUrl('logo.svg')} alt="" className="app-footer-logo-img" width={32} height={32} />
+              </Link>
               <span className="app-footer-logo-text">GrindURUS</span>
-            </Link>
-            <span className="app-footer-copyright">© {year} All rights reserved</span>
+              <div className="app-footer-meta">
+                <HeaderSettingsPopover placement="footer" />
+                <span className="app-footer-copyright">© {year} All rights reserved</span>
+              </div>
+            </div>
           </div>
 
           <div className="app-footer-social">
@@ -75,20 +81,22 @@ function Footer() {
         <div className="app-footer-bottom">
           <p className="app-footer-tagline">Turning Assets Volatility into Yield</p>
 
-          <nav className="app-footer-legal" aria-label="Legal">
-            <Link to="/b2b" className="app-footer-legal-link">
-              B2B
-            </Link>
-            <Link to="/privacy" className="app-footer-legal-link">
-              Privacy Policy
-            </Link>
-          <Link to="/terms" className="app-footer-legal-link">
-            Terms of Service
-          </Link>
-            <Link to="/risk" className="app-footer-legal-link">
-              Risk Disclosure
-            </Link>
-          </nav>
+          <div className="app-footer-legal-row">
+            <nav className="app-footer-legal" aria-label="Legal">
+              <Link to="/b2b" className="app-footer-legal-link">
+                B2B
+              </Link>
+              <Link to="/privacy" className="app-footer-legal-link">
+                Privacy Policy
+              </Link>
+              <Link to="/terms" className="app-footer-legal-link">
+                Terms of Service
+              </Link>
+              <Link to="/risk" className="app-footer-legal-link">
+                Risk Disclosure
+              </Link>
+            </nav>
+          </div>
         </div>
       </div>
     </footer>

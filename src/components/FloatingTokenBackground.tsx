@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import {
-  formatProjectedYieldPct,
   formatVolatilityPct,
   lookupGraiAssetYieldMetrics,
 } from '../grai/assetYieldMetrics'
@@ -334,14 +333,6 @@ export function FloatingTokenBackground({ tokens, className, children }: Floatin
             <span>Avg. Volatility</span>
             <strong>
               {hoveredMetrics ? formatVolatilityPct(hoveredMetrics.volatilityPct) : '—'}
-            </strong>
-          </div>
-          <div className="floating-token-bg__tooltip-row">
-            <span>Indexed Yield</span>
-            <strong className="is-yield">
-              {hoveredMetrics
-                ? formatProjectedYieldPct(hoveredMetrics.projectedAnnualYieldPct)
-                : '—'}
             </strong>
           </div>
         </div>

@@ -215,7 +215,7 @@ export const GRINDER_TVL_INFO_HINT = (
 
 export const GRINDER_YIELD_INFO_HINT = (
   <>
-    <span className="grai-field-info-tooltip-title">Indexed Yield</span>
+    <span className="grai-field-info-tooltip-title">Yield</span>
     <span className="grai-field-info-tooltip-section">
       <span className="grai-field-info-tooltip-section-label">On-chain</span>
       Grinders <code>getIndexedYield()</code>: <code>(value, assets[])</code> — lifetime GRAI{' '}

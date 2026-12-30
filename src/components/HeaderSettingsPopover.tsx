@@ -1,14 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import {
-  Settings,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react'
 import { shouldGateGraiNetworks } from '../grai/networkGating'
 import { isGrsTestnetPinned } from '../grs/networkEnvPin'
-import { readSoundEnabled, writeSoundEnabled } from '../utils/soundPreference'
 import { useWalletContext } from '../wallets/walletContext'
 import { useEvmWallet } from '../wallets/useEvmWallet'
 import {
@@ -59,9 +52,12 @@ function SegmentedToggle<T extends string>({
   )
 }
 
-export function HeaderSettingsPopover() {
+export function HeaderSettingsPopover({
+  placement = 'header',
+}: {
+  placement?: 'header' | 'footer'
+}) {
   const [isOpen, setIsOpen] = useState(false)
-  const [soundEnabled, setSoundEnabled] = useState(readSoundEnabled)
   const { pathname } = useLocation()
   const { networkEnv, setNetworkEnv, setSelectedChainType } = useWalletContext()
   const evmWallet = useEvmWallet()
@@ -78,10 +74,6 @@ export function HeaderSettingsPopover() {
     document.documentElement.classList.add('dark')
     localStorage.setItem('theme', 'dark')
   }, [])
-
-  useEffect(() => {
-    writeSoundEnabled(soundEnabled)
-  }, [soundEnabled])
 
   useEffect(() => {
     if (!isOpen) return
@@ -135,19 +127,20 @@ export function HeaderSettingsPopover() {
   }
 
   return (
-    <div className="header-settings" ref={rootRef}>
+    <div
+      className={`header-settings${placement === 'footer' ? ' is-footer' : ''}`}
+      ref={rootRef}
+    >
       <button
         type="button"
-        className={`header-settings-trigger${isOpen ? ' is-open' : ''}`}
+        className={`app-footer-logo-onchain${isOpen ? ' is-open' : ''}`}
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        aria-label={isOpen ? 'Close settings' : 'Settings'}
+        aria-label={isOpen ? 'Close network settings' : 'Network settings'}
       >
-        {isOpen ? <X size={18} strokeWidth={2.2} aria-hidden="true" /> : <Settings size={18} strokeWidth={2} aria-hidden="true" />}
+        onchain
       </button>
-
-      <span className={`header-settings-trigger-tail${isOpen ? ' is-open' : ''}`} aria-hidden="true" />
 
       <div
         className={`header-settings-popover${isOpen ? ' is-open' : ''}`}
@@ -177,17 +170,6 @@ export function HeaderSettingsPopover() {
             ]}
             onChange={handleNetworkEnvChange}
             ariaLabel="Network"
-          />
-        </div>
-        <div className="header-settings-row">
-          <SegmentedToggle
-            value={soundEnabled ? 'on' : 'off'}
-            options={[
-              { value: 'on', icon: <Volume2 size={16} strokeWidth={2} aria-hidden="true" />, label: 'Sound on' },
-              { value: 'off', icon: <VolumeX size={16} strokeWidth={2} aria-hidden="true" />, label: 'Sound off' },
-            ]}
-            onChange={(value) => setSoundEnabled(value === 'on')}
-            ariaLabel="Sound"
           />
         </div>
       </div>

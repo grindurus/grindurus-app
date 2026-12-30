@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { ConnectWalletButton } from './ConnectWalletButton'
-import { HeaderSettingsPopover } from './HeaderSettingsPopover'
 import { GraiUiCaret } from './grai/GraiUiCaret'
 import { navigateToGraiSection, resetGraiLiquidateView, resetGraiMintToDeposit, type GraiSection } from '../utils/graiNavigation'
 import { navigateToAffiliatesSection, type AffiliatesSection } from '../utils/affiliatesNavigation'
@@ -268,14 +267,6 @@ function Header() {
   const headerRef = useRef<HTMLElement>(null)
   const headerContainerRef = useRef<HTMLDivElement>(null)
   const desktopNavTrackRef = useRef<HTMLDivElement>(null)
-  const [navIndicator, setNavIndicator] = useState({
-    left: 0,
-    top: 0,
-    width: 0,
-    height: 0,
-    visible: false,
-  })
-  const [navIndicatorReady, setNavIndicatorReady] = useState(false)
 
   const isNavCompact = navMode === 'compact'
   const isNavMobile = navMode === 'mobile'
@@ -337,7 +328,7 @@ function Header() {
 
     // Prefer a scrollable product strip for as long as the bar has room beside brand + wallet.
     // Only drop to burger-only on very narrow viewports.
-    const FULL_MIN = 980
+    const FULL_MIN = 1020
     const COMPACT_MIN = 680
 
     const update = () => {
@@ -371,31 +362,7 @@ function Header() {
   useLayoutEffect(() => {
     const track = desktopNavTrackRef.current
     const scroller = track?.parentElement
-    if (!track || !scroller || isNavMobile) {
-      setNavIndicator((prev) => ({ ...prev, visible: false }))
-      return
-    }
-
-    const update = () => {
-      const currentLink = track.querySelector<HTMLElement>('.header-nav-link.is-current')
-      if (!currentLink) {
-        setNavIndicator((prev) => ({ ...prev, visible: false }))
-        return
-      }
-      const target = currentLink.closest('.header-nav-item--grai') ?? currentLink
-      const trackRect = track.getBoundingClientRect()
-      const targetRect = target.getBoundingClientRect()
-      const padX = 8
-      const padY = 3
-      setNavIndicator({
-        left: targetRect.left - trackRect.left - padX,
-        top: targetRect.top - trackRect.top - padY,
-        width: targetRect.width + padX * 2,
-        height: targetRect.height + padY * 2,
-        visible: true,
-      })
-      requestAnimationFrame(() => setNavIndicatorReady(true))
-    }
+    if (!track || !scroller || isNavMobile) return
 
     // On route / mode change, bring the active product into the horizontal nav only
     // (never window.scrollIntoView — that jumps the page down after ScrollToTop).
@@ -411,18 +378,6 @@ function Header() {
       } else if (itemRight > viewRight) {
         scroller.scrollLeft = itemRight - scroller.clientWidth
       }
-    }
-
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(track)
-    observer.observe(scroller)
-    scroller.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', update)
-    return () => {
-      observer.disconnect()
-      scroller.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
     }
   }, [pathname, navMode, isNavMobile])
 
@@ -550,7 +505,12 @@ function Header() {
       <div className="header-container" ref={headerContainerRef}>
         <div className="header-left">
           <div className="header-brand">
-            <Link to="/" className="header-logo" onClick={() => setIsMobileNavOpen(false)}>
+            <Link
+              to="/"
+              className="header-logo"
+              aria-label="GrindURUS"
+              onClick={() => setIsMobileNavOpen(false)}
+            >
               <img src={assetUrl('logo.svg')} alt="" className="header-logo-img" />
             </Link>
             {showBurger ? (
@@ -565,26 +525,10 @@ function Header() {
                 {isMobileNavOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
               </button>
             ) : null}
-            <Link
-              to="/"
-              className="header-logo-text"
-              onClick={() => setIsMobileNavOpen(false)}
-            >
-              GrindURUS
-            </Link>
           </div>
         </div>
           <nav className="header-nav header-nav--desktop" aria-label="Product sections">
             <div className="header-nav-track" ref={desktopNavTrackRef}>
-              <span
-                className={`header-nav-indicator${navIndicator.visible ? ' is-visible' : ''}${navIndicatorReady ? ' is-ready' : ''}`}
-                style={{
-                  transform: `translate(${navIndicator.left}px, ${navIndicator.top}px)`,
-                  width: navIndicator.width,
-                  height: navIndicator.height,
-                }}
-                aria-hidden="true"
-              />
             <ul className="header-nav-list">
               <li
                 ref={backtestMenuRef}
@@ -751,9 +695,8 @@ function Header() {
             </div>
           </nav>
         <div className="header-actions">
-          <div className="header-wallet-cluster">
+          <div className="header-wallet-cluster is-without-settings">
             <ConnectWalletButton />
-            <HeaderSettingsPopover />
           </div>
         </div>
       </div>

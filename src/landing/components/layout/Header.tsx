@@ -34,12 +34,6 @@ function Header({ variant = 'landing' }: { variant?: 'landing' | 'b2b' }) {
           style={{ color: '#ffffff' }}
         >
           <img src={logo} alt="GrindURUS" className="w-9 h-9 sm:w-10 sm:h-10 object-contain" />
-          <span
-            className="hidden sm:inline text-[1.6rem] font-bold leading-none tracking-[-0.01em] whitespace-nowrap"
-            style={{ color: '#ffffff' }}
-          >
-            GrindURUS
-          </span>
         </Link>
 
         <div className="flex items-center gap-4 mr-3 sm:mr-0">

@@ -660,7 +660,7 @@ export function GraiGrinderYieldValue({
     <GraiFieldInfoButton
       className="grai-grinders-group-title-value is-positive"
       hint={buildGrinderYieldValueHint(totalUsd, rows, { onChain })}
-      ariaLabel={`Indexed yield ${formatGrinderUsdExact(totalUsd)}`}
+      ariaLabel={`Yield ${formatGrinderUsdExact(totalUsd)}`}
       structured
       tooltipClassName="is-breakdown"
       interactive={interactive}

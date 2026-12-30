@@ -268,11 +268,11 @@ export function GraiGrindersSection({
             <GraiFieldInfoButton
               className="grai-grinders-group-title-label"
               hint={GRINDER_YIELD_INFO_HINT}
-              ariaLabel="How indexed yield is calculated"
+              ariaLabel="How yield is calculated"
               structured
               interactive={fieldHints}
             >
-              INDEXED YIELD
+              YIELD
             </GraiFieldInfoButton>
             {!showTableToggle ? (
               <span className="grai-grinders-group-title-value is-positive is-apr">

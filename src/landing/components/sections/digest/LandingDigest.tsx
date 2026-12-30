@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   APP_AFFILIATE,
@@ -646,6 +646,231 @@ const EXITS = [
   },
 ] as const
 
+const DECK_FLIP_MS = 420
+
+function clearDeckFlipStyles(card: HTMLElement) {
+  card.style.position = ''
+  card.style.left = ''
+  card.style.top = ''
+  card.style.width = ''
+  card.style.height = ''
+  card.style.margin = ''
+  card.style.zIndex = ''
+  card.style.transform = ''
+  card.style.transition = ''
+}
+
+function ExitDeck() {
+  const [index, setIndex] = useState(0)
+  const [spread, setSpread] = useState(false)
+  const stackRef = useRef<HTMLDivElement>(null)
+  const flipFrom = useRef<{
+    height: number
+    cards: { left: number; top: number; width: number; height: number }[]
+  } | null>(null)
+  const flipTimer = useRef(0)
+  const dragX = useRef<number | null>(null)
+  const swiped = useRef(false)
+  const count = EXITS.length
+
+  const go = (dir: number) => {
+    setIndex((current) => (current + dir + count) % count)
+  }
+
+  const openSpread = () => {
+    const stack = stackRef.current
+    if (spread || stack?.classList.contains('is-animating')) return
+    if (stack) {
+      flipFrom.current = {
+        height: stack.getBoundingClientRect().height,
+        cards: [...stack.querySelectorAll('article')].map((card) => {
+          const rect = card.getBoundingClientRect()
+          return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+        }),
+      }
+    }
+    setSpread(true)
+  }
+
+  useLayoutEffect(() => {
+    const from = flipFrom.current
+    const stack = stackRef.current
+    if (!from || !stack) return
+
+    const cards = [...stack.querySelectorAll<HTMLElement>('article')]
+    const restore = () => {
+      window.clearTimeout(flipTimer.current)
+      cards.forEach((card) => {
+        clearDeckFlipStyles(card)
+        card.style.transition = 'none'
+      })
+      stack.style.height = ''
+      stack.style.transition = ''
+      stack.classList.remove('is-animating')
+      stack.getBoundingClientRect()
+      cards.forEach((card) => {
+        card.style.transition = ''
+      })
+    }
+    const finish = () => {
+      restore()
+      flipFrom.current = null
+    }
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finish()
+      return
+    }
+
+    cards.forEach((card) => {
+      card.style.transition = 'none'
+    })
+    stack.getBoundingClientRect()
+    const lastHeight = stack.getBoundingClientRect().height
+    const last = cards.map((card) => card.getBoundingClientRect())
+    stack.classList.add('is-animating')
+    stack.style.transition = 'none'
+    stack.style.height = `${from.height}px`
+
+    cards.forEach((card, cardIndex) => {
+      const start = from.cards[cardIndex]
+      card.style.transition = 'none'
+      card.style.position = 'fixed'
+      card.style.margin = '0'
+      const offset = Number(card.style.getPropertyValue('--deck-offset') || '0')
+      card.style.zIndex = spread ? String(20 + cardIndex) : String(30 - offset)
+      card.style.transform = 'none'
+      card.style.left = `${start.left}px`
+      card.style.top = `${start.top}px`
+      card.style.width = `${start.width}px`
+      card.style.height = `${start.height}px`
+    })
+
+    stack.getBoundingClientRect()
+    const frame = window.requestAnimationFrame(() => {
+      stack.style.transition = `height ${DECK_FLIP_MS}ms ease`
+      stack.style.height = `${lastHeight}px`
+      cards.forEach((card, cardIndex) => {
+        const end = last[cardIndex]
+        card.style.transition = `left ${DECK_FLIP_MS}ms ease, top ${DECK_FLIP_MS}ms ease, width ${DECK_FLIP_MS}ms ease, height ${DECK_FLIP_MS}ms ease`
+        card.style.left = `${end.left}px`
+        card.style.top = `${end.top}px`
+        card.style.width = `${end.width}px`
+        card.style.height = `${end.height}px`
+      })
+    })
+    flipTimer.current = window.setTimeout(finish, DECK_FLIP_MS + 40)
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+      restore()
+    }
+  }, [spread])
+
+  useEffect(() => () => window.clearTimeout(flipTimer.current), [])
+
+  return (
+    <div className={`landing-digest__deck${spread ? ' is-spread' : ''}`}>
+      <div
+        ref={stackRef}
+        className={`landing-digest__cards landing-digest__cards--deck${spread ? ' is-spread' : ''}`}
+        tabIndex={spread ? undefined : 0}
+        role="group"
+        aria-roledescription={spread ? 'row' : 'deck'}
+        aria-label={spread ? 'Exit options' : 'Exit options deck'}
+        onKeyDown={(event) => {
+          if (spread) return
+          if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+            event.preventDefault()
+            go(1)
+          } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+            event.preventDefault()
+            go(-1)
+          }
+        }}
+        onPointerDown={(event) => {
+          if (spread) return
+          if ((event.target as HTMLElement).closest('a')) return
+          swiped.current = false
+          dragX.current = event.clientX
+        }}
+        onPointerUp={(event) => {
+          if (spread) return
+          if (dragX.current == null) return
+          const delta = event.clientX - dragX.current
+          dragX.current = null
+          if (Math.abs(delta) < 36) return
+          swiped.current = true
+          go(delta < 0 ? 1 : -1)
+        }}
+        onPointerCancel={() => {
+          dragX.current = null
+        }}
+      >
+        {EXITS.map((exit, cardIndex) => {
+          const offset = (cardIndex - index + count) % count
+          const front = spread || offset === 0
+          return (
+            <article
+              key={exit.title}
+              className={front ? 'is-front' : undefined}
+              style={{ ['--deck-offset' as string]: spread ? '0' : String(offset) }}
+              aria-hidden={!front}
+              onClick={() => {
+                if (spread) return
+                if (swiped.current) {
+                  swiped.current = false
+                  return
+                }
+                if (!front) setIndex(cardIndex)
+              }}
+            >
+              <span className="landing-digest__card-num" aria-hidden="true">{cardIndex + 1}</span>
+              <h3>{exit.title}</h3>
+              <span className={`landing-digest__card-level landing-digest__card-level--${exit.level}`}>{exit.level}</span>
+              <ul className="landing-digest__card-points">
+                {exit.points.map((point, pointIndex) => (
+                  <li key={pointIndex}>{point}</li>
+                ))}
+              </ul>
+              <span className="landing-digest__card-action">
+                <Link to={exit.href} tabIndex={front ? 0 : -1}>
+                  {exit.cta}
+                  <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+                </Link>
+                {'note' in exit ? (
+                  <span className={`landing-digest__card-note landing-digest__card-note--${exit.level}`}>{exit.note}</span>
+                ) : null}
+              </span>
+            </article>
+          )
+        })}
+      </div>
+      {spread ? null : (
+        <div className="landing-digest__deck-nav">
+          <div className="landing-digest__deck-pager">
+            <button type="button" onClick={() => go(-1)} aria-label="Previous exit card">
+              ‹
+            </button>
+            <span>{index + 1} / {count}</span>
+            <button type="button" onClick={() => go(1)} aria-label="Next exit card">
+              ›
+            </button>
+          </div>
+          <button
+            type="button"
+            className="landing-digest__deck-spread"
+            onClick={openSpread}
+            aria-label="Spread"
+          >
+            Spread
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function LandingDigest() {
   const founder = TEAM[0]
   const [teaser, setTeaser] = useState(() => formatTeaser(initialTeaserNums()))
@@ -752,7 +977,7 @@ export function LandingDigest() {
         </div>
 
         <div className="landing-digest__flow">
-        <h2>How Onchain Protocol Works</h2>
+        <h2>Onchain Protocol</h2>
         <ol className="landing-digest__pipe" aria-label="Money flow">
           <li>
             <span className="landing-digest__pipe-slot">
@@ -830,6 +1055,114 @@ export function LandingDigest() {
             <span className="landing-digest__pipe-caption">Claim Your Yield</span>
           </li>
         </ol>
+        </div>
+      </section>
+
+      <section className="landing-digest__section landing-digest__section--plain">
+        <h2>Exit Options</h2>
+        <ExitDeck />
+      </section>
+
+      <section className="landing-digest__section landing-digest__section--plain">
+        <h2>Participation</h2>
+        <div className="landing-digest__cards landing-digest__cards--participation">
+          <article>
+            <span className="landing-digest__card-num" aria-hidden="true">•</span>
+            <h3>Invest</h3>
+            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
+              <li>
+                Deposit assets into{' '}
+                <img className="landing-digest__inline-logo" src={logo} alt="" />
+                {' '}<span className="landing-digest__accent">GRAI</span>
+              </li>
+              <li>
+                Earn <span className="landing-digest__accent">5%-83% volatile APR</span>
+              </li>
+            </ol>
+            <Link to={APP_HOME}>
+              Enter Pool
+              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+            </Link>
+          </article>
+          <article>
+            <span className="landing-digest__card-num" aria-hidden="true">•</span>
+            <h3>Claim</h3>
+            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
+              <li>Claim yield to investor</li>
+              <li>
+                Earn <span className="landing-digest__accent">1% of the investor&apos;s yield</span>
+              </li>
+            </ol>
+            <Link to={APP_CLAIM}>
+              Explore Claim Map
+              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+            </Link>
+          </article>
+          <article>
+            <span className="landing-digest__card-num" aria-hidden="true">•</span>
+            <h3>Bribe</h3>
+            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
+              <li>
+                Buy{' '}
+                <img className="landing-digest__inline-logo" src={logo} alt="" />
+                {' '}<span className="landing-digest__accent">GRAI</span> directly from voters
+              </li>
+              <li>
+                Receive{' '}
+                <img className="landing-digest__inline-logo" src={logo} alt="" />
+                {' '}<span className="landing-digest__accent">GRAI</span> up to <span className="landing-digest__accent">2% discount</span>
+              </li>
+            </ol>
+            <Link to={APP_EXIT_VOTE}>
+              Explore Bribe Map
+              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+            </Link>
+          </article>
+          <article>
+            <span className="landing-digest__card-num" aria-hidden="true">•</span>
+            <h3>Affiliate</h3>
+            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
+              <li>
+                Invite investors into{' '}
+                <img className="landing-digest__inline-logo" src={logo} alt="" />
+                {' '}<span className="landing-digest__accent">GRAI</span> via your link
+              </li>
+              <li>
+                Earn up to <span className="landing-digest__accent">5% revenue share</span> and appreciating affiliate position
+              </li>
+            </ol>
+            <Link to={APP_AFFILIATE}>
+              Become Affiliate
+              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+            </Link>
+          </article>
+          <article>
+            <span className="landing-digest__card-num" aria-hidden="true">•</span>
+            <h3>Poach</h3>
+            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
+              <li>
+                Buy someone&apos;s appreciating affiliate position with{' '}
+                <img className="landing-digest__inline-logo" src={logo} alt="" />
+                {' '}<span className="landing-digest__accent">GRAI</span>
+              </li>
+              <li>
+                Possess someone&apos;s affiliate position <span className="landing-digest__accent">revenue share</span>
+              </li>
+            </ol>
+            <Link to={APP_AFFILIATE}>
+              Explore Affiliate Map
+              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+            </Link>
+          </article>
+          <article className="landing-digest__card-slot">
+            <span className="landing-digest__card-num" aria-hidden="true">•</span>
+            <h3>Arbitrage</h3>
+          </article>
+        </div>
+        <div className="landing-digest__hero-actions landing-digest__hero-actions--close">
+          <Button href={APP_HOME} size="md" viewTransition>
+            Open App
+          </Button>
         </div>
       </section>
 
@@ -995,134 +1328,6 @@ export function LandingDigest() {
           Launch Backtest
         </Button>
       </section>
-
-      <section className="landing-digest__section">
-        <h2>Exit Options</h2>
-        <div className="landing-digest__cards">
-          {EXITS.map((exit, index) => (
-            <article key={exit.title}>
-              <span className="landing-digest__card-num" aria-hidden="true">{index + 1}</span>
-              <h3>{exit.title}</h3>
-              <span className={`landing-digest__card-level landing-digest__card-level--${exit.level}`}>{exit.level}</span>
-              <ul className="landing-digest__card-points">
-                {exit.points.map((point, pointIndex) => (
-                  <li key={pointIndex}>{point}</li>
-                ))}
-              </ul>
-              <span className="landing-digest__card-action">
-                <Link to={exit.href}>
-                  {exit.cta}
-                  <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
-                </Link>
-                {'note' in exit ? (
-                  <span className={`landing-digest__card-note landing-digest__card-note--${exit.level}`}>{exit.note}</span>
-                ) : null}
-              </span>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="landing-digest__section">
-        <h2>Participation</h2>
-        <div className="landing-digest__cards landing-digest__cards--participation">
-          <article>
-            <span className="landing-digest__card-num" aria-hidden="true">•</span>
-            <h3>Invest</h3>
-            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
-              <li>
-                Deposit assets into{' '}
-                <img className="landing-digest__inline-logo" src={logo} alt="" />
-                {' '}<span className="landing-digest__accent">GRAI</span>
-              </li>
-              <li>
-                Earn <span className="landing-digest__accent">5%-83% volatile APR</span>
-              </li>
-            </ol>
-            <Link to={APP_HOME}>
-              Enter Pool
-              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
-            </Link>
-          </article>
-          <article>
-            <span className="landing-digest__card-num" aria-hidden="true">•</span>
-            <h3>Claim</h3>
-            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
-              <li>Claim yield to investor</li>
-              <li>
-                Earn <span className="landing-digest__accent">1% of the investor&apos;s yield</span>
-              </li>
-            </ol>
-            <Link to={APP_CLAIM}>
-              Explore Claim Map
-              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
-            </Link>
-          </article>
-          <article>
-            <span className="landing-digest__card-num" aria-hidden="true">•</span>
-            <h3>Bribe</h3>
-            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
-              <li>
-                Buy{' '}
-                <img className="landing-digest__inline-logo" src={logo} alt="" />
-                {' '}<span className="landing-digest__accent">GRAI</span> directly from voters
-              </li>
-              <li>
-                Receive{' '}
-                <img className="landing-digest__inline-logo" src={logo} alt="" />
-                {' '}<span className="landing-digest__accent">GRAI</span> up to <span className="landing-digest__accent">2% discount</span>
-              </li>
-            </ol>
-            <Link to={APP_EXIT_VOTE}>
-              Explore Bribe Map
-              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
-            </Link>
-          </article>
-          <article>
-            <span className="landing-digest__card-num" aria-hidden="true">•</span>
-            <h3>Affiliate</h3>
-            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
-              <li>
-                Invite investors into{' '}
-                <img className="landing-digest__inline-logo" src={logo} alt="" />
-                {' '}<span className="landing-digest__accent">GRAI</span> via your link
-              </li>
-              <li>
-                Earn up to <span className="landing-digest__accent">5% revenue share</span> and appreciating affiliate position
-              </li>
-            </ol>
-            <Link to={APP_AFFILIATE}>
-              Become Affiliate
-              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
-            </Link>
-          </article>
-          <article>
-            <span className="landing-digest__card-num" aria-hidden="true">•</span>
-            <h3>Poach</h3>
-            <ol className="landing-digest__card-points landing-digest__card-points--numbered">
-              <li>
-                Buy someone&apos;s appreciating affiliate position with{' '}
-                <img className="landing-digest__inline-logo" src={logo} alt="" />
-                {' '}<span className="landing-digest__accent">GRAI</span>
-              </li>
-              <li>
-                Possess someone&apos;s affiliate position <span className="landing-digest__accent">revenue share</span>
-              </li>
-            </ol>
-            <Link to={APP_AFFILIATE}>
-              Explore Affiliate Map
-              <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
-            </Link>
-          </article>
-          <div className="landing-digest__card-slot" aria-hidden="true" />
-        </div>
-      </section>
-
-      <div className="landing-digest__hero-actions landing-digest__hero-actions--close">
-        <Button href={APP_HOME} size="md" viewTransition>
-          Open App
-        </Button>
-      </div>
 
       <section className="landing-digest__close">
         <article className="landing-digest__offer">

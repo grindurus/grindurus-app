@@ -5,7 +5,6 @@ import Header from './components/Header'
 import Footer from './components/Footer'
 import { navigateToGraiSection } from './utils/graiNavigation'
 import { bindAppNavigate } from './utils/navigate'
-import { primeBullSound } from './utils/playBullSound'
 import { useWalletContext } from './wallets'
 import './App.css'
 
@@ -206,18 +205,6 @@ function App() {
   useEffect(() => {
     if (pathNeedsEvmStack(pathname)) warmEvmStack()
   }, [pathname, warmEvmStack])
-
-  useEffect(() => {
-    const prime = () => {
-      primeBullSound()
-    }
-    window.addEventListener('pointerdown', prime, { once: true })
-    window.addEventListener('keydown', prime, { once: true })
-    return () => {
-      window.removeEventListener('pointerdown', prime)
-      window.removeEventListener('keydown', prime)
-    }
-  }, [])
 
   return (
     <div className={`App${isLanding ? ' App--landing' : ''}`}>

@@ -266,7 +266,7 @@
   top: calc(100% + 0.5rem);
   left: 0;
   right: auto;
-  width: calc(100% + var(--header-wallet-cluster-gap, 1rem) + var(--header-wallet-menu-settings-width));
+  width: 100%;
   min-width: 0;
   box-sizing: border-box;
   padding: 10px;
@@ -285,6 +285,10 @@
   transform-origin: top center;
   transform: scale(0.96) translateY(-6px);
   transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s ease;
+}
+
+.header-wallet-cluster.is-without-settings .header-wallet-menu {
+  width: 100%;
 }
 
 .header-wallet-menu.is-open {
@@ -2165,8 +2169,12 @@ html:has(body[data-scroll-locked]) body {
     --header-wallet-menu-settings-width: var(--header-control-size, 40px);
     left: 0;
     right: auto;
-    width: calc(100% + var(--header-wallet-cluster-gap, 0.5rem) + var(--header-wallet-menu-settings-width));
+    width: 100%;
     min-width: 0;
+  }
+
+  .header-wallet-cluster.is-without-settings .header-wallet-slot--connected .header-wallet-menu {
+    width: 100%;
   }
 
   .header-wallet-slot--connected .wallet-current-network-icon,

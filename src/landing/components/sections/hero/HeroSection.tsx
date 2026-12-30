@@ -28,7 +28,7 @@ export function HeroSection({
 
         {/* Description + CTA */}
         <p className="font-mono font-bold text-[clamp(0.9rem,3.5vw,1rem)] leading-[1.7] text-white mb-6 mt-2 max-w-[380px] relative z-10 px-2">
-          Turn Market Volatility into Indexed Yield
+          Turn Market Volatility into Yield
         </p>
         <Button href={APP_HOME} size="md" viewTransition>
           Open App
@@ -63,7 +63,7 @@ export function HeroSection({
               [text-shadow:0_0_24px_rgba(0,0,0,0.95),0_2px_10px_rgba(0,0,0,0.8)]
               whitespace-nowrap"
             >
-              Turn Market Volatility into Indexed Yield
+              Turn Market Volatility into Yield
             </p>
 
             <span className="pointer-events-auto inline-flex">
