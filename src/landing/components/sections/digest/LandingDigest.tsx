@@ -31,6 +31,7 @@ import './LandingDigest.css'
 const HERO_GRINDER_SRCS = [0, 1, 2, 3, 0, 1].map((i) =>
   grinderNftDataUri(grinderArtSeed(`landing.hero.grinder:${i}`)),
 )
+const PRODUCT_GRINDER_SRC = grinderNftDataUri(grinderArtSeed('landing.stats.grinder'))
 
 function heroRectPoint(progress: number, left: number, top: number, right: number, bottom: number) {
   const width = Math.max(0, right - left)
@@ -879,6 +880,7 @@ export function LandingDigest() {
   const [leverPulled, setLeverPulled] = useState(false)
   const [leverDragging, setLeverDragging] = useState(false)
   const [leverAngle, setLeverAngle] = useState(0)
+  const [product, setProduct] = useState<'grai' | 'grinder'>('grai')
   const teaserNums = useRef<TeaserNums | null>(rememberedTeaser ?? initialTeaserNums())
   const teaserBusy = useRef(false)
   const teaserRaf = useRef(0)
@@ -952,7 +954,7 @@ export function LandingDigest() {
             <img src={grindurusPixel} alt="" aria-hidden="true" />
           </h1>
         </HeroGrinderOrbit>
-        <p className="landing-digest__tagline">Onchain Protocol on Assets Volatility Strategy</p>
+        <p className="landing-digest__tagline">Strategy for Turning Assets Volatility into Yield</p>
 
         <LandingDigestStats />
 
@@ -975,11 +977,58 @@ export function LandingDigest() {
             ))}
           </ul>
         </div>
+      </section>
 
+      <div className="landing-digest__products" role="tablist" aria-label="Products">
+        <button
+          type="button"
+          role="tab"
+          id="landing-product-grinder"
+          aria-selected={product === 'grinder'}
+          aria-controls="landing-product-panel"
+          className={`landing-digest__product${product === 'grinder' ? ' is-selected' : ''}`}
+          onClick={() => setProduct('grinder')}
+        >
+          <span className="landing-digest__product-level">PRODUCT 01</span>
+          <h3>
+            <img className="landing-digest__product-icon landing-digest__product-icon--grinder" src={PRODUCT_GRINDER_SRC} alt="" aria-hidden="true" />
+            Grinder
+          </h3>
+          <span className="landing-digest__product-sub">Assets Volatility Strategy</span>
+          <span className="landing-digest__product-note">B2B Outcome as a Service</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="landing-product-grai"
+          aria-selected={product === 'grai'}
+          aria-controls="landing-product-panel"
+          className={`landing-digest__product${product === 'grai' ? ' is-selected' : ''}`}
+          onClick={() => setProduct('grai')}
+        >
+          <span className="landing-digest__product-level">PRODUCT 02</span>
+          <h3>
+            <img className="landing-digest__product-icon" src={logo} alt="" aria-hidden="true" />
+            GRAI
+          </h3>
+          <span className="landing-digest__product-sub">Onchain Vault on Grinders</span>
+          <span className="landing-digest__product-note">B2C2C Yield Economy</span>
+        </button>
+      </div>
+
+      <div
+        id="landing-product-panel"
+        role="tabpanel"
+        aria-labelledby={product === 'grai' ? 'landing-product-grai' : 'landing-product-grinder'}
+      >
+      {product === 'grai' ? (
+      <>
+      <div className="landing-digest__protocol">
         <div className="landing-digest__flow">
         <h2>Onchain Protocol</h2>
         <ol className="landing-digest__pipe" aria-label="Money flow">
           <li>
+            <span className="landing-digest__pipe-index" aria-hidden="true">1</span>
             <span className="landing-digest__pipe-slot">
               <span className="landing-digest__pipe-visual landing-digest__pipe-visual--tokens">
                 {TOKENS.map((token) => (
@@ -987,14 +1036,13 @@ export function LandingDigest() {
                 ))}
               </span>
             </span>
-            <span className="landing-digest__pipe-label">
-              <span className="landing-digest__pipe-num" aria-hidden="true">1.</span>
-              ASSETS
+            <span className="landing-digest__pipe-copy">
+              <span className="landing-digest__pipe-label">ASSETS</span>
+              <span className="landing-digest__pipe-caption">You deposit</span>
             </span>
-            <span className="landing-digest__pipe-caption">You deposit</span>
           </li>
-          <li className="landing-digest__pipe-arrow" aria-hidden="true">→</li>
           <li>
+            <span className="landing-digest__pipe-index" aria-hidden="true">2</span>
             <span className="landing-digest__pipe-slot">
               <span className="landing-digest__pipe-visual landing-digest__pipe-visual--orbit">
                 <span className="landing-digest__orbit" aria-hidden="true">
@@ -1011,14 +1059,13 @@ export function LandingDigest() {
                 <img src={logo} alt="" />
               </span>
             </span>
-            <span className="landing-digest__pipe-label">
-              <span className="landing-digest__pipe-num" aria-hidden="true">2.</span>
-              GRAI
+            <span className="landing-digest__pipe-copy">
+              <span className="landing-digest__pipe-label">GRAI</span>
+              <span className="landing-digest__pipe-caption">You Receive Vault Share</span>
             </span>
-            <span className="landing-digest__pipe-caption">You Receive Vault Share</span>
           </li>
-          <li className="landing-digest__pipe-arrow" aria-hidden="true">→</li>
           <li>
+            <span className="landing-digest__pipe-index" aria-hidden="true">3</span>
             <span className="landing-digest__pipe-slot">
               <span className="landing-digest__pipe-visual landing-digest__pipe-visual--orbit landing-digest__pipe-visual--swarm" aria-hidden="true">
                 <span
@@ -1048,20 +1095,19 @@ export function LandingDigest() {
                 </span>
               </span>
             </span>
-            <span className="landing-digest__pipe-label">
-              <span className="landing-digest__pipe-num" aria-hidden="true">3.</span>
-              YIELD
+            <span className="landing-digest__pipe-copy">
+              <span className="landing-digest__pipe-label">YIELD</span>
+              <span className="landing-digest__pipe-caption">Claim Your Yield</span>
             </span>
-            <span className="landing-digest__pipe-caption">Claim Your Yield</span>
           </li>
         </ol>
         </div>
-      </section>
 
       <section className="landing-digest__section landing-digest__section--plain">
         <h2>Exit Options</h2>
         <ExitDeck />
       </section>
+      </div>
 
       <section className="landing-digest__section landing-digest__section--plain">
         <h2>Participation</h2>
@@ -1165,9 +1211,11 @@ export function LandingDigest() {
           </Button>
         </div>
       </section>
-
+      </>
+      ) : (
+      <>
       <section className="landing-digest__section landing-digest__check">
-        <h2>Assets Volatility Strategy</h2>
+        <h2>Grinder</h2>
         <div className="landing-digest__check-slot">
         <div
           className={`landing-digest__teaser${teaserFading ? ' is-fading' : ''}`}
@@ -1331,10 +1379,16 @@ export function LandingDigest() {
 
       <section className="landing-digest__close">
         <article className="landing-digest__offer">
-          <h3>B2B</h3>
+          <h3>B2B OaaS</h3>
           <p>Run your own Assets Volatility Strategy for your fund, DAO, treasury or family office.</p>
           <Link to={APP_B2B}>Request Access →</Link>
         </article>
+      </section>
+      </>
+      )}
+      </div>
+
+      <section className="landing-digest__close">
         {founder ? (
           <div className="landing-digest__team">
             <img src={founder.photo} alt={founder.fullname} />

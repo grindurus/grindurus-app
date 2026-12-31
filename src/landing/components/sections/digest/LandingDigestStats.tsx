@@ -39,7 +39,7 @@ export function LandingDigestStats() {
       <div>
         <dt>Total value locked</dt>
         <dd>{tvlValue}</dd>
-        <p>onchain custodians and private deployments</p>
+        <p>onchain vaults and private deployments</p>
       </div>
       <div>
         <dt>Yield</dt>

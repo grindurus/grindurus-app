@@ -131,7 +131,11 @@
   max-width: 22rem;
   font-size: 0.82rem;
   line-height: 1.45;
-  color: var(--text-secondary);
+  color: #fff;
+}
+
+[data-theme='light'] .app-footer-tagline {
+  color: var(--text-primary);
 }
 
 .app-footer-legal-row {
