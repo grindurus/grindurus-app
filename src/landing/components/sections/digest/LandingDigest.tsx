@@ -699,227 +699,37 @@ const EXITS = [
   },
 ] as const
 
-const DECK_FLIP_MS = 420
-
-function clearDeckFlipStyles(card: HTMLElement) {
-  card.style.position = ''
-  card.style.left = ''
-  card.style.top = ''
-  card.style.width = ''
-  card.style.height = ''
-  card.style.margin = ''
-  card.style.zIndex = ''
-  card.style.transform = ''
-  card.style.transition = ''
-}
-
 function ExitDeck() {
-  const [index, setIndex] = useState(0)
-  const [spread, setSpread] = useState(false)
-  const stackRef = useRef<HTMLDivElement>(null)
-  const flipFrom = useRef<{
-    height: number
-    cards: { left: number; top: number; width: number; height: number }[]
-  } | null>(null)
-  const flipTimer = useRef(0)
-  const dragX = useRef<number | null>(null)
-  const swiped = useRef(false)
-  const count = EXITS.length
-
-  const go = (dir: number) => {
-    setIndex((current) => (current + dir + count) % count)
-  }
-
-  const openSpread = () => {
-    const stack = stackRef.current
-    if (spread || stack?.classList.contains('is-animating')) return
-    if (stack) {
-      flipFrom.current = {
-        height: stack.getBoundingClientRect().height,
-        cards: [...stack.querySelectorAll('article')].map((card) => {
-          const rect = card.getBoundingClientRect()
-          return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
-        }),
-      }
-    }
-    setSpread(true)
-  }
-
-  useLayoutEffect(() => {
-    const from = flipFrom.current
-    const stack = stackRef.current
-    if (!from || !stack) return
-
-    const cards = [...stack.querySelectorAll<HTMLElement>('article')]
-    const restore = () => {
-      window.clearTimeout(flipTimer.current)
-      cards.forEach((card) => {
-        clearDeckFlipStyles(card)
-        card.style.transition = 'none'
-      })
-      stack.style.height = ''
-      stack.style.transition = ''
-      stack.classList.remove('is-animating')
-      stack.getBoundingClientRect()
-      cards.forEach((card) => {
-        card.style.transition = ''
-      })
-    }
-    const finish = () => {
-      restore()
-      flipFrom.current = null
-    }
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      finish()
-      return
-    }
-
-    cards.forEach((card) => {
-      card.style.transition = 'none'
-    })
-    stack.getBoundingClientRect()
-    const lastHeight = stack.getBoundingClientRect().height
-    const last = cards.map((card) => card.getBoundingClientRect())
-    stack.classList.add('is-animating')
-    stack.style.transition = 'none'
-    stack.style.height = `${from.height}px`
-
-    cards.forEach((card, cardIndex) => {
-      const start = from.cards[cardIndex]
-      card.style.transition = 'none'
-      card.style.position = 'fixed'
-      card.style.margin = '0'
-      const offset = Number(card.style.getPropertyValue('--deck-offset') || '0')
-      card.style.zIndex = spread ? String(20 + cardIndex) : String(30 - offset)
-      card.style.transform = 'none'
-      card.style.left = `${start.left}px`
-      card.style.top = `${start.top}px`
-      card.style.width = `${start.width}px`
-      card.style.height = `${start.height}px`
-    })
-
-    stack.getBoundingClientRect()
-    const frame = window.requestAnimationFrame(() => {
-      stack.style.transition = `height ${DECK_FLIP_MS}ms ease`
-      stack.style.height = `${lastHeight}px`
-      cards.forEach((card, cardIndex) => {
-        const end = last[cardIndex]
-        card.style.transition = `left ${DECK_FLIP_MS}ms ease, top ${DECK_FLIP_MS}ms ease, width ${DECK_FLIP_MS}ms ease, height ${DECK_FLIP_MS}ms ease`
-        card.style.left = `${end.left}px`
-        card.style.top = `${end.top}px`
-        card.style.width = `${end.width}px`
-        card.style.height = `${end.height}px`
-      })
-    })
-    flipTimer.current = window.setTimeout(finish, DECK_FLIP_MS + 40)
-
-    return () => {
-      window.cancelAnimationFrame(frame)
-      restore()
-    }
-  }, [spread])
-
-  useEffect(() => () => window.clearTimeout(flipTimer.current), [])
-
   return (
-    <div className={`landing-digest__deck${spread ? ' is-spread' : ''}`}>
+    <div className="landing-digest__deck is-spread">
       <div
-        ref={stackRef}
-        className={`landing-digest__cards landing-digest__cards--deck${spread ? ' is-spread' : ''}`}
-        tabIndex={spread ? undefined : 0}
+        className="landing-digest__cards landing-digest__cards--deck is-spread"
         role="group"
-        aria-roledescription={spread ? 'row' : 'deck'}
-        aria-label={spread ? 'Exit options' : 'Exit options deck'}
-        onKeyDown={(event) => {
-          if (spread) return
-          if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-            event.preventDefault()
-            go(1)
-          } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-            event.preventDefault()
-            go(-1)
-          }
-        }}
-        onPointerDown={(event) => {
-          if (spread) return
-          if ((event.target as HTMLElement).closest('a')) return
-          swiped.current = false
-          dragX.current = event.clientX
-        }}
-        onPointerUp={(event) => {
-          if (spread) return
-          if (dragX.current == null) return
-          const delta = event.clientX - dragX.current
-          dragX.current = null
-          if (Math.abs(delta) < 36) return
-          swiped.current = true
-          go(delta < 0 ? 1 : -1)
-        }}
-        onPointerCancel={() => {
-          dragX.current = null
-        }}
+        aria-roledescription="row"
+        aria-label="Exit options"
       >
-        {EXITS.map((exit, cardIndex) => {
-          const offset = (cardIndex - index + count) % count
-          const front = spread || offset === 0
-          return (
-            <article
-              key={exit.title}
-              className={front ? 'is-front' : undefined}
-              style={{ ['--deck-offset' as string]: spread ? '0' : String(offset) }}
-              aria-hidden={!front}
-              onClick={() => {
-                if (spread) return
-                if (swiped.current) {
-                  swiped.current = false
-                  return
-                }
-                if (!front) setIndex(cardIndex)
-              }}
-            >
-              <span className="landing-digest__card-num" aria-hidden="true">{cardIndex + 1}</span>
-              <h3>{exit.title}</h3>
-              <span className={`landing-digest__card-level landing-digest__card-level--${exit.level}`}>{exit.level}</span>
-              <ul className="landing-digest__card-points">
-                {exit.points.map((point, pointIndex) => (
-                  <li key={pointIndex}>{point}</li>
-                ))}
-              </ul>
-              <span className="landing-digest__card-action">
-                <Link to={exit.href} tabIndex={front ? 0 : -1}>
-                  {exit.cta}
-                  <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
-                </Link>
-                {'note' in exit ? (
-                  <span className={`landing-digest__card-note landing-digest__card-note--${exit.level}`}>{exit.note}</span>
-                ) : null}
-              </span>
-            </article>
-          )
-        })}
+        {EXITS.map((exit, cardIndex) => (
+          <article key={exit.title} className="is-front">
+            <span className="landing-digest__card-num" aria-hidden="true">{cardIndex + 1}</span>
+            <h3>{exit.title}</h3>
+            <span className={`landing-digest__card-level landing-digest__card-level--${exit.level}`}>{exit.level}</span>
+            <ul className="landing-digest__card-points">
+              {exit.points.map((point, pointIndex) => (
+                <li key={pointIndex}>{point}</li>
+              ))}
+            </ul>
+            <span className="landing-digest__card-action">
+              <Link to={exit.href}>
+                {exit.cta}
+                <span className="landing-digest__card-arrow" aria-hidden="true">→</span>
+              </Link>
+              {'note' in exit ? (
+                <span className={`landing-digest__card-note landing-digest__card-note--${exit.level}`}>{exit.note}</span>
+              ) : null}
+            </span>
+          </article>
+        ))}
       </div>
-      {spread ? null : (
-        <div className="landing-digest__deck-nav">
-          <div className="landing-digest__deck-pager">
-            <button type="button" onClick={() => go(-1)} aria-label="Previous exit card">
-              ‹
-            </button>
-            <span>{index + 1} / {count}</span>
-            <button type="button" onClick={() => go(1)} aria-label="Next exit card">
-              ›
-            </button>
-          </div>
-          <button
-            type="button"
-            className="landing-digest__deck-spread"
-            onClick={openSpread}
-            aria-label="Spread"
-          >
-            Spread
-          </button>
-        </div>
-      )}
     </div>
   )
 }
@@ -933,6 +743,11 @@ export function LandingDigest() {
   const [leverDragging, setLeverDragging] = useState(false)
   const [leverAngle, setLeverAngle] = useState(0)
   const [product, setProduct] = useState<'grai' | 'grinder'>('grai')
+  const [shownProduct, setShownProduct] = useState<'grai' | 'grinder'>('grai')
+  const [panelPhase, setPanelPhase] = useState<'idle' | 'out' | 'in'>('idle')
+  const panelRef = useRef<HTMLDivElement>(null)
+  const panelFromHeight = useRef(0)
+  const panelSwitchTimer = useRef(0)
   const teaserNums = useRef<TeaserNums | null>(rememberedTeaser ?? initialTeaserNums())
   const teaserBusy = useRef(false)
   const teaserRaf = useRef(0)
@@ -943,8 +758,50 @@ export function LandingDigest() {
   useEffect(() => () => {
     window.clearTimeout(teaserFadeTimer.current)
     window.clearTimeout(leverTimer.current)
+    window.clearTimeout(panelSwitchTimer.current)
     window.cancelAnimationFrame(teaserRaf.current)
   }, [])
+
+  const selectProduct = (next: 'grai' | 'grinder') => {
+    if (next === product && next === shownProduct) return
+    setProduct(next)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.clearTimeout(panelSwitchTimer.current)
+      setShownProduct(next)
+      setPanelPhase('idle')
+      return
+    }
+    const panel = panelRef.current
+    if (panel) {
+      panelFromHeight.current = panel.getBoundingClientRect().height
+      panel.style.height = `${panelFromHeight.current}px`
+      panel.style.overflow = 'hidden'
+    }
+    setPanelPhase('out')
+    window.clearTimeout(panelSwitchTimer.current)
+    panelSwitchTimer.current = window.setTimeout(() => {
+      setShownProduct(next)
+      setPanelPhase('in')
+    }, 220)
+  }
+
+  useLayoutEffect(() => {
+    if (panelPhase !== 'in') return
+    const panel = panelRef.current
+    if (!panel) return
+    panel.style.height = 'auto'
+    const nextHeight = panel.getBoundingClientRect().height
+    panel.style.height = `${panelFromHeight.current}px`
+    panel.getBoundingClientRect()
+    panel.style.transition = 'height 280ms ease, opacity 240ms ease, transform 240ms ease'
+    panel.style.height = `${nextHeight}px`
+    panelSwitchTimer.current = window.setTimeout(() => {
+      panel.style.height = ''
+      panel.style.overflow = ''
+      panel.style.transition = ''
+      setPanelPhase('idle')
+    }, 280)
+  }, [panelPhase, shownProduct])
 
   const pullTeaser = () => {
     if (teaserBusy.current) return
@@ -1193,7 +1050,7 @@ export function LandingDigest() {
           aria-selected={product === 'grinder'}
           aria-controls="landing-product-panel"
           className={`landing-digest__product${product === 'grinder' ? ' is-selected' : ''}`}
-          onClick={() => setProduct('grinder')}
+          onClick={() => selectProduct('grinder')}
         >
           <span className="landing-digest__product-level">PRODUCT 01</span>
           <h3>
@@ -1210,7 +1067,7 @@ export function LandingDigest() {
           aria-selected={product === 'grai'}
           aria-controls="landing-product-panel"
           className={`landing-digest__product${product === 'grai' ? ' is-selected' : ''}`}
-          onClick={() => setProduct('grai')}
+          onClick={() => selectProduct('grai')}
         >
           <span className="landing-digest__product-level">PRODUCT 02</span>
           <h3>
@@ -1223,15 +1080,16 @@ export function LandingDigest() {
       </div>
 
       <div
+        ref={panelRef}
         id="landing-product-panel"
         role="tabpanel"
         aria-labelledby={product === 'grai' ? 'landing-product-grai' : 'landing-product-grinder'}
+        className={`landing-digest__panel${panelPhase === 'out' ? ' is-leaving' : ''}${panelPhase === 'in' ? ' is-entering' : ''}`}
       >
-      {product === 'grai' ? (
+      {shownProduct === 'grai' ? (
       <>
       <div className="landing-digest__protocol">
         <div className="landing-digest__flow">
-        <h2>Onchain Vault</h2>
         <figure className="landing-digest__vault" aria-label="Vault cycle">
           <div className="landing-digest__cycle">
             <div className="landing-digest__cycle-node landing-digest__cycle-node--user" aria-label="Investors">
@@ -1245,14 +1103,14 @@ export function LandingDigest() {
             </div>
 
             <div className="landing-digest__cycle-flow">
-              <svg className="landing-digest__cycle-svg" viewBox="0 0 120 168" aria-hidden="true">
+              <svg className="landing-digest__cycle-svg" viewBox="0 0 120 168" preserveAspectRatio="none" aria-hidden="true">
                 <defs>
                   <marker id="landing-vault-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                     <path d="M 0 1.2 L 8.2 5 L 0 8.8 Z" fill="#ff69b4" />
                   </marker>
                 </defs>
-                <path className="landing-digest__cycle-path" d="M 6 52 H 108" markerEnd="url(#landing-vault-arrow)" />
-                <path className="landing-digest__cycle-path" d="M 114 116 H 12" markerEnd="url(#landing-vault-arrow)" />
+                <path className="landing-digest__cycle-path" d="M 0 52 H 112" markerEnd="url(#landing-vault-arrow)" />
+                <path className="landing-digest__cycle-path" d="M 120 116 H 8" markerEnd="url(#landing-vault-arrow)" />
               </svg>
               <span className="landing-digest__cycle-edge landing-digest__cycle-edge--in">
                 <span className="landing-digest__vault-visual landing-digest__vault-visual--tokens" aria-hidden="true">
@@ -1425,7 +1283,6 @@ export function LandingDigest() {
       ) : (
       <>
       <section className="landing-digest__section landing-digest__check">
-        <h2>Strategy Application</h2>
         {renderCheckSlot()}
         <p className="landing-digest__check-risk">
           Yield depends on market volatility{' '}

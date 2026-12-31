@@ -1573,7 +1573,7 @@ export function GraiMintBurnPanel({
                           ariaLabel="About indicative APR range"
                           structured
                         />
-                        <span className="grai-action-metric-label">Indicative APR</span>
+                        <span className="grai-action-metric-label">Volatile APR</span>
                       </span>
                       <span className="grai-action-metric-value is-yield">
                         {INDICATIVE_APR_RANGE_LABEL}
