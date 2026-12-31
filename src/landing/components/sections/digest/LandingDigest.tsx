@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   APP_AFFILIATE,
@@ -20,10 +20,6 @@ import solSvg from '@landing/assets/token-sol.svg'
 import btcSvg from '@landing/assets/token-btc.svg'
 import usdcSvg from '@landing/assets/token-usdc.svg'
 import usdtSvg from '@landing/assets/token-usdt.svg'
-import uniSvg from '@landing/assets/token-uni.svg'
-import aaveSvg from '@landing/assets/token-aave.svg'
-import polSvg from '@landing/assets/token-pol.svg'
-import hypeSvg from '@landing/assets/token-hyperliquid.svg'
 import { LandingDigestStats } from './LandingDigestStats'
 import { grinderArtSeed, grinderNftDataUri } from '@landing/lib/grinderArt'
 import './LandingDigest.css'
@@ -32,6 +28,9 @@ const HERO_GRINDER_SRCS = [0, 1, 2, 3, 0, 1].map((i) =>
   grinderNftDataUri(grinderArtSeed(`landing.hero.grinder:${i}`)),
 )
 const PRODUCT_GRINDER_SRC = grinderNftDataUri(grinderArtSeed('landing.stats.grinder'))
+const VAULT_GRINDERS = [0, 1, 2].map((i) =>
+  grinderNftDataUri(grinderArtSeed(`landing.vault.grinder:${i}`)),
+)
 
 function heroRectPoint(progress: number, left: number, top: number, right: number, bottom: number) {
   const width = Math.max(0, right - left)
@@ -176,23 +175,76 @@ const TOKENS = [
   { symbol: 'USDC', src: usdcSvg },
 ] as const
 
-const YIELD_ORBIT = [
-  { symbol: 'ETH', src: ethSvg },
+const YIELD_CORE = [
   { symbol: 'USDT', src: usdtSvg },
-  { symbol: 'SOL', src: solSvg },
-  { symbol: 'AAVE', src: aaveSvg },
-  { symbol: 'BTC', src: btcSvg },
-  { symbol: 'UNI', src: uniSvg },
   { symbol: 'USDC', src: usdcSvg },
-  { symbol: 'POL', src: polSvg },
+  { symbol: 'ETH', src: ethSvg },
+  { symbol: 'BTC', src: btcSvg },
 ] as const
 
-const YIELD_CORE = [
-  { symbol: 'HYPE', src: hypeSvg },
-  { symbol: 'USDC', src: usdcSvg },
-  { symbol: 'ETH', src: ethSvg },
-  { symbol: 'BTC', src: btcSvg },
-] as const
+function VaultCowboyFigure({ id }: { id: string }) {
+  return (
+    <g>
+      <defs>
+        <linearGradient id={`${id}-hat`} x1="18" y1="4" x2="46" y2="24" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#3a3a3a" />
+          <stop offset="1" stopColor="#141414" />
+        </linearGradient>
+        <clipPath id={`${id}-smile`}>
+          <path d="M24 30c4 7 12 7 16 0Z" />
+        </clipPath>
+      </defs>
+      <path
+        d="M18 40c0-3 4-5 8-5h12c4 0 8 2 8 5v6c0 3-4 5-14 5s-14-2-14-5z"
+        fill="#141414"
+        stroke="rgba(255,255,255,0.16)"
+        strokeWidth="1"
+      />
+      <circle cx="32" cy="26" r="11" fill="#1c1c1c" stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
+      <path
+        d="M8 24c0-7 10-11 16-5 4 4 12 4 16 0 6-6 16-2 16 5 0 4-8 6-16 4-4-1-12-1-16 0-8 2-16 0-16-4Z"
+        fill="#1a1a1a"
+        stroke="rgba(255,255,255,0.2)"
+        strokeWidth="1"
+      />
+      <path
+        d="M22 22 L23.4 11 C25 6 28.5 4.5 32 8.2 C35.5 4.5 39 6 40.6 11 L42 22 C37.5 19.4 26.5 19.4 22 22Z"
+        fill={`url(#${id}-hat)`}
+        stroke="rgba(255,255,255,0.2)"
+        strokeWidth="1"
+      />
+      <path d="M21.5 21.2 C27 26 37 26 42.5 21.2 C37 25 27 25 21.5 21.2Z" fill="#ff69b4" />
+      <path
+        d="M32 27.2 L34.4 31 L29.6 31 Z"
+        fill="#2a2a2a"
+        stroke="rgba(255,255,255,0.28)"
+        strokeWidth="0.7"
+        strokeLinejoin="round"
+      />
+      <path d="M24 30c4 7 12 7 16 0Z" fill="#050505" />
+      <g clipPath={`url(#${id}-smile)`}>
+        <rect x="24" y="30" width="16" height="2.2" fill="#fff" />
+        <rect x="24" y="32.4" width="16" height="5" fill="#fff" />
+      </g>
+    </g>
+  )
+}
+
+function VaultCowboy() {
+  return (
+    <svg className="landing-digest__vault-cowboy" viewBox="0 0 108 74" aria-hidden="true">
+      <g transform="translate(9.12 -1) scale(0.84)" opacity="0.88">
+        <VaultCowboyFigure id="vault-cowboy-back-left" />
+      </g>
+      <g transform="translate(45.12 -1) scale(0.84)" opacity="0.88">
+        <VaultCowboyFigure id="vault-cowboy-back-right" />
+      </g>
+      <g transform="translate(22 18)">
+        <VaultCowboyFigure id="vault-cowboy-front" />
+      </g>
+    </svg>
+  )
+}
 
 const TEASER_QUOTES = ['USDT', 'USDC'] as const
 const TEASER_PERIOD_MIN_DAYS = 3
@@ -1165,7 +1217,7 @@ export function LandingDigest() {
             <img className="landing-digest__product-icon" src={logo} alt="" aria-hidden="true" />
             GRAI
           </h3>
-          <span className="landing-digest__product-sub">Onchain Vault on Grinders</span>
+          <span className="landing-digest__product-sub">Onchain Vault</span>
           <span className="landing-digest__product-note">B2C2C Yield Economy</span>
         </button>
       </div>
@@ -1179,82 +1231,86 @@ export function LandingDigest() {
       <>
       <div className="landing-digest__protocol">
         <div className="landing-digest__flow">
-        <h2>Onchain Vault on Grinders</h2>
-        <ol className="landing-digest__pipe" aria-label="Money flow">
-          <li>
-            <span className="landing-digest__pipe-index" aria-hidden="true">1</span>
-            <span className="landing-digest__pipe-slot">
-              <span className="landing-digest__pipe-visual landing-digest__pipe-visual--tokens">
+        <h2>Onchain Vault</h2>
+        <figure className="landing-digest__vault" aria-label="Vault cycle">
+          <div className="landing-digest__cycle">
+            <div className="landing-digest__cycle-node landing-digest__cycle-node--user" aria-label="Investors">
+              <VaultCowboy />
+              <span className="landing-digest__vault-label">INVESTORS</span>
+              <span className="landing-digest__vault-visual landing-digest__vault-visual--tokens">
                 {TOKENS.map((token) => (
                   <img key={token.symbol} src={token.src} alt={token.symbol} />
                 ))}
               </span>
-            </span>
-            <span className="landing-digest__pipe-copy">
-              <span className="landing-digest__pipe-label">ASSETS</span>
-              <span className="landing-digest__pipe-caption">You deposit</span>
-            </span>
-          </li>
-          <li>
-            <span className="landing-digest__pipe-index" aria-hidden="true">2</span>
-            <span className="landing-digest__pipe-slot">
-              <span className="landing-digest__pipe-visual landing-digest__pipe-visual--orbit">
-                <span className="landing-digest__orbit" aria-hidden="true">
-                  {TOKENS.map((token, index) => (
-                    <span
-                      key={token.symbol}
-                      className="landing-digest__orbit-arm"
-                      style={{ ['--orbit-i' as string]: String(index) }}
-                    >
-                      <img src={token.src} alt="" />
-                    </span>
+            </div>
+
+            <div className="landing-digest__cycle-flow">
+              <svg className="landing-digest__cycle-svg" viewBox="0 0 120 168" aria-hidden="true">
+                <defs>
+                  <marker id="landing-vault-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1.2 L 8.2 5 L 0 8.8 Z" fill="#ff69b4" />
+                  </marker>
+                </defs>
+                <path className="landing-digest__cycle-path" d="M 6 52 H 108" markerEnd="url(#landing-vault-arrow)" />
+                <path className="landing-digest__cycle-path" d="M 114 116 H 12" markerEnd="url(#landing-vault-arrow)" />
+              </svg>
+              <span className="landing-digest__cycle-edge landing-digest__cycle-edge--in">
+                <span className="landing-digest__vault-visual landing-digest__vault-visual--tokens" aria-hidden="true">
+                  {TOKENS.slice(0, 2).map((token) => (
+                    <img key={token.symbol} src={token.src} alt="" />
                   ))}
                 </span>
-                <img src={logo} alt="" />
+                <span>Assets</span>
               </span>
-            </span>
-            <span className="landing-digest__pipe-copy">
-              <span className="landing-digest__pipe-label">GRAI</span>
-              <span className="landing-digest__pipe-caption">You Receive Vault Share</span>
-            </span>
-          </li>
-          <li>
-            <span className="landing-digest__pipe-index" aria-hidden="true">3</span>
-            <span className="landing-digest__pipe-slot">
-              <span className="landing-digest__pipe-visual landing-digest__pipe-visual--orbit landing-digest__pipe-visual--swarm" aria-hidden="true">
-                <span
-                  className="landing-digest__orbit landing-digest__orbit--swarm"
-                  style={{ ['--orbit-step' as string]: '45deg' }}
-                >
-                  {YIELD_ORBIT.map((token, index) => (
-                    <span
-                      key={token.symbol}
-                      className="landing-digest__orbit-arm"
-                      style={{ ['--orbit-i' as string]: String(index) }}
-                    >
-                      <img src={token.src} alt="" />
-                    </span>
+              <span className="landing-digest__cycle-edge landing-digest__cycle-edge--out">
+                <span className="landing-digest__vault-visual landing-digest__vault-visual--yield" aria-hidden="true">
+                  {YIELD_CORE.slice(0, 2).map((token) => (
+                    <img key={token.symbol} src={token.src} alt="" />
                   ))}
                 </span>
-                <span className="landing-digest__orbit landing-digest__orbit--core">
-                  {YIELD_CORE.map((token, index) => (
-                    <span
-                      key={token.symbol}
-                      className="landing-digest__orbit-arm"
-                      style={{ ['--orbit-i' as string]: String(index) }}
-                    >
-                      <img src={token.src} alt="" />
-                    </span>
-                  ))}
+                <span>Yield</span>
+              </span>
+            </div>
+
+            <div className="landing-digest__cycle-node landing-digest__cycle-node--grai">
+              <span className="landing-digest__vault-seal-stage">
+                <span className="landing-digest__vault-asset-orbit" aria-hidden="true">
+                  <span className="landing-digest__orbit">
+                    {TOKENS.map((token, index) => (
+                      <span
+                        key={token.symbol}
+                        className="landing-digest__orbit-arm"
+                        style={{ '--orbit-i': index } as CSSProperties}
+                      >
+                        <img src={token.src} alt="" />
+                      </span>
+                    ))}
+                  </span>
+                </span>
+                <span className="landing-digest__vault-seal">
+                  <img src={logo} alt="" />
                 </span>
               </span>
-            </span>
-            <span className="landing-digest__pipe-copy">
-              <span className="landing-digest__pipe-label">YIELD</span>
-              <span className="landing-digest__pipe-caption">Claim Your Yield</span>
-            </span>
-          </li>
-        </ol>
+              <span className="landing-digest__vault-copy">
+                <span className="landing-digest__vault-label">GRAI</span>
+                <span className="landing-digest__vault-caption">Onchain Vault</span>
+              </span>
+              <div className="landing-digest__vault-mill">
+                <span className="landing-digest__vault-bots">
+                  {VAULT_GRINDERS.map((src) => (
+                    <img key={src} src={src} alt="" />
+                  ))}
+                </span>
+                <span className="landing-digest__vault-copy">
+                  <span className="landing-digest__vault-label">GRINDERS</span>
+                </span>
+              </div>
+            </div>
+          </div>
+          <figcaption className="landing-digest__cycle-caption">
+            You deposit assets into GRAI and receive a vault share. Grinders inside the vault execute the strategy. GRAI returns yield to you.
+          </figcaption>
+        </figure>
         </div>
 
       <section className="landing-digest__section landing-digest__section--plain">
