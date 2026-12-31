@@ -3209,8 +3209,8 @@ const BacktestCreate = (() => {
           >
             how backtest works
           </button>
-          <h1 className="backtest-create-title">Backtest</h1>
-          <p className="backtest-create-sub">Grinder Simulations for filling Fact Sheet</p>
+          <h1 className="backtest-create-title">BACKTEST</h1>
+          <p className="backtest-create-sub">Strategy Backtest Simulations for filling Fact Sheet</p>
         </header>
         <BacktestHowItWorksModal
           isOpen={isHowItWorksOpen}

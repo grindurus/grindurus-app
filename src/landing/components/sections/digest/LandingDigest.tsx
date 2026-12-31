@@ -945,6 +945,160 @@ export function LandingDigest() {
     teaserRaf.current = window.requestAnimationFrame(step)
   }
 
+  const renderCheckSlot = () => (
+        <div className="landing-digest__check-slot">
+        <div
+          className={`landing-digest__teaser${teaserFading ? ' is-fading' : ''}`}
+          role="img"
+          aria-label={`Example backtest slot for ${teaser.period}, showing HODL, inventory, and yield.`}
+        >
+          <span className="landing-digest__teaser-chrome" aria-hidden="true" />
+          <span className="landing-digest__teaser-reels">
+            <span className="landing-digest__teaser-step landing-digest__teaser-step--chart">
+              <span className="landing-digest__teaser-window">
+                <span className="landing-digest__teaser-spot">
+                  <span className="landing-digest__teaser-spot-label">PRICE:</span>
+                  <b>{teaser.spot}</b>
+                  <em>{teaser.quote}/{teaser.base}</em>
+                </span>
+                <svg className="landing-digest__teaser-chart" viewBox="0 0 220 88" preserveAspectRatio="none">
+                  <path d={smoothPath(PRICE_X, charts?.price ?? IDLE_PRICE)} />
+                  {priceMarkers(charts?.price ?? IDLE_PRICE).map((point) => (
+                    <circle key={`${point.x}-${point.y.toFixed(1)}`} cx={point.x} cy={point.y} r="3.6" />
+                  ))}
+                </svg>
+              </span>
+              <small>HODL</small>
+              <TeaserReadout
+                tone="spot"
+                quoteAmt={teaser.startQuote}
+                baseAmt={teaser.startBase}
+                quote={teaser.quote}
+                base={teaser.base}
+                mark={teaser.startMark}
+              />
+            </span>
+            <span className="landing-digest__teaser-step landing-digest__teaser-step--inventory">
+              <span className="landing-digest__teaser-window">
+                <span className="landing-digest__teaser-inventory-label">Inventory</span>
+                <svg className="landing-digest__teaser-chart landing-digest__teaser-chart--inventory" viewBox="0 0 220 88" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="landing-digest-inventory-fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.32" />
+                      <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    className="landing-digest__teaser-chart-area"
+                    d={charts ? areaPath(AREA_X, charts.inventory) : areaPath(AREA_X, IDLE_INVENTORY)}
+                  />
+                  <path
+                    className="landing-digest__teaser-chart-hodl"
+                    d={smoothPath(AREA_X, charts?.hodl ?? IDLE_HODL)}
+                  />
+                  <path d={charts ? smoothPath(AREA_X, charts.inventory) : smoothPath(AREA_X, IDLE_INVENTORY)} />
+                </svg>
+                <span className="landing-digest__teaser-compare" aria-hidden="true">
+                  <i className="is-hodl">HODL</i>
+                  <i className="is-strategy">Strategy</i>
+                </span>
+              </span>
+              <small>Strategy</small>
+              <TeaserReadout
+                tone="inventory"
+                quoteAmt={teaser.quoteAmt}
+                baseAmt={teaser.baseAmt}
+                quote={teaser.quote}
+                base={teaser.base}
+                mark={teaser.inventoryMark}
+              />
+            </span>
+            <span className="landing-digest__teaser-step landing-digest__teaser-step--yield">
+              <span className="landing-digest__teaser-window">
+                <span className="landing-digest__teaser-period">
+                  <span className="landing-digest__teaser-period-label">PERIOD:</span>
+                  {teaser.period}
+                </span>
+                <svg className="landing-digest__teaser-chart landing-digest__teaser-chart--yield" viewBox="0 0 220 88" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="landing-digest-yield-fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#4ade80" stopOpacity="0.34" />
+                      <stop offset="100%" stopColor="#4ade80" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    className="landing-digest__teaser-chart-area"
+                    d={charts ? areaPath(AREA_X, charts.yield) : 'M0 60C30 58 48 34 80 38S125 22 155 30S195 50 220 32V78H0Z'}
+                  />
+                  <path d={charts ? smoothPath(AREA_X, charts.yield) : 'M0 60C30 58 48 34 80 38S125 22 155 30S195 50 220 32'} />
+                </svg>
+              </span>
+              <small>Yield</small>
+              <TeaserReadout
+                tone="yield"
+                quoteAmt={teaser.pnlQuote}
+                baseAmt={teaser.pnlBase}
+                quote={teaser.quote}
+                base={teaser.base}
+                mark={teaser.yieldMark}
+              />
+            </span>
+          </span>
+        </div>
+        <button
+          type="button"
+          className={`landing-digest__teaser-lever${leverPulled ? ' is-pulled' : ''}${leverDragging ? ' is-dragging' : ''}`}
+          aria-label="Sample the slot"
+          style={{ ['--lever-angle' as string]: `${leverAngle}deg` }}
+          onPointerDown={(event) => {
+            if (teaserBusy.current) return
+            if (event.cancelable) event.preventDefault()
+            leverDrag.current = { startY: event.clientY, angle: 0 }
+            setLeverDragging(true)
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }}
+          onPointerMove={(event) => {
+            const drag = leverDrag.current
+            if (!drag) return
+            const angle = Math.max(0, Math.min(46, (event.clientY - drag.startY) * 0.62))
+            drag.angle = angle
+            setLeverAngle(angle)
+          }}
+          onPointerUp={() => {
+            const drag = leverDrag.current
+            leverDrag.current = null
+            setLeverDragging(false)
+            if (!drag) return
+            if (drag.angle >= 20 || drag.angle < 4) pullTeaser()
+            else setLeverAngle(0)
+          }}
+          onPointerCancel={() => {
+            leverDrag.current = null
+            setLeverDragging(false)
+            if (!teaserBusy.current) setLeverAngle(0)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              pullTeaser()
+            }
+          }}
+        >
+          <span className="landing-digest__teaser-lever-arm" aria-hidden="true">
+            <span className="landing-digest__teaser-lever-grip">
+              <span className="landing-digest__teaser-lever-grip-top" />
+            </span>
+            <span className="landing-digest__teaser-lever-collar" />
+            <span className="landing-digest__teaser-lever-shaft" />
+          </span>
+          <span className="landing-digest__teaser-lever-hub" aria-hidden="true">
+            <span className="landing-digest__teaser-lever-ball" />
+          </span>
+          <span className="landing-digest__teaser-lever-label" aria-hidden="true">sample</span>
+        </button>
+        </div>
+  )
+
   return (
     <div className="landing-digest">
       <section className="landing-digest__hero">
@@ -994,7 +1148,7 @@ export function LandingDigest() {
             <img className="landing-digest__product-icon landing-digest__product-icon--grinder" src={PRODUCT_GRINDER_SRC} alt="" aria-hidden="true" />
             Grinder
           </h3>
-          <span className="landing-digest__product-sub">Assets Volatility Strategy</span>
+          <span className="landing-digest__product-sub">Strategy Application</span>
           <span className="landing-digest__product-note">B2B Outcome as a Service</span>
         </button>
         <button
@@ -1025,7 +1179,7 @@ export function LandingDigest() {
       <>
       <div className="landing-digest__protocol">
         <div className="landing-digest__flow">
-        <h2>Onchain Protocol</h2>
+        <h2>Onchain Vault on Grinders</h2>
         <ol className="landing-digest__pipe" aria-label="Money flow">
           <li>
             <span className="landing-digest__pipe-index" aria-hidden="true">1</span>
@@ -1215,158 +1369,8 @@ export function LandingDigest() {
       ) : (
       <>
       <section className="landing-digest__section landing-digest__check">
-        <h2>Grinder</h2>
-        <div className="landing-digest__check-slot">
-        <div
-          className={`landing-digest__teaser${teaserFading ? ' is-fading' : ''}`}
-          role="img"
-          aria-label={`Example backtest slot for ${teaser.period}, showing HODL, inventory, and yield.`}
-        >
-          <span className="landing-digest__teaser-chrome" aria-hidden="true" />
-          <span className="landing-digest__teaser-reels">
-            <span className="landing-digest__teaser-step landing-digest__teaser-step--chart">
-              <span className="landing-digest__teaser-window">
-                <span className="landing-digest__teaser-spot">
-                  <span className="landing-digest__teaser-spot-label">PRICE:</span>
-                  <b>{teaser.spot}</b>
-                  <em>{teaser.quote}/{teaser.base}</em>
-                </span>
-                <svg className="landing-digest__teaser-chart" viewBox="0 0 220 88" preserveAspectRatio="none">
-                  <path d={smoothPath(PRICE_X, charts?.price ?? IDLE_PRICE)} />
-                  {priceMarkers(charts?.price ?? IDLE_PRICE).map((point) => (
-                    <circle key={`${point.x}-${point.y.toFixed(1)}`} cx={point.x} cy={point.y} r="3.6" />
-                  ))}
-                </svg>
-              </span>
-              <small>HODL</small>
-              <TeaserReadout
-                tone="spot"
-                quoteAmt={teaser.startQuote}
-                baseAmt={teaser.startBase}
-                quote={teaser.quote}
-                base={teaser.base}
-                mark={teaser.startMark}
-              />
-            </span>
-            <span className="landing-digest__teaser-step landing-digest__teaser-step--inventory">
-              <span className="landing-digest__teaser-window">
-                <span className="landing-digest__teaser-inventory-label">Inventory</span>
-                <svg className="landing-digest__teaser-chart landing-digest__teaser-chart--inventory" viewBox="0 0 220 88" preserveAspectRatio="none">
-                  <defs>
-                    <linearGradient id="landing-digest-inventory-fill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.32" />
-                      <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    className="landing-digest__teaser-chart-area"
-                    d={charts ? areaPath(AREA_X, charts.inventory) : areaPath(AREA_X, IDLE_INVENTORY)}
-                  />
-                  <path
-                    className="landing-digest__teaser-chart-hodl"
-                    d={smoothPath(AREA_X, charts?.hodl ?? IDLE_HODL)}
-                  />
-                  <path d={charts ? smoothPath(AREA_X, charts.inventory) : smoothPath(AREA_X, IDLE_INVENTORY)} />
-                </svg>
-                <span className="landing-digest__teaser-compare" aria-hidden="true">
-                  <i className="is-hodl">HODL</i>
-                  <i className="is-strategy">Strategy</i>
-                </span>
-              </span>
-              <small>Strategy</small>
-              <TeaserReadout
-                tone="inventory"
-                quoteAmt={teaser.quoteAmt}
-                baseAmt={teaser.baseAmt}
-                quote={teaser.quote}
-                base={teaser.base}
-                mark={teaser.inventoryMark}
-              />
-            </span>
-            <span className="landing-digest__teaser-step landing-digest__teaser-step--yield">
-              <span className="landing-digest__teaser-window">
-                <span className="landing-digest__teaser-period">
-                  <span className="landing-digest__teaser-period-label">PERIOD:</span>
-                  {teaser.period}
-                </span>
-                <svg className="landing-digest__teaser-chart landing-digest__teaser-chart--yield" viewBox="0 0 220 88" preserveAspectRatio="none">
-                  <defs>
-                    <linearGradient id="landing-digest-yield-fill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#4ade80" stopOpacity="0.34" />
-                      <stop offset="100%" stopColor="#4ade80" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    className="landing-digest__teaser-chart-area"
-                    d={charts ? areaPath(AREA_X, charts.yield) : 'M0 60C30 58 48 34 80 38S125 22 155 30S195 50 220 32V78H0Z'}
-                  />
-                  <path d={charts ? smoothPath(AREA_X, charts.yield) : 'M0 60C30 58 48 34 80 38S125 22 155 30S195 50 220 32'} />
-                </svg>
-              </span>
-              <small>Yield</small>
-              <TeaserReadout
-                tone="yield"
-                quoteAmt={teaser.pnlQuote}
-                baseAmt={teaser.pnlBase}
-                quote={teaser.quote}
-                base={teaser.base}
-                mark={teaser.yieldMark}
-              />
-            </span>
-          </span>
-        </div>
-        <button
-          type="button"
-          className={`landing-digest__teaser-lever${leverPulled ? ' is-pulled' : ''}${leverDragging ? ' is-dragging' : ''}`}
-          aria-label="Sample the slot"
-          style={{ ['--lever-angle' as string]: `${leverAngle}deg` }}
-          onPointerDown={(event) => {
-            if (teaserBusy.current) return
-            if (event.cancelable) event.preventDefault()
-            leverDrag.current = { startY: event.clientY, angle: 0 }
-            setLeverDragging(true)
-            event.currentTarget.setPointerCapture(event.pointerId)
-          }}
-          onPointerMove={(event) => {
-            const drag = leverDrag.current
-            if (!drag) return
-            const angle = Math.max(0, Math.min(46, (event.clientY - drag.startY) * 0.62))
-            drag.angle = angle
-            setLeverAngle(angle)
-          }}
-          onPointerUp={() => {
-            const drag = leverDrag.current
-            leverDrag.current = null
-            setLeverDragging(false)
-            if (!drag) return
-            if (drag.angle >= 20 || drag.angle < 4) pullTeaser()
-            else setLeverAngle(0)
-          }}
-          onPointerCancel={() => {
-            leverDrag.current = null
-            setLeverDragging(false)
-            if (!teaserBusy.current) setLeverAngle(0)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              pullTeaser()
-            }
-          }}
-        >
-          <span className="landing-digest__teaser-lever-arm" aria-hidden="true">
-            <span className="landing-digest__teaser-lever-grip">
-              <span className="landing-digest__teaser-lever-grip-top" />
-            </span>
-            <span className="landing-digest__teaser-lever-collar" />
-            <span className="landing-digest__teaser-lever-shaft" />
-          </span>
-          <span className="landing-digest__teaser-lever-hub" aria-hidden="true">
-            <span className="landing-digest__teaser-lever-ball" />
-          </span>
-          <span className="landing-digest__teaser-lever-label" aria-hidden="true">sample</span>
-        </button>
-        </div>
+        <h2>Strategy Application</h2>
+        {renderCheckSlot()}
         <p className="landing-digest__check-risk">
           Yield depends on market volatility{' '}
           <span className="landing-digest__sigma" aria-label="sigma">σ</span>
@@ -1380,7 +1384,7 @@ export function LandingDigest() {
       <section className="landing-digest__close">
         <article className="landing-digest__offer">
           <h3>B2B OaaS</h3>
-          <p>Run your own Assets Volatility Strategy for your fund, DAO, treasury or family office.</p>
+          <p>Run your own Grinder for your fund, DAO, treasury or family office.</p>
           <Link to={APP_B2B}>Request Access →</Link>
         </article>
       </section>
